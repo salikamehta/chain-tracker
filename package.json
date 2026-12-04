@@ -1,0 +1,11 @@
+{
+  "name": "chain-tracker",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "check": "node --check api/*.js api/cron/*.js lib/*.js public/*.js && node test/chain.test.js && node --experimental-test-module-mocks --test test/bot.test.js" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@supabase/supabase-js": "^2"
+  }
+}
