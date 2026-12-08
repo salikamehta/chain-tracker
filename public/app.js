@@ -28,6 +28,16 @@ const mine = t => t.to === me;
 const asked = t => t.from === me && t.to !== me;
 const others = () => [...people.keys()].filter(i => i !== me);
 const nameOf = id => !id ? 'Someone' : id === me ? 'You' : (people.get(id) || 'Someone');
+// Who is responsible for a step: its own "who" (a member or any name), else whoever does the task
+const whoOf = (t, s) => s?.who || t.to;
+const whoLabel = w => people.has(w) ? (w === me ? 'You' : nameOf(w)) : w;
+const fullName = w => people.has(w) ? (w === me ? (people.get(me) && people.get(me) !== 'You' ? people.get(me) : 'You') : nameOf(w)) : w;
+function avatar(w, extra) {
+  const n = fullName(w) || '?', ini = n === 'You' ? 'Me' : n.replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?';
+  let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return '<span class="av' + (extra || '') + '" style="--h:' + h + '" title="Responsible: ' + esc(whoLabel(w)) + '" aria-label="Responsible: ' + esc(whoLabel(w)) + '">' + esc(ini) + '</span>';
+}
+const splitSteps = v => v.split(/\s*(?:>|\n|;)\s*/).map(x => x.trim()).filter(Boolean);
 const active = () => [...tasks.values()].filter(t => !t.done && mine(t));
 
 function reasons(t) {
@@ -102,7 +112,7 @@ function completeStep(t, verb) {
 function nudge(t) { act(t, 'Follow-up logged. Reminding you again in 3 days.', x => { const c = cur(x); c.nudges++; c.followUp = addDays(today(), 3); log(x, 'Followed up on: ' + c.text); }); }
 function snoozeTo(t, d) { menuId = null; act(t, 'Snoozed until ' + fmt(d), x => { x.snoozeUntil = d; log(x, 'Snoozed until ' + d); }); }
 function finish(t) { act(t, 'Finished “' + t.title + '” in ' + t.steps.length + ' step' + (t.steps.length === 1 ? '' : 's'), x => { x.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = now(); } }); x.done = true; x.doneAt = now(); log(x, 'Completed'); }); }
-function addNext(t, text, kind) { if (!text.trim()) return; act(t, '', x => { const s = normStep({ text: text.trim(), kind }); x.steps.push(s); enter(s); log(x, 'Added step: ' + s.text); }); showToast('Next up: ' + text.trim(), true); pulse(t.id); }
+function addNext(t, text) { const parts = splitSteps(text); if (!parts.length) return; act(t, '', x => { parts.forEach((p, i) => { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); x.steps.push(s); if (i === 0) enter(s); log(x, 'Added step: ' + s.text); }); }); showToast(parts.length > 1 ? parts.length + ' steps added. Next up: ' + parts[0] : 'Next up: ' + parts[0], true); pulse(t.id); }
 function poke(t) { act(t, 'Nudged ' + nameOf(t.to) + '. It shows on their Today list.', x => { x.nudgedAt = now(); x.nudgedBy = me; log(x, 'Sent a nudge'); }); }
 function pulse(id) { requestAnimationFrame(() => { const el = document.querySelector('[data-card="' + CSS.escape(id) + '"]'); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }); }
 let toastT; function showToast(msg, canUndo) { if (!msg) return; $('#tmsg').textContent = msg; $('#tundo').hidden = !canUndo || !undo; $('#toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').hidden = true; }, 6000); }
@@ -192,7 +202,7 @@ const relDay = (d, T) => { const n = diff(d, T); return n < -1 ? fmt(d) : n === 
 function subline(t) {
   const T = today(), c = cur(t), bits = [];
   if (t.done) return '<div class="sub">' + chip('', 'cal', 'Finished ' + fmt(ds(new Date(t.doneAt || now())))) + '</div>';
-  if (c?.kind === 'wait' && !asked(t)) { const f = c.followUp || T; bits.push(f <= T ? chip('hot', 'clock', 'Follow up now') : chip('wait', 'clock', 'Waiting · follow up ' + relDay(f, T))); }
+  if (c?.kind === 'wait' && !asked(t)) { const f = c.followUp || T; bits.push(f <= T ? chip('hot', 'clock', c.who ? 'Follow up with ' + whoLabel(c.who) : 'Follow up now') : chip('wait', 'clock', (c.who ? 'Waiting on ' + whoLabel(c.who) : 'Waiting') + ' · follow up ' + relDay(f, T))); }
   if (t.deadline) { const d = diff(t.deadline, T); bits.push(chip(d < 0 ? 'hot' : d <= 1 ? 'soon' : '', 'cal', d < 0 ? 'Overdue' : 'Due ' + relDay(t.deadline, T))); }
   if (asked(t)) bits.push(chip('', 'user', nameOf(t.to) + ' ' + lastUpdate(t)));
   else if (t.to === me && t.from !== me) bits.push(chip('', 'user', 'From ' + nameOf(t.from)));
@@ -212,11 +222,11 @@ function row(t) {
   else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
   else if (!c) {
     tick = '<span class="tick ask-on' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title);
-    extra = '<div class="ask"><p>' + (lastDone ? '<b>Nice, that’s done.</b> What’s the next step?' : '<b>What’s the first step?</b>') + '</p><form data-form="next"><input name="s" placeholder="Type the next step" aria-label="Next step"><button class="addbtn" type="submit">Add</button></form><div class="links"><button class="pill ok" data-act="finish">✓ No, it’s all done</button><button class="pill" data-act="nwait" data-d="3">Waiting on someone</button><button class="pill" data-act="sz" data-d="1">Decide tomorrow</button></div></div>';
+    extra = '<div class="ask"><p>' + (lastDone ? '<b>Nice, that’s done.</b> What’s the next step?' : '<b>What’s the first step?</b>') + '</p><form data-form="next"><input name="s" placeholder="Type the next step" aria-label="Next step"><button class="addbtn" type="submit">Add</button></form><div class="links"><button class="pill ok" data-act="finish">✓ No, it’s all done</button><button class="pill" data-act="nwait" data-d="3">Waiting on someone</button><button class="pill" data-act="sz" data-d="1">Decide tomorrow</button></div><p class="ahelp">Know several steps already? Type them with &gt; between, or <button class="lnk" data-act="open" data-focus="steps">plan them in the task</button>.</p></div>';
   }
   else { tick = '<button class="tick' + pcls(t) + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" title="' + (c.kind === 'wait' ? 'Heard back' : 'Mark this step done') + '" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>'; main = esc(c.text); }
   const cel = justDid?.id === t.id ? '<div class="celebrate">' + esc(justDid.msg) + '</div>' : '';
-  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + '</div><button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button>' + extra + cel + '</div>';
+  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
 }
 const empty = (h, p) => '<div class="empty"><strong>' + h + '</strong>' + p + '</div>';
 function doneToday() {
@@ -331,9 +341,9 @@ function renderSheet() {
   if (openId === '_settings') return renderSettings();
   const t = tasks.get(openId); if (!t) { closeSheet(); return; }
   const op = others(), c = cur(t), canEdit = t.from === me;
-  const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Who does this</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
+  const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : t.steps.filter(x => x.done).length + ' steps done so far') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + quick(t) + '<div class="row2"><label class="fld"><span>Deadline</span><input type="date" data-f="deadline" value="' + esc(t.deadline || '') + '"></label><div class="fld"><span>Priority</span><div class="seg">' + ['Normal', 'Important', 'Urgent'].map((n, i) => '<button data-act="pr" data-v="' + i + '" class="' + (t.priority === i ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div></div>' + who +
-    '<h2>Steps</h2><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'I do this') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form>' +
+    '<h2>Steps <small>' + (t.steps.filter(x => !x.done).length > 1 ? t.steps.filter(x => !x.done).length + ' to go, in order' : 'add as many as you like') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
     '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark whole chain done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
 }
@@ -352,7 +362,7 @@ document.addEventListener('click', async e => {
     case 'menu': menuId = menuId === t.id ? null : t.id; return render();
     case 'sz': return snoozeTo(t, addDays(today(), +b.dataset.d));
     case 'unsz': return act(t, 'Back on your list', x => { x.snoozeUntil = null; });
-    case 'open': return openSheet(t.id);
+    case 'open': openSheet(t.id); if (b.dataset.focus) setTimeout(() => $('#sheet .addst input')?.focus(), 50); return;
     case 'nwait': { const inp = host.querySelector('[name=s]'), txt = inp && inp.value.trim() || 'Wait for a reply'; addNext(t, txt, 'wait'); const s = cur(t); if (s) { s.followUp = addDays(today(), +b.dataset.d || 3); persist(t); } return; }
     case 'trail': expanded.has(t.id) ? expanded.delete(t.id) : expanded.add(t.id); return render();
     case 'finish': finish(t); if (openId) closeSheet(); return;
@@ -385,7 +395,7 @@ document.addEventListener('change', async e => {
   if (!openId || openId[0] === '_') return;
   if (el.dataset.f === 'to') { sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
   if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') x.deadline = okDate(el.value) ? el.value : null; else if (f === 'title') x.title = el.value.trim() || x.title; else x[f] = el.value; }); }
-  else if (el.dataset.sf) { const sid = el.closest('[data-sid]').dataset.sid, f = el.dataset.sf; sheetEdit(x => { const s = x.steps.find(s => s.id === sid); if (f === 'followUp') s.followUp = okDate(el.value) ? el.value : null; else s.text = el.value.trim() || s.text; }); }
+  else if (el.dataset.sf) { const sid = el.closest('[data-sid]').dataset.sid, f = el.dataset.sf; sheetEdit(x => { const s = x.steps.find(s => s.id === sid); if (f === 'followUp') s.followUp = okDate(el.value) ? el.value : null; else if (f === 'who') { const v = el.value.trim(), m = [...people.keys()].find(i => i === me ? /^(me|you)$/i.test(v) || v.toLowerCase() === (people.get(me) || '').toLowerCase() : (people.get(i) || '').toLowerCase() === v.toLowerCase()); const nw = !v ? null : m || v; if (nw !== s.who) { s.who = nw; log(x, nw ? whoLabel(nw) + ' is responsible for: ' + s.text : 'Cleared who is responsible for: ' + s.text); } } else s.text = el.value.trim() || s.text; }); if (f === 'who') renderSheet(); }
 });
 document.addEventListener('submit', async e => {
   const f = e.target; e.preventDefault();
@@ -401,8 +411,8 @@ document.addEventListener('submit', async e => {
   const v = f.s?.value || '';
   if (f.dataset.form === 'fam') { const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create family: ' + error.message); await loadFamilies(); render(); return; }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
-  if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); addNext(t, v, /^(wait|await|hear back)/i.test(v) ? 'wait' : 'do'); }
-  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { const s = normStep({ text: v.trim(), kind: /^(wait|await|hear back)/i.test(v) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); }, true); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
+  if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); addNext(t, v); }
+  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
 });
 $('#qin').addEventListener('focus', renderParse);
 $('#qin').addEventListener('blur', () => setTimeout(renderParse, 150));

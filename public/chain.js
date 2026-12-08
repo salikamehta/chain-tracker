@@ -30,6 +30,7 @@ export function normStep(s) {
     done: !!s?.done,
     doneAt: Number(s?.doneAt) || null,
     nudges: Number(s?.nudges) || 0,
+    who: s?.who ? String(s.who).slice(0, 60) : null, // who is responsible for this step: a family member's id or any name ("Agent"); empty = whoever does the task
   };
 }
 

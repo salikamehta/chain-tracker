@@ -9,9 +9,9 @@ const task = (title, o, steps) => ({ id: 't' + (++sid), owner_id: ME, assignee_i
 function seed() {
   return {
     tasks: [
-      task('Renew health insurance', { priority: 2, deadline: day(6), age: 190, idle: 30, notes: 'Policy no. 0000-SAMPLE. Agent: Priya, 555-0142.' }, [st('Find last year’s policy number', { done: true, doneAt: ms(190) }), st('Email agent asking for renewal quote', { done: true, doneAt: ms(170) }), st('Call agent, left a message', { done: true, doneAt: ms(120) }), st('Wait for agent’s quote', { kind: 'wait', started: day(-5), followUp: day(-1) })]),
+      task('Renew health insurance', { priority: 2, deadline: day(6), age: 190, idle: 30, notes: 'Policy no. 0000-SAMPLE. Agent: Priya, 555-0142.' }, [st('Find last year’s policy number', { done: true, doneAt: ms(190) }), st('Email agent asking for renewal quote', { done: true, doneAt: ms(170) }), st('Call agent, left a message', { done: true, doneAt: ms(120) }), st('Wait for agent’s quote', { kind: 'wait', started: day(-5), followUp: day(-1), who: 'Priya (agent)' }), st('Compare with one other insurer'), st('Pay renewal premium')]),
       task('Sleek kitchen payment', { priority: 1, deadline: day(1), amount: 'INR 48,000', age: 30, idle: 3 }, [st('Check final invoice against the quote', { done: true, doneAt: ms(3) }), st('Pay balance by bank transfer')]),
-      task('US visa research', { age: 20, idle: 20 }, [st('US visa research')]),
+      task('US visa research', { age: 20, idle: 20 }, [st('Check which visa type fits'), st('List documents needed'), st('Book appointment slot', { who: 'Travel agent' })]),
       task('Dyson linking to mobile', { age: 20, idle: 20 }, [st('Dyson linking to mobile')]),
       task('Cataract surgery research for Papa', { age: 60, idle: 4 }, [st('Ask two friends which eye hospital they used', { done: true, doneAt: ms(26) }), st('Shortlist 3 surgeons and fees', { done: true, doneAt: ms(4) }), st('Book first consultation')]),
       task('Get car serviced', { age: 50, idle: 5 }, [st('Call garage for a slot', { done: true, doneAt: ms(5) }), st('Wait for garage to confirm slot', { kind: 'wait', started: day(0), followUp: day(2) })]),
