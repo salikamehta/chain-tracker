@@ -14,137 +14,175 @@
 <style>
 /* VOICE a working tool you trust: calm, clear, quietly encouraging, never nagging
    IDEA a chain of links: every task is a short row of segments you fill one by one
-   PICTURE the task list, each row carrying its own segment bar; a daily goal ring and a 7-day strip show momentum
-   COLOUR white work surface, soft grey sidebar, one indigo accent; priority rings red/orange/blue as in leading to-do apps
-   TYPE Inter throughout, 600 for headings, 14 to 15px rows like Todoist and TickTick
-   LAYOUT laptop: left sidebar of lists + one centred list column; phone: list full width, bottom tab bar */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141518);--side:light-dark(#f7f7f8,#1a1b1f);--ink:light-dark(#202124,#e8e8ea);--mute:light-dark(#6f7178,#9a9ca3);--faint:light-dark(#f1f2f4,#22242a);--line:light-dark(#ececef,#2a2c33);--acc:light-dark(#3d5afe,#8c9eff);--accsoft:light-dark(#eef1ff,#23284a);--accink:#ffffff;--p1:light-dark(#d1453b,#ff7a6e);--p2:light-dark(#eb8909,#ffb44d);--p3:light-dark(#246fe0,#79a8ff);--ok:light-dark(#2e9e6a,#5fd39c);--warn:var(--p1);--card:var(--bg)}
+   PICTURE white cards on a soft page; each row says the one thing to do next, with its task and chain above it
+   COLOUR soft cool-grey page, white cards, one indigo accent; priority rings red/orange as in leading to-do apps; green only for progress
+   TYPE Inter; 600 for headings, 15px rows, small caps-free eyebrows
+   LAYOUT laptop: left sidebar of lists + one centred column; phone: full width, bottom tab bar
+   INTUITIVE every tappable thing looks tappable: big ring ticks with a check on hover, a chevron to open, pill buttons in the ask */
+:root{color-scheme:light dark;--page:light-dark(#f5f6f8,#0f1013);--bg:light-dark(#ffffff,#18191d);--side:light-dark(#fbfbfc,#141519);--ink:light-dark(#1d1f24,#ececef);--mute:light-dark(#6b6f78,#9b9ea6);--faint:light-dark(#f2f3f6,#22242a);--line:light-dark(#eceef2,#262830);--acc:light-dark(#4353ff,#8f9bff);--accsoft:light-dark(#eef0ff,#22264a);--accink:#ffffff;--p1:light-dark(#dc4c3e,#ff7f73);--p2:light-dark(#e98a0c,#ffb44d);--p3:light-dark(#246fe0,#79a8ff);--ok:light-dark(#22a06b,#5fd39c);--warn:var(--p1);--card:var(--bg);--shadow:light-dark(0 1px 2px rgba(20,24,40,.04),0 1px 2px rgba(0,0,0,.3)),light-dark(0 4px 14px rgba(20,24,40,.05),0 0 0 transparent)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{background:var(--page);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 
 /* shell */
-.shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
-.side{background:var(--side);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px}
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:18px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;padding:4px 10px}
-.logo{width:22px;height:22px;border-radius:7px;background:var(--acc);position:relative}
-.logo::after{content:'';position:absolute;left:5px;right:5px;top:10px;height:2px;background:#fff;box-shadow:0 -5px 0 -0px transparent;border-radius:2px}
+.logo{width:24px;height:24px;border-radius:8px;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 60%,#a855f7));position:relative}
+.logo::after{content:'';position:absolute;left:6px;top:11px;width:12px;height:3px;border-radius:2px;background:repeating-linear-gradient(90deg,#fff 0 3px,transparent 3px 4.5px)}
 .snav{display:grid;gap:2px}
-.snav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14.5px}
+.snav a{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:9px;text-decoration:none;color:var(--ink);font-size:14.5px}
 .snav a:hover{background:var(--faint)}
 .snav a.on{background:var(--accsoft);color:var(--acc);font-weight:500}
-.snav a span{margin-left:auto;color:var(--mute);font-size:13px}
-.snav i,.bnav i{width:16px;height:16px;flex:none;display:inline-block}
+.snav a span{margin-left:auto;color:var(--mute);font-size:12.5px;min-width:20px;text-align:center}
+.snav a.on span{color:var(--acc)}
+.snav i,.bnav i{width:17px;height:17px;flex:none;display:inline-block}
 .sfoot{margin-top:auto;display:grid;gap:2px;font-size:13px}
 .sfoot .lnk{text-align:left;color:var(--mute);padding:6px 10px;text-decoration:none}
-.wrap{max-width:720px;width:100%;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) max(20px,4vw) 110px}
+.wrap{max-width:700px;width:100%;margin:0 auto;padding:max(30px,env(safe-area-inset-top)) max(18px,4vw) 120px}
 .bnav{display:none}
 @media(max-width:860px){
   .shell{grid-template-columns:minmax(0,1fr)}
   .side{display:none}
-  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--bg);border-top:1px solid var(--line);padding:6px 4px max(6px,env(safe-area-inset-bottom))}
-  .bnav a{flex:1;display:grid;justify-items:center;gap:2px;text-decoration:none;color:var(--mute);font-size:11.5px;padding:4px 0;position:relative}
-  .bnav a.on{color:var(--acc)}
-  .bnav a b{position:absolute;top:0;left:calc(50% + 6px);font-size:10px;font-weight:600;color:var(--mute)}
-  #toast{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+  .wrap{padding-top:max(22px,env(safe-area-inset-top))}
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:15;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px max(6px,env(safe-area-inset-bottom))}
+  .bnav a{flex:1;display:grid;justify-items:center;gap:3px;text-decoration:none;color:var(--mute);font-size:11px;padding:5px 0;position:relative;border-radius:10px}
+  .bnav a.on{color:var(--acc);font-weight:500}
+  .bnav a.on i{background:var(--accsoft);box-shadow:0 0 0 6px var(--accsoft);border-radius:4px}
+  .bnav a b{position:absolute;top:0;left:calc(50% + 7px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--p1);color:#fff;font-size:10px;font-weight:600;line-height:16px;text-align:center}
+  #toast{bottom:calc(80px + env(safe-area-inset-bottom))!important}
 }
 
 /* header */
-.head{display:flex;align-items:center;gap:14px}
+.head{display:flex;align-items:center;gap:12px}
 .head>div:first-child{flex:1}
-h1{font:600 24px/1.2 Inter,sans-serif;letter-spacing:-.01em;margin:0}
-.date{color:var(--mute);font-size:13.5px;margin-top:2px}
+.hello{font-size:13.5px;color:var(--mute);margin-bottom:2px}
+.hello:empty{display:none}
+h1{font:600 26px/1.2 Inter,sans-serif;letter-spacing:-.02em;margin:0}
+.date{color:var(--mute);font-size:13.5px;margin-top:3px}
 .icon{width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:18px;border-radius:10px;cursor:pointer}
-.icon:hover{color:var(--ink);background:var(--faint)}
-.goal{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);background:none;border:0;cursor:pointer;padding:4px 6px;border-radius:10px}
-.goal:hover{background:var(--faint)}
-.goal svg{width:34px;height:34px;flex:none}
-.goal b{color:var(--ink);font-weight:600}
-.week{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:13px;color:var(--mute)}
-.week .d{display:grid;justify-items:center;gap:3px;font-size:10.5px;width:22px}
-.week .d i{width:10px;height:10px;border-radius:50%;background:var(--faint);border:1px solid var(--line)}
+.icon:hover{color:var(--ink);background:var(--bg)}
+.goal{display:flex;align-items:center;gap:9px;font-size:12px;line-height:1.3;color:var(--mute);background:var(--bg);border:0;padding:6px 12px 6px 6px;border-radius:14px;box-shadow:var(--shadow)}
+.goal svg{width:38px;height:38px;flex:none}
+.goal b{color:var(--ink);font-weight:600;font-size:14px}
+.week{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-size:12.5px;color:var(--mute)}
+.week .d{display:grid;justify-items:center;gap:4px;font-size:10px;width:22px}
+.week .d i{width:12px;height:12px;border-radius:50%;background:var(--bg);border:1.5px solid var(--line)}
 .week .d.on i{background:var(--ok);border-color:var(--ok)}
-.week .d.now i{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line)}
+.week .d.now{color:var(--ink);font-weight:600}
+.week .d.now i{box-shadow:0 0 0 2px var(--page),0 0 0 3.5px color-mix(in srgb,var(--ok) 45%,transparent)}
 .week .days{display:flex;gap:2px}
 
 /* quick add */
-.qa{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;margin:18px 0 0;padding:0 8px 0 12px;background:var(--bg)}
-.qa:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--accsoft)}
-.plus{color:var(--acc);font-size:20px;line-height:1}
-.qa input{flex:1;border:0;background:none;height:46px;font-size:16px;outline:0;padding:0}
+.qa{display:flex;align-items:center;gap:8px;border:1px solid transparent;border-radius:14px;margin:20px 0 0;padding:0 8px 0 10px;background:var(--bg);box-shadow:var(--shadow);transition:box-shadow .15s,border-color .15s}
+.qa:focus-within{border-color:var(--acc);box-shadow:0 0 0 4px var(--accsoft)}
+.plus{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:18px;line-height:1;font-weight:500}
+.qa input{flex:1;border:0;background:none;height:52px;font-size:16px;outline:0;padding:0 2px}
 .qa input::placeholder{color:var(--mute)}
-.qa select{border:0;background:var(--faint);border-radius:7px;height:30px;padding:0 6px;font-size:13px;color:var(--mute)}
-.addbtn{height:32px;padding:0 12px;border:0;border-radius:7px;background:var(--acc);color:var(--accink);font-weight:500;font-size:14px;cursor:pointer}
-.parse{display:flex;flex-wrap:wrap;gap:6px;margin:8px 2px 0;font-size:12.5px}
-.tag{padding:2px 8px;border-radius:6px;background:var(--faint);color:var(--mute)}
-.tag.d{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
-.tag.p1{background:color-mix(in srgb,var(--p1) 12%,transparent);color:var(--p1)}
-.tag.p2{background:color-mix(in srgb,var(--p2) 14%,transparent);color:var(--p2)}
-.plan{font-size:14px;margin:16px 0 0;padding:10px 12px;border-radius:10px;background:var(--accsoft);color:var(--ink)}
+.qa select{border:0;background:var(--faint);border-radius:8px;height:32px;padding:0 6px;font-size:13px;color:var(--mute)}
+.addbtn{height:34px;padding:0 14px;border:0;border-radius:9px;background:var(--acc);color:var(--accink);font-weight:500;font-size:14px;cursor:pointer;flex:none}
+.parse{display:flex;flex-wrap:wrap;gap:6px;margin:10px 4px 0;font-size:12.5px}
+.parse .help{color:var(--mute)}
+.parse .help b{color:var(--ink);font-weight:500}
+.tag{padding:3px 9px;border-radius:999px;background:var(--bg);color:var(--mute);box-shadow:var(--shadow)}
+.tag.d{color:var(--acc)}
+.tag.p1{color:var(--p1)}
+.tag.p2{color:var(--p2)}
+.plan{font-size:14px;margin:16px 0 0;padding:12px 14px;border-radius:14px;background:var(--accsoft);color:var(--ink)}
 .plan b{color:var(--acc);font-weight:600}
 
-/* sections & rows */
-h2{display:flex;align-items:baseline;gap:8px;font:600 14px/1.3 Inter,sans-serif;margin:26px 0 2px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+/* sections & cards */
+h2{display:flex;align-items:baseline;gap:8px;font:600 15px/1.3 Inter,sans-serif;margin:28px 4px 10px}
 h2 small{font-weight:400;color:var(--mute);font-size:12.5px}
-h2 .lnk{margin-left:auto;font-weight:400}
+h2 .lnk{margin-left:auto;font-weight:500;padding:2px 0}
+.card{background:var(--bg);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 .list{display:grid}
-.row{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 8px;padding:11px 0;border-bottom:1px solid var(--line);align-items:start}
+.row{display:grid;grid-template-columns:36px minmax(0,1fr) 22px;gap:0 8px;padding:14px 12px 14px 14px;align-items:start;position:relative}
+.row+.row{border-top:1px solid var(--line)}
+.row:hover{background:color-mix(in srgb,var(--faint) 55%,transparent)}
 .row.pop .tick{animation:tickpop .5s ease}
 @keyframes tickpop{40%{transform:scale(1.25)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.row.pop .tick{animation:none}}
-.tick{--c:var(--mute);width:19px;height:19px;margin:2px 0 0 3px;border-radius:50%;border:1.6px solid var(--c);background:color-mix(in srgb,var(--c) 7%,transparent);cursor:pointer;position:relative;padding:0}
+.tick{--c:light-dark(#b4b8c0,#5d616b);width:22px;height:22px;margin:1px 0 0 2px;border-radius:50%;border:2px solid var(--c);background:transparent;cursor:pointer;position:relative;padding:0;transition:background .15s}
+.row:has(.eye) .tick{margin-top:20px}
 .tick::after{content:'';position:absolute;inset:-11px}
-.tick::before{content:'✓';position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:var(--c);opacity:0}
+.tick::before{content:'';position:absolute;left:6px;top:2.5px;width:5px;height:10px;border:solid var(--c);border-width:0 2px 2px 0;transform:rotate(45deg);opacity:0;transition:opacity .15s}
+.tick:hover{background:color-mix(in srgb,var(--c) 12%,transparent)}
 .tick:hover::before{opacity:1}
-.tick.p1{--c:var(--p1);border-width:2px}
-.tick.p2{--c:var(--p2);border-width:2px}
+.tick.p1{--c:var(--p1);background:color-mix(in srgb,var(--p1) 8%,transparent)}
+.tick.p2{--c:var(--p2);background:color-mix(in srgb,var(--p2) 8%,transparent)}
 .tick.wait{border-style:dashed}
 .tick.mine{opacity:.45;cursor:default}
-.tick.done{background:var(--ok);border-color:var(--ok)}
-.tick.done::before{opacity:1;color:#fff}
+.tick.mine:hover::before{opacity:0}
+.tick.ask-on{--c:var(--ok);background:var(--ok);cursor:default}
+.tick.ask-on::before,.tick.done::before{opacity:1;border-color:#fff}
+.tick.done{--c:var(--ok);background:var(--ok)}
 .main{cursor:pointer;min-height:24px}
-.ttl{font-size:15px;line-height:1.4;overflow-wrap:anywhere}
-.sub{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;font-size:12.5px;color:var(--mute);margin-top:3px}
-.sub .hot{color:var(--p1)}
-.sub .when{color:var(--mute)}
-.sub .wait{color:var(--p2)}
-.chain{display:inline-flex;gap:2px;align-items:center}
-.chain i{width:10px;height:4px;border-radius:2px;background:var(--line)}
+.eye{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-bottom:3px;line-height:1.4}
+.eye>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttl{font-size:15.5px;line-height:1.4;font-weight:500;overflow-wrap:anywhere}
+.fin .ttl{font-weight:400;color:var(--mute);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 50%,transparent)}
+.chev{grid-column:3;grid-row:1;align-self:center;border:0;background:none;color:light-dark(#c3c6cd,#4a4d56);font-size:22px;line-height:1;cursor:pointer;padding:0}
+.row:hover .chev{color:var(--mute)}
+.sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1;padding:5px 8px;border-radius:7px;background:var(--faint);color:var(--mute)}
+.chip svg{width:12px;height:12px;flex:none}
+.chip.hot{background:color-mix(in srgb,var(--p1) 11%,transparent);color:var(--p1)}
+.chip.soon{background:color-mix(in srgb,var(--p2) 13%,transparent);color:light-dark(#b2650a,var(--p2))}
+.chip.wait{background:color-mix(in srgb,var(--acc) 9%,transparent);color:var(--acc)}
+.why{font-size:12.5px;color:var(--mute);margin-top:6px}
+.chain{display:inline-flex;gap:3px;align-items:center;flex:none}
+.chain i{width:12px;height:4px;border-radius:2px;background:var(--line)}
 .chain i.f{background:var(--ok)}
 .chain i.c{background:var(--acc)}
-.chain em{font-style:normal;margin-left:5px}
-.more{display:block;background:none;border:0;color:var(--mute);font-size:13.5px;padding:12px 0 4px 38px;cursor:pointer;text-align:left}
-.more:hover{color:var(--acc)}
+.chain em{font-style:normal;margin-left:4px;font-size:11.5px}
+.more{display:block;width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--mute);font-size:13.5px;padding:13px 0 13px 58px;cursor:pointer;text-align:left}
+.more:hover{color:var(--acc);background:color-mix(in srgb,var(--faint) 55%,transparent)}
+.hint{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:10px 14px;border-radius:14px;background:var(--accsoft);font-size:13.5px}
+.hint>span:nth-child(2){flex:1}
+.tick.demo{flex:none;--c:var(--acc);cursor:default;margin:0}
+.tick.demo::before{opacity:1}
 
 /* "what's next?" right on the row */
-.ask{grid-column:2;margin-top:8px;padding:12px;border-radius:10px;background:var(--faint)}
-.ask p{margin:0 0 8px;font-size:14px}
-.ask form{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 6px 0 10px}
-.ask form:focus-within{border-color:var(--acc)}
-.ask input{flex:1;border:0;background:none;height:40px;font-size:16px;outline:0;padding:0}
-.links{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+.ask{grid-column:1/-1;margin-top:12px;padding:14px;border-radius:12px;background:var(--faint)}
+.ask p{margin:0 0 10px;font-size:14px}
+.ask p b{font-weight:600}
+.ask form{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 5px 0 12px}
+.ask form:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--accsoft)}
+.ask input{flex:1;border:0;background:none;height:44px;font-size:16px;outline:0;padding:0}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pill{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 11px;font-size:13px;white-space:nowrap;cursor:pointer;color:var(--ink)}
+.pill:hover{border-color:var(--mute)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 12%,var(--bg));border-color:transparent;color:light-dark(#16794f,var(--ok));font-weight:500}
 .lnk{background:none;border:0;color:var(--acc);cursor:pointer;padding:5px 0;font-size:13.5px;text-decoration:none}
 .lnk.quiet{color:var(--mute)}
 .lnk.danger{color:var(--warn)}
-.win{display:flex;gap:8px;font-size:14px;color:var(--mute);padding:7px 0 7px 38px;cursor:pointer;border-bottom:1px solid var(--line)}
+.wins{display:flex;align-items:center;gap:10px;width:100%;margin:22px 0 0;padding:12px 14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--ok) 10%,var(--bg));color:var(--ink);cursor:pointer;font-size:14px;text-align:left}
+.wins b{font-weight:500}
+.wck{width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.wmore{margin-left:auto;color:var(--mute);font-size:13px}
+.wins+.card{margin-top:8px}
+.win{display:flex;gap:10px;font-size:14px;color:var(--mute);padding:11px 14px 11px 46px;cursor:pointer}
+.win+.win{border-top:1px solid var(--line)}
 .win s{text-decoration-color:color-mix(in srgb,var(--mute) 50%,transparent)}
-.win small{margin-left:auto;font-size:12px}
-.empty{color:var(--mute);padding:30px 0 10px;font-size:14px;text-align:center}
+.win small{margin-left:auto;font-size:12px;text-align:right}
+.empty{color:var(--mute);padding:34px 20px;font-size:14px;text-align:center;background:var(--bg);border-radius:16px;box-shadow:var(--shadow);margin-top:24px}
 .empty strong{display:block;color:var(--ink);font-weight:600;font-size:16px;margin-bottom:4px}
-.day{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.day{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;padding:14px;background:var(--bg);border-radius:14px;box-shadow:var(--shadow);margin-bottom:8px}
 .dl{font-size:14px;font-weight:500}
 .dl small{display:block;color:var(--mute);font-size:12.5px;font-weight:400}
 .ev{padding:2px 0;cursor:pointer;font-size:14px}
 .ev small{color:var(--mute)}
+.setup{background:var(--bg);border-radius:14px;box-shadow:var(--shadow);padding:4px 14px;margin-top:20px}
 .foot{margin-top:36px;font-size:12.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
 .foot .lnk{font-size:12.5px;color:var(--mute)}
 .meta{font-size:13px;color:var(--mute)}
-.celebrate{grid-column:1/-1;margin-top:8px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ink);font-size:14px}
+.celebrate{grid-column:1/-1;margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ink);font-size:14px}
 
 /* buttons (used in the sheet and setup) */
 .btn{height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;font-size:15px;white-space:nowrap}
@@ -154,7 +192,7 @@ h2 .lnk{margin-left:auto;font-weight:400}
 .btn.ghost{border-color:transparent;background:none}
 .danger{color:var(--warn)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.setup{padding:4px 0 8px}
+.setup{padding:6px 14px 10px}
 .setup p{margin:6px 0;color:var(--mute);font-size:15px}
 .who{color:var(--ink)}
 .nick{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}
@@ -204,7 +242,7 @@ h2 .lnk{margin-left:auto;font-weight:400}
 .codebox{font:600 26px/1 Inter,sans-serif;letter-spacing:.1em;padding:12px 14px;border-radius:10px;background:var(--faint);display:inline-block;margin:6px 0}
 .setrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 
-#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:30;max-width:calc(100vw - 32px);font-size:15px}
+#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:30;width:max-content;max-width:calc(100vw - 32px);font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 #toast button{background:none;border:0;color:inherit;font-weight:600;cursor:pointer;padding:6px;text-decoration:underline}
 
 /* sign in */
@@ -253,14 +291,14 @@ h2 .lnk{margin-left:auto;font-weight:400}
   </aside>
   <main class="wrap">
     <header class="head">
-      <div><h1 id="vt">Today</h1><div class="date" id="date"></div></div>
+      <div><div class="hello" id="hello"></div><h1 id="vt">Today</h1><div class="date" id="date"></div></div>
       <div class="goal" id="goal" hidden></div>
       <button class="icon" id="gear" type="button" aria-label="Settings">⚙︎</button>
     </header>
     <div class="week" id="week" hidden></div>
     <form class="qa" id="qa" autocomplete="off">
       <span class="plus" aria-hidden="true">+</span>
-      <input type="text" id="qin" placeholder="Add a task, e.g. Pay kitchen balance by fri !" aria-label="Add a task">
+      <input type="text" id="qin" placeholder="Add a task" aria-label="Add a task">
       <select id="qfor" aria-label="Who is this for" hidden></select>
       <button class="addbtn" type="submit" hidden id="qbtn">Add</button>
     </form>
@@ -732,7 +770,7 @@ function importAdd() {
 /* ---------- rendering ---------- */
 const doneOn = (ts, day) => ts && ds(new Date(ts)) === day;
 function wins(day) { const out = []; for (const t of tasks.values()) if (mine(t)) for (const s of t.steps) if (s.done && doneOn(s.doneAt, day)) out.push({ t, s }); return out.sort((a, b) => a.s.doneAt - b.s.doneAt); }
-let showMore = false, justDid = null;
+let showMore = false, showWins = false, justDid = null;
 const goalN = () => { try { return Math.max(1, Math.min(20, +localStorage.getItem('chains.goal') || 5)); } catch { return 5; } };
 // Small line icons for the lists
 const IC = {
@@ -750,57 +788,72 @@ function chainBar(t) {
   const c = cur(t), nd = t.steps.filter(s => s.done).length, show = t.steps.slice(-8);
   return '<span class="chain" aria-label="' + nd + ' of ' + n + ' steps done">' + show.map(s => '<i class="' + (s.done ? 'f' : s === c ? 'c' : '') + '"></i>').join('') + '<em>' + nd + '/' + n + '</em></span>';
 }
+// tiny icons for the detail chips
+const CI = {
+  cal: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="2.2" width="9" height="8.3" rx="1.6"/><path d="M1.5 4.8h9M4 1v2M8 1v2"/></svg>',
+  clock: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="6" cy="6" r="4.6"/><path d="M6 3.4V6l1.8 1.1"/></svg>',
+  user: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="6" cy="4.2" r="2.2"/><path d="M1.8 10.8c.5-2.1 2.2-3.2 4.2-3.2s3.7 1.1 4.2 3.2"/></svg>',
+  moon: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9.8 7.6A4.3 4.3 0 0 1 4.4 2.2a4.3 4.3 0 1 0 5.4 5.4z"/></svg>',
+};
+const chip = (cls, ic, txt) => '<span class="chip' + (cls ? ' ' + cls : '') + '">' + (ic ? CI[ic] : '') + esc(txt) + '</span>';
+const relDay = (d, T) => { const n = diff(d, T); return n < -1 ? fmt(d) : n === -1 ? 'yesterday' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : fmt(d); };
 function subline(t) {
   const T = today(), c = cur(t), bits = [];
-  if (t.done) return '<div class="sub">' + chainBar(t) + '<span>finished ' + esc(fmt(ds(new Date(t.doneAt || now())))) + '</span></div>';
-  bits.push(chainBar(t));
-  if (c && c.text !== t.title) bits.push('<span>' + esc(t.title) + '</span>');
-  if (asked(t)) bits.push('<span>' + esc(nameOf(t.to)) + ' ' + esc(lastUpdate(t)) + '</span>');
-  else if (t.to === me && t.from !== me) bits.push('<span>from ' + esc(nameOf(t.from)) + '</span>');
-  if (t.deadline) { const d = diff(t.deadline, T); bits.push(d <= 1 ? '<span class="hot">' + (d < 0 ? 'overdue' : d === 0 ? 'today' : 'tomorrow') + '</span>' : '<span class="when">' + esc(fmt(t.deadline)) + '</span>'); }
-  if (c?.kind === 'wait' && !asked(t)) { const f = c.followUp || T; bits.push(f <= T ? '<span class="hot">follow up now</span>' : '<span class="wait">waiting · ' + esc(fmt(f)) + '</span>'); }
-  if (snoozed(t)) bits.push('<span>back ' + esc(fmt(t.snoozeUntil)) + '</span>');
-  const out = bits.filter(Boolean); return out.length ? '<div class="sub">' + out.join('') + '</div>' : '';
+  if (t.done) return '<div class="sub">' + chip('', 'cal', 'Finished ' + fmt(ds(new Date(t.doneAt || now())))) + '</div>';
+  if (c?.kind === 'wait' && !asked(t)) { const f = c.followUp || T; bits.push(f <= T ? chip('hot', 'clock', 'Follow up now') : chip('wait', 'clock', 'Waiting · follow up ' + relDay(f, T))); }
+  if (t.deadline) { const d = diff(t.deadline, T); bits.push(chip(d < 0 ? 'hot' : d <= 1 ? 'soon' : '', 'cal', d < 0 ? 'Overdue' : 'Due ' + relDay(t.deadline, T))); }
+  if (asked(t)) bits.push(chip('', 'user', nameOf(t.to) + ' ' + lastUpdate(t)));
+  else if (t.to === me && t.from !== me) bits.push(chip('', 'user', 'From ' + nameOf(t.from)));
+  if (snoozed(t)) bits.push(chip('', 'moon', 'Back ' + relDay(t.snoozeUntil, T)));
+  return bits.length ? '<div class="sub">' + bits.join('') + '</div>' : '';
 }
 const pcls = t => t.priority === 2 ? ' p1' : t.priority === 1 ? ' p2' : '';
 function row(t) {
   const c = cur(t), id = esc(t.id), lastDone = [...t.steps].reverse().find(s => s.done);
-  const tip = curPlan?.tips?.[t.id] && !t.done ? '<div class="sub">' + esc(curPlan.tips[t.id]) + '</div>' : '';
-  let tick, main, extra = '';
-  if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = '<s>' + esc(t.title) + '</s>'; }
+  const tip = curPlan?.tips?.[t.id] && !t.done ? '<div class="why">' + esc(curPlan.tips[t.id]) + '</div>' : '';
+  let tick, main, extra = '', eye = '';
+  // the bold line is always the one thing to do next; the task it belongs to sits above it, with its chain
+  const bar = chainBar(t);
+  if (!t.done && c && c.text !== t.title) eye = '<div class="eye"><span>' + esc(t.title) + '</span>' + bar + '</div>';
+  else if (!t.done && bar) eye = '<div class="eye">' + bar + '</div>';
+  if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title); }
   else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
   else if (!c) {
-    tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title);
-    extra = '<div class="ask"><p>' + (lastDone ? 'Nice, “' + esc(lastDone.text) + '” is done. Is there a next step?' : 'What’s the first step?') + '</p><form data-form="next"><input name="s" placeholder="Type the next step" aria-label="Next step"><button class="lnk" type="submit">Add</button></form><div class="links"><button class="lnk" data-act="finish">No, it’s all done</button><button class="lnk quiet" data-act="nwait" data-d="3">Waiting on someone</button><button class="lnk quiet" data-act="sz" data-d="1">Decide tomorrow</button></div></div>';
+    tick = '<span class="tick ask-on' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title);
+    extra = '<div class="ask"><p>' + (lastDone ? '<b>Nice, that’s done.</b> What’s the next step?' : '<b>What’s the first step?</b>') + '</p><form data-form="next"><input name="s" placeholder="Type the next step" aria-label="Next step"><button class="addbtn" type="submit">Add</button></form><div class="links"><button class="pill ok" data-act="finish">✓ No, it’s all done</button><button class="pill" data-act="nwait" data-d="3">Waiting on someone</button><button class="pill" data-act="sz" data-d="1">Decide tomorrow</button></div></div>';
   }
-  else { tick = '<button class="tick' + pcls(t) + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>'; main = esc(c.text); }
+  else { tick = '<button class="tick' + pcls(t) + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" title="' + (c.kind === 'wait' ? 'Heard back' : 'Mark this step done') + '" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>'; main = esc(c.text); }
   const cel = justDid?.id === t.id ? '<div class="celebrate">' + esc(justDid.msg) + '</div>' : '';
-  return '<div class="row" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open"><div class="ttl">' + main + '</div>' + subline(t) + tip + '</div>' + extra + cel + '</div>';
+  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + '</div><button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button>' + extra + cel + '</div>';
 }
 const empty = (h, p) => '<div class="empty"><strong>' + h + '</strong>' + p + '</div>';
 function doneToday() {
   const w = wins(today()); if (!w.length) return '';
-  return '<h2>Done today <small>' + w.length + '</small></h2>' + w.slice().reverse().map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '" data-act="open"><span style="color:var(--ok)">✓</span><s>' + esc(s.text) + '</s>' + (s.text !== t.title ? '<small>' + esc(t.title) + '</small>' : '') + '</div>').join('');
+  const head = '<button class="wins" data-act="wins" aria-expanded="' + showWins + '"><span class="wck">✓</span><b>' + w.length + ' step' + (w.length > 1 ? 's' : '') + ' done today</b><span class="wmore">' + (showWins ? 'Hide' : 'See them') + '</span></button>';
+  return head + (showWins ? '<div class="card">' + w.slice().reverse().map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '" data-act="open"><s>' + esc(s.text) + '</s>' + (s.text !== t.title ? '<small>' + esc(t.title) + '</small>' : '') + '</div>').join('') + '</div>' : '');
 }
 function renderToday() {
   const list = ranked(active().filter(inToday));
   if (!list.length) { const anyAct = active().length, n = wins(today()).length; return empty(anyAct ? (n ? 'You’re done for today' : 'Nothing needs you today') : 'Start with one task', anyAct ? 'Everything else is waiting on someone or set for a later day.' : 'Type it above as one line. When you tick it, I’ll ask if there’s a next step.') + doneToday(); }
   const first = list.slice(0, 3), rest = list.slice(3);
-  return '<h2>Focus <small>' + (curPlan?.top?.length ? 'Claude’s pick' : 'top ' + first.length) + '</small><button class="lnk" data-act="plan" id="planBtn">' + (curPlan ? 'Re-plan' : 'Plan with Claude') + '</button></h2><div class="list">' + first.map(row).join('') + '</div>' +
-    (rest.length ? (showMore ? '<h2>Also today <small>' + rest.length + '</small></h2><div class="list">' + rest.map(row).join('') + '</div><button class="more" data-act="more">Hide</button>' : '<button class="more" data-act="more">+ ' + rest.length + ' more for today</button>') : '') + doneToday();
+  let seen = true; try { seen = !!localStorage.getItem('chains.hint'); } catch {}
+  const hint = seen ? '' : '<div class="hint"><span class="tick demo"></span><span>Tap the circle when you’ve done a step. I’ll ask what comes next. Tap a task for its details.</span><button class="lnk quiet" data-act="hint" aria-label="Dismiss tip">Got it</button></div>';
+  return '<h2>Focus <small>' + (curPlan?.top?.length ? 'Claude’s pick' : 'top ' + first.length + ' of ' + list.length) + '</small><button class="lnk" data-act="plan" id="planBtn">✦ ' + (curPlan ? 'Re-plan' : 'Plan with Claude') + '</button></h2>' + hint + '<div class="list card">' + first.map(row).join('') +
+    (rest.length && !showMore ? '<button class="more" data-act="more">+ ' + rest.length + ' more for today</button>' : '') + '</div>' +
+    (rest.length && showMore ? '<h2>Also today <small>' + rest.length + '</small><button class="lnk quiet" data-act="more">Hide</button></h2><div class="list card">' + rest.map(row).join('') + '</div>' : '') + doneToday();
 }
-function renderWaiting() { const list = active().filter(t => cur(t)?.kind === 'wait').sort((a, b) => (cur(a).followUp || '').localeCompare(cur(b).followUp || '')); return list.length ? '<h2>Waiting on others <small>by follow-up date</small></h2><div class="list">' + list.map(row).join('') + '</div>' : empty('Nobody to chase', 'When a step is waiting on someone, it rests here until its follow-up day.'); }
+function renderWaiting() { const list = active().filter(t => cur(t)?.kind === 'wait').sort((a, b) => (cur(a).followUp || '').localeCompare(cur(b).followUp || '')); return list.length ? '<h2>Waiting on others <small>by follow-up date</small></h2><div class="list card">' + list.map(row).join('') + '</div>' : empty('Nobody to chase', 'When a step is waiting on someone, it rests here until its follow-up day.'); }
 function renderUpcoming() {
   const T = today(), end = addDays(T, 30), ev = {}; const add = (d, k, txt, id) => { if (d > T && d <= end) (ev[d] = ev[d] || []).push({ k, txt, id }); };
   for (const t of active()) { const c = cur(t); if (c?.kind === 'wait' && c.followUp) add(c.followUp, 'follow up', t.title, t.id); if (t.deadline) add(t.deadline, 'due', t.title, t.id); if (t.snoozeUntil) add(t.snoozeUntil, 'back on list', t.title, t.id); }
   const days = Object.keys(ev).sort();
   return days.length ? '<h2>Next 30 days</h2>' + days.map(d => '<div class="day"><div class="dl">' + esc(pd(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + '<small>' + esc(diff(d, T) === 1 ? 'Tomorrow' : pd(d).toLocaleDateString(undefined, { weekday: 'long' })) + '</small></div><div>' + ev[d].map(e => '<div class="ev" data-id="' + esc(e.id) + '" data-act="open" role="button" tabindex="0">' + esc(e.txt) + ' <small>· ' + e.k + '</small></div>').join('') + '</div></div>').join('') : empty('A clear month', 'Deadlines, follow-ups and snoozed tasks show here by date.');
 }
-function renderAll() { const list = active().sort((a, b) => score(b) - score(a)); return list.length ? '<h2>All open tasks <small>' + list.length + ', most pressing first</small></h2><div class="list">' + list.map(row).join('') + '</div>' : empty('No open tasks', 'Add one above.'); }
+function renderAll() { const list = active().sort((a, b) => score(b) - score(a)); return list.length ? '<h2>All open tasks <small>' + list.length + ', most pressing first</small></h2><div class="list card">' + list.map(row).join('') + '</div>' : empty('No open tasks', 'Add one above.'); }
 function renderDone() {
   const list = [...tasks.values()].filter(t => t.done && mine(t)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   const steps = list.reduce((n, t) => n + t.steps.length, 0);
-  return list.length ? '<h2>Finished <small>' + list.length + ' task' + (list.length > 1 ? 's' : '') + ', ' + steps + ' steps</small></h2><div class="list">' + list.map(row).join('') + '</div>' : empty('Nothing finished yet', 'Finished tasks collect here, with every step you took.');
+  return list.length ? '<h2>Finished <small>' + list.length + ' task' + (list.length > 1 ? 's' : '') + ', ' + steps + ' steps</small></h2><div class="list card">' + list.map(row).join('') + '</div>' : empty('Nothing finished yet', 'Finished tasks collect here, with every step you took.');
 }
 const inviteUrl = f => location.origin + '/?join=' + f.invite_code;
 function renderFamily() {
@@ -808,7 +861,7 @@ function renderFamily() {
   let setup;
   if (!families.length) setup = '<div class="setup"><p>Make a family group, then send the invite link on WhatsApp. Once someone joins, you can ask each other to do things and see each step.</p><form class="nick" data-form="fam"><label>Family name <input name="s" placeholder="e.g. Mehta family"></label><button class="btn sm go" type="submit">Create</button></form></div>';
   else setup = families.map(f => '<div class="setup"><p><span class="who">' + esc(f.name) + '</span> · ' + f.members.map(i => esc(i === me ? 'you' : nameOf(i))).join(', ') + ' · <button class="lnk" data-act="share" data-fid="' + esc(f.id) + '">Invite someone</button></p></div>').join('');
-  return setup + (forMe.length ? '<h2>Asked of you <small>' + forMe.length + '</small></h2><div class="list">' + forMe.map(row).join('') + '</div>' : '') + (byMe.length ? '<h2>You asked <small>' + byMe.length + '</small></h2><div class="list">' + byMe.map(row).join('') + '</div>' : '') +
+  return setup + (forMe.length ? '<h2>Asked of you <small>' + forMe.length + '</small></h2><div class="list card">' + forMe.map(row).join('') + '</div>' : '') + (byMe.length ? '<h2>You asked <small>' + byMe.length + '</small></h2><div class="list card">' + byMe.map(row).join('') + '</div>' : '') +
     (!forMe.length && !byMe.length && others().length ? empty('Nothing shared right now', 'When you add a task, pick a name next to it to ask them.') : '');
 }
 // Daily goal ring: a small, reachable target (default 5 steps) instead of an endless list
@@ -831,21 +884,23 @@ function render() {
   $('#sfoot').innerHTML = '<button class="lnk" data-act="import">Bring in bills</button><span class="lnk" id="sync2">' + esc(syncText) + '</span>';
   $('.foot').innerHTML = '<a class="lnk" href="#done">Done</a><button class="lnk" data-act="import">Bring in bills</button><span id="sync">' + esc(syncText) + '</span>';
   $('#vt').textContent = VIEWS[view];
+  const hr = new Date().getHours(), fn = /^you$/i.test(profile?.name || '') ? '' : (profile?.name || '').split(' ')[0];
+  $('#hello').textContent = view === 'today' ? (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + (fn ? ', ' + fn : '') : '';
   if (mode === 'loading') { $('#view').innerHTML = '<div class="empty">Loading…</div>'; return; }
   // progress: today's goal ring + a forgiving 7-day strip (no streaks to lose)
   const w = wins(T).length, g = goalN(), gl = $('#goal');
-  gl.hidden = view !== 'today'; gl.innerHTML = goalRing(w, g) + '<span><b>' + w + '/' + g + '</b> steps<br>' + (w >= g ? 'goal met' : 'today') + '</span>';
+  gl.hidden = view !== 'today'; gl.innerHTML = goalRing(w, g) + '<span><b>' + w + ' of ' + g + '</b><br>' + (w >= g ? 'goal met 🎉' : 'steps today') + '</span>';
   const days = []; for (let i = 6; i >= 0; i--) { const d = addDays(T, -i); days.push({ d, on: wins(d).length > 0 }); }
   const active7 = days.filter(x => x.on).length, wk = $('#week');
   wk.hidden = view !== 'today' || !tasks.size;
-  wk.innerHTML = '<span class="days">' + days.map(x => '<span class="d' + (x.on ? ' on' : '') + (x.d === T ? ' now' : '') + '" title="' + x.d + '"><i></i>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span>').join('') + '</span><span>' + (active7 ? 'You made progress on ' + active7 + ' of the last 7 days' : 'One step today starts your week') + '</span>';
+  wk.innerHTML = '<span class="days">' + days.map(x => '<span class="d' + (x.on ? ' on' : '') + (x.d === T ? ' now' : '') + '" title="' + x.d + '"><i></i>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span>').join('') + '</span><span>' + (active7 ? 'Active ' + active7 + ' of the last 7 days' : 'One step today starts your week') + '</span>';
   const p = $('#plan'); if (curPlan?.brief && view === 'today') { p.hidden = false; p.innerHTML = '<b>Today’s plan.</b> ' + esc(curPlan.brief); } else p.hidden = true;
   $('#view').innerHTML = { today: renderToday, waiting: renderWaiting, upcoming: renderUpcoming, family: renderFamily, all: renderAll, done: renderDone }[view]();
 }
 // While typing, show what the quick-add understood (deadline, priority, steps)
 function renderParse() {
   const v = $('#qin').value.trim(), el = $('#parse');
-  if (!v) { el.hidden = true; return; }
+  if (!v) { const f = document.activeElement === $('#qin'); el.hidden = !f; el.innerHTML = '<span class="help">Try <b>Pay kitchen balance by fri !</b> · “by fri” sets a date · ! important, !! urgent · use &gt; between steps</span>'; return; }
   const p = parseQuick(v, today()), tags = [];
   if (p.deadline) tags.push('<span class="tag d">Due ' + esc(fmt(p.deadline)) + '</span>');
   if (p.priority) tags.push('<span class="tag ' + (p.priority === 2 ? 'p1' : 'p2') + '">' + (p.priority === 2 ? 'Urgent' : 'Important') + '</span>');
@@ -869,13 +924,13 @@ function renderSettings() {
 function quick(t) {
   const c = cur(t), T = today(); if (t.done) return '';
   const b = [];
-  if (asked(t)) b.push('<button class="lnk" data-act="poke">Nudge ' + esc(nameOf(t.to)) + '</button>');
+  if (asked(t)) b.push('<button class="pill ok" data-act="poke">Nudge ' + esc(nameOf(t.to)) + '</button>');
   else if (c) {
-    b.push('<button class="lnk" data-act="done">' + (c.kind === 'wait' ? 'Heard back' : 'Mark “' + esc(c.text.length > 28 ? c.text.slice(0, 26) + '…' : c.text) + '” done') + '</button>');
-    if (c.kind === 'wait') b.push('<button class="lnk quiet" data-act="nudge">I followed up</button>');
-    b.push('<button class="lnk quiet" data-act="later">Later…</button>');
+    b.push('<button class="pill ok" data-act="done">' + (c.kind === 'wait' ? '✓ Heard back' : '✓ Mark “' + esc(c.text.length > 28 ? c.text.slice(0, 26) + '…' : c.text) + '” done') + '</button>');
+    if (c.kind === 'wait') b.push('<button class="pill" data-act="nudge">I followed up</button>');
+    b.push('<button class="pill" data-act="later">Later…</button>');
   }
-  if (snoozed(t)) b.push('<button class="lnk quiet" data-act="unsz">Bring back now</button>');
+  if (snoozed(t)) b.push('<button class="pill" data-act="unsz">Bring back now</button>');
   const menu = menuId === t.id ? '<div class="menu"><button class="btn sm" data-act="sz" data-d="1">Tomorrow</button><button class="btn sm" data-act="sz" data-d="3">In 3 days</button><button class="btn sm" data-act="sz" data-d="7">Next week</button><input type="date" data-act="szd" aria-label="Pick a date" min="' + addDays(T, 1) + '"></div>' : '';
   return '<div class="links">' + b.join('') + '</div>' + menu;
 }
@@ -914,6 +969,8 @@ document.addEventListener('click', async e => {
     case 'plan': return planDay();
     case 'import': return openImport();
     case 'more': showMore = !showMore; return render();
+    case 'wins': showWins = !showWins; return render();
+    case 'hint': try { localStorage.setItem('chains.hint', '1'); } catch {} return render();
     case 'later': menuId = menuId === t.id ? null : t.id; return renderSheet();
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);
     case 'chk': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); const was = cur(x); s.done = b.checked; s.doneAt = b.checked ? now() : null; log(x, (b.checked ? 'Done: ' : 'Undone: ') + s.text); const c = cur(x); if (c && c !== was) enter(c); }, true);
@@ -955,6 +1012,8 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); addNext(t, v, /^(wait|await|hear back)/i.test(v) ? 'wait' : 'do'); }
   else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { const s = normStep({ text: v.trim(), kind: /^(wait|await|hear back)/i.test(v) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); }, true); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
 });
+$('#qin').addEventListener('focus', renderParse);
+$('#qin').addEventListener('blur', () => setTimeout(renderParse, 150));
 $('#qin').addEventListener('input', () => { const ty = !!$('#qin').value.trim(); $('#qfor').hidden = !others().length || !ty; $('#qbtn').hidden = !ty; renderParse(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (openId) closeSheet(); else if (menuId) { menuId = null; render(); } } else if ((e.key === 'n' || e.key === '/') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !openId && me) { e.preventDefault(); $('#qin').focus(); } else if (e.key === 'Enter' && e.target.matches('.ev')) { e.target.click(); } });
 $('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeSheet(); });
