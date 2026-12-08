@@ -36,24 +36,20 @@
 </div>
 
 <div id="app" hidden>
-<header>
-  <div class="wrap">
-    <div class="hrow"><h1 id="vt">Today</h1><div class="hr"><span class="date" id="date"></span><button class="gear" id="gear" type="button" aria-label="Settings">⚙︎</button></div></div>
-    <p class="brief" id="brief">Loading your tasks…</p>
-    <div class="prog" id="prog" hidden></div>
-    <form class="qa" id="qa" autocomplete="off">
-      <input type="text" id="qin" placeholder="Add something, e.g. Renew health insurance by dec 20 !" aria-label="Add a task">
-      <select id="qfor" aria-label="Who is this for" hidden></select>
-      <button class="btn" type="submit">Add</button>
-    </form>
-    <div class="hint"><span>One line per task. <code>by fri</code> sets a deadline, <code>!</code> marks it important. Tick it and I’ll ask what’s next.</span>
-      <button class="lnk" id="planBtn" type="button">Plan my day with Claude</button><button class="lnk" id="impBtn" type="button">Bring in bills from text</button></div>
-    <div class="plan" id="plan" hidden></div>
-  </div>
-</header>
-<nav><div class="wrap" id="tabs"></div></nav>
-<main><div class="wrap"><div id="view"></div><div class="foot"><span id="sync">Connecting…</span><span id="exl"></span></div></div></main>
-</div>
+<main class="wrap">
+  <div class="top"><span class="date" id="date"></span><button class="icon" id="gear" type="button" aria-label="Settings">⚙︎</button></div>
+  <h1 id="vt">Today</h1>
+  <p class="prog" id="prog" hidden></p>
+  <form class="qa" id="qa" autocomplete="off">
+    <span class="plus" aria-hidden="true">+</span>
+    <input type="text" id="qin" placeholder="Add a task" aria-label="Add a task. Add “by friday” for a deadline">
+    <select id="qfor" aria-label="Who is this for" hidden></select>
+  </form>
+  <nav id="tabs" aria-label="Views"></nav>
+  <p class="plan" id="plan" hidden></p>
+  <div id="view"></div>
+  <footer class="foot"><span id="sync">Connecting…</span></footer>
+</main>
 
 <div class="scrim" id="scrim" hidden><aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details"></aside></div>
 <div id="toast" hidden><span id="tmsg"></span><button id="tundo" type="button">Undo</button></div>

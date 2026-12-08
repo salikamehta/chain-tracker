@@ -42,8 +42,9 @@ function ranked(list) { const top = curPlan?.top || []; return list.sort((a, b) 
 
 /* ---------- storage ---------- */
 const writing = new Map();
-const setSync = s => { $('#sync').textContent = s; };
-function persist(t, silent) { t.touched = now(); tasks.set(t.id, t); if (!silent) render(); queueWrite(t.id); }
+let syncText = 'Connecting…';
+const setSync = s => { syncText = s; const el = $('#sync'); if (el) el.textContent = s; };
+function persist(t, silent) { t.touched = now(); tasks.set(t.id, t); if (!silent) { render(); if (openId === t.id) renderSheet(); } queueWrite(t.id); }
 function drop(id) { tasks.delete(id); render(); queueWrite(id); }
 async function queueWrite(id) {
   let w = writing.get(id); if (!w) { w = { busy: false, dirty: false }; writing.set(id, w); }
@@ -93,7 +94,7 @@ function act(t, msg, fn) { snap(t, msg); fn(t); persist(t); }
 function completeStep(t, verb) {
   if (!cur(t)) return;
   act(t, '', x => { const s = cur(x); s.done = true; s.doneAt = now(); log(x, (verb || 'Done') + ': ' + s.text); x.snoozeUntil = null; enter(cur(x)); });
-  const n = cur(t); showToast(n ? 'Next up: ' + n.text : 'Step done. Is there a next step?', true); pulse(t.id);
+  const n = cur(t); showToast(n ? 'Next up: ' + n.text : 'Step done', true); pulse(t.id);
 }
 function nudge(t) { act(t, 'Follow-up logged. Reminding you again in 3 days.', x => { const c = cur(x); c.nudges++; c.followUp = addDays(today(), 3); log(x, 'Followed up on: ' + c.text); }); }
 function snoozeTo(t, d) { menuId = null; act(t, 'Snoozed until ' + fmt(d), x => { x.snoozeUntil = d; log(x, 'Snoozed until ' + d); }); }
@@ -113,14 +114,14 @@ async function api(path, body) {
 }
 async function planDay() {
   if (!active().length) { showToast('Nothing to plan yet. Add a task first.'); return; }
-  const b = $('#planBtn'); b.textContent = 'Claude is planning…'; b.disabled = true;
+  const b = $('#planBtn') || {}; b.textContent = 'Claude is planning…'; b.disabled = true;
   try {
     const r = await api('/api/plan', { today: today(), weekday: new Date().toLocaleDateString('en', { weekday: 'long' }) });
     curPlan = { date: today(), brief: r.brief || '', top: r.top || [], tips: r.tips || {} };
     try { localStorage.setItem('chains.plan', JSON.stringify(curPlan)); } catch {}
     location.hash = 'today'; view = 'today'; render();
   } catch (e) { showToast('Claude could not plan right now: ' + e.message); }
-  finally { b.textContent = 'Re-plan my day with Claude'; b.disabled = false; }
+  finally { render(); }
 }
 
 /* ---------- import ---------- */
@@ -158,82 +159,86 @@ function importAdd() {
 /* ---------- rendering ---------- */
 const doneOn = (ts, day) => ts && ds(new Date(ts)) === day;
 function wins(day) { const out = []; for (const t of tasks.values()) if (mine(t)) for (const s of t.steps) if (s.done && doneOn(s.doneAt, day)) out.push({ t, s }); return out.sort((a, b) => a.s.doneAt - b.s.doneAt); }
-function trail(t) {
-  const d = t.steps.filter(s => s.done); if (!d.length) return '';
-  const open = expanded.has(t.id) || t.done, show = open ? d : d.slice(-2), more = d.length - show.length, T = today();
-  return '<div class="trail">' + (more ? '<button class="tm" data-act="trail">+' + more + ' earlier</button>' : '') + show.map(s => '<span class="ts' + (doneOn(s.doneAt, T) ? ' new' : '') + '">' + esc(s.text) + '</span>').join('') + (open && !t.done && d.length > 2 ? '<button class="tm" data-act="trail">Show less</button>' : '') + '</div>';
+let showMore = false, showWins = false;
+function lastUpdate(t) { const l = [...t.log].reverse().find(l => l.by && l.by !== me); if (!l) return 'hasn’t started yet'; const d = daysSince(l.ts); return 'updated ' + (d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'); }
+// One quiet line under each task: only the single most useful fact, plus progress.
+function subline(t) {
+  const T = today(), c = cur(t), nd = t.steps.filter(s => s.done).length, bits = [];
+  if (t.done) return '<div class="sub">finished ' + esc(fmt(ds(new Date(t.doneAt || now())))) + ' · ' + nd + ' step' + (nd === 1 ? '' : 's') + '</div>';
+  if (c && c.text !== t.title) bits.push(esc(t.title));
+  // one status: whatever needs attention most
+  let st = '';
+  if (asked(t)) st = esc(nameOf(t.to)) + ' ' + esc(lastUpdate(t));
+  else if (t.deadline && diff(t.deadline, T) <= 1) { const d = diff(t.deadline, T); st = '<span class="hot">' + (d < 0 ? 'overdue' : d === 0 ? 'due today' : 'due tomorrow') + '</span>'; }
+  else if (c?.kind === 'wait') { const f = c.followUp || T; st = f <= T ? '<span class="hot">time to follow up</span>' : 'follow up ' + esc(fmt(f)); }
+  else if (snoozed(t)) st = 'back ' + esc(fmt(t.snoozeUntil));
+  else if (t.deadline) st = 'due ' + esc(fmt(t.deadline));
+  else if (t.to === me && t.from !== me) st = 'from ' + esc(nameOf(t.from));
+  if (st) bits.push(st);
+  if (bits.length < 2 && nd) bits.push('<span class="ok">' + nd + ' done</span>');
+  return bits.length ? '<div class="sub">' + bits.join(' · ') + '</div>' : '';
 }
-function lastUpdate(t) { const l = [...t.log].reverse().find(l => l.by && l.by !== me); if (!l) return 'No update from ' + nameOf(t.to) + ' yet'; const d = daysSince(l.ts); return nameOf(l.by) + ': ' + l.text + ' · ' + (d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'); }
-function card(t, focus) {
-  const T = today(), c = cur(t), nd = t.steps.filter(s => s.done).length, next = c ? t.steps[t.steps.indexOf(c) + 1] : null, lastDone = [...t.steps].reverse().find(s => s.done);
-  const chips = reasons(t).map(([k, v]) => '<span class="chip ' + k + '">' + esc(v) + '</span>').join('') +
-    (nd && !t.done ? '<span class="chip ok">' + nd + ' step' + (nd > 1 ? 's' : '') + ' done</span>' : '') +
-    (t.to === me && t.from !== me ? '<span class="chip fam">From ' + esc(nameOf(t.from)) + '</span>' : '') +
-    (asked(t) ? '<span class="chip fam">' + esc(nameOf(t.to)) + ' is on it</span>' : '') +
-    (t.nudgedAt && t.to === me && t.nudgedBy !== me && daysSince(t.nudgedAt) < 2 && !t.done ? '<span class="chip hot">' + esc(nameOf(t.nudgedBy)) + ' nudged you</span>' : '');
-  let body = '', acts = ''; const id = esc(t.id); const same = c && nd === 0 && c.text === t.title;
-  if (asked(t) && !t.done) { body = '<div class="step w">' + (c ? esc(c.text) : 'Deciding the next step') + '</div><div class="sub">' + esc(lastUpdate(t)) + '</div>'; acts = '<button class="btn sm" data-act="poke">Nudge ' + esc(nameOf(t.to)) + '</button>'; }
-  else if (t.done) { body = '<div class="step">' + esc(t.title) + '</div><div class="sub">Finished ' + esc(fmt(ds(new Date(t.doneAt || now())))) + ' · ' + nd + ' step' + (nd > 1 ? 's' : '') + '</div>'; acts = '<button class="btn sm" data-act="reopen">Reopen</button>'; }
-  else if (!c) { body = '<div class="ask"><p>' + (lastDone ? 'Nice, “' + esc(lastDone.text) + '” is done. Is that it, or is there a next step?' : 'What is the first step?') + '</p><form data-form="next"><input name="s" placeholder="Next step, e.g. Send documents to agent" aria-label="Next step"><button class="btn sm go" type="submit">Add next step</button></form><div class="acts"><button class="btn sm go" data-act="finish">That’s it, all done</button><button class="btn sm" data-act="nwait" data-d="2">Waiting on someone, check in 2 days</button><button class="btn sm" data-act="nwait" data-d="7">Check in a week</button><button class="btn sm ghost" data-act="sz" data-d="1">Decide tomorrow</button></div></div>'; }
-  else if (c.kind === 'wait') { const f = c.followUp || T, late = diff(T, f), since = c.started ? diff(T, c.started) : 0; body = '<div class="step w">' + esc(c.text) + '</div><div class="sub' + (late >= 0 ? ' hot' : '') + '">' + (late >= 0 ? 'Time to follow up · ' : '') + (since > 0 ? 'Waiting ' + ago(since) : 'Started waiting today') + (c.nudges ? ' · followed up ' + c.nudges + '×' : '') + ' · ' + (late > 0 ? 'follow-up was due ' + esc(fmt(f)) : late === 0 ? 'follow up today' : 'follow up ' + esc(fmt(f))) + '</div>'; acts = '<button class="btn sm go" data-act="done">Heard back</button><button class="btn sm" data-act="nudge">I followed up</button>'; }
-  else { body = '<div class="step">' + esc(c.text) + '</div>' + (next ? '<div class="sub">Then: ' + esc(next.text) + '</div>' : ''); acts = '<button class="btn sm go" data-act="done">Done</button>'; }
-  const tip = curPlan?.tips?.[t.id] && !t.done ? '<div class="tip">' + esc(curPlan.tips[t.id]) + '</div>' : '';
-  const menu = menuId === t.id ? '<div class="menu"><span class="meta">Back on</span><button class="btn sm" data-act="sz" data-d="1">Tomorrow</button><button class="btn sm" data-act="sz" data-d="3">In 3 days</button><button class="btn sm" data-act="sz" data-d="7">Next week</button><input type="date" data-act="szd" aria-label="Pick a date" min="' + addDays(T, 1) + '"></div>' : '';
-  if (!t.done && c && !asked(t)) acts += '<button class="btn sm" data-act="menu" aria-expanded="' + (menuId === t.id) + '">Later</button>';
-  if (snoozed(t)) acts += '<button class="btn sm ghost" data-act="unsz">Unsnooze</button>';
-  acts += '<button class="btn sm ghost" data-act="open">Open</button>';
-  return '<article class="card' + (focus ? ' focus' : '') + '" data-card="' + id + '" data-id="' + id + '"><div class="top">' + (same || t.done ? '' : '<button class="t" data-act="open">' + esc(t.title) + '</button>') + chips + '</div>' + trail(t) + body + tip + '<div class="acts">' + acts + '</div>' + menu + '</article>';
+function row(t) {
+  const c = cur(t), id = esc(t.id), lastDone = [...t.steps].reverse().find(s => s.done);
+  const tip = curPlan?.tips?.[t.id] && !t.done ? '<div class="sub">' + esc(curPlan.tips[t.id]) + '</div>' : '';
+  let tick, main, extra = '';
+  if (t.done) { tick = '<button class="tick" data-act="reopen" aria-label="Reopen" style="background:var(--acc);border-color:var(--acc)"></button>'; main = esc(t.title); }
+  else if (asked(t)) { tick = '<span class="tick mine" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
+  else if (!c) {
+    tick = '<span class="tick mine" aria-hidden="true"></span>'; main = esc(t.title);
+    extra = '<div class="ask"><p>' + (lastDone ? '“' + esc(lastDone.text) + '” is done. What’s next?' : 'What’s the first step?') + '</p><form data-form="next"><input name="s" placeholder="Type the next step" aria-label="Next step"><button class="lnk" type="submit">Add</button></form><div class="links"><button class="lnk" data-act="finish">That’s it, all done</button><button class="lnk quiet" data-act="nwait" data-d="3">Waiting on someone</button><button class="lnk quiet" data-act="sz" data-d="1">Decide tomorrow</button></div></div>';
+  }
+  else { tick = '<button class="tick' + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>'; main = esc(c.text); }
+  return '<div class="row" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open"><div class="ttl">' + main + '</div>' + subline(t) + tip + '</div>' + extra + '</div>';
 }
-const empty = (h, p, btn) => '<div class="empty"><strong>' + h + '</strong>' + p + (btn || '') + '</div>';
-function winsList() {
-  const w = wins(today()), fin = [...tasks.values()].filter(t => t.done && mine(t) && doneOn(t.doneAt, today()));
-  if (!w.length) return '';
-  return '<h2>Done today</h2><div class="wins">' + w.map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '"><span class="ck">✓</span><span>' + esc(s.text) + (s.text !== t.title ? ' <small>' + esc(t.title) + '</small>' : '') + '</span></div>').join('') + fin.map(t => '<div class="win big"><span class="ck">★</span><span>Finished the whole chain: ' + esc(t.title) + '</span></div>').join('') + '</div>';
+const empty = (h, p) => '<div class="empty"><strong>' + h + '</strong>' + p + '</div>';
+function winsLine() {
+  const w = wins(today()); if (!w.length) return '';
+  return '<button class="more" data-act="wins">' + (showWins ? 'Hide' : 'Show') + ' what you did today</button>' + (showWins ? '<div class="wins">' + w.map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '" data-act="open">' + esc(s.text) + '</div>').join('') + '</div>' : '');
 }
 function renderToday() {
-  const list = ranked(active().filter(inToday)); let h;
-  if (!list.length) { const anyAct = active().length, n = wins(today()).length; h = empty(anyAct ? (n ? 'You cleared today' : 'Nothing needs you today') : 'No tasks yet', anyAct ? (n ? n + ' step' + (n > 1 ? 's' : '') + ' done today. Everything else is waiting on someone or scheduled for later.' : 'Everything else is waiting on someone or scheduled for later. Check Upcoming.') : 'Type a task above, as one line. When you tick it, I’ll ask whether it’s done or what the next step is.' + (cfg.botNumber ? ' You can also send tasks on WhatsApp: open ⚙︎ to link your number.' : '')); }
-  else { const f = list.slice(0, 3), r = list.slice(3); h = '<h2>Do these first</h2><div class="list">' + f.map(t => card(t, true)).join('') + '</div>' + (r.length ? '<h2>Also on today</h2><div class="list">' + r.map(t => card(t)).join('') + '</div>' : ''); }
-  return h + winsList();
+  const list = ranked(active().filter(inToday));
+  if (!list.length) { const anyAct = active().length, n = wins(today()).length; return empty(anyAct ? (n ? 'All clear for today' : 'Nothing needs you today') : 'Nothing here yet', anyAct ? 'The rest is waiting on others or set for later.' : 'Add a task above. When you tick it, I’ll ask what’s next.') + winsLine(); }
+  const first = list.slice(0, 3), rest = list.slice(3);
+  return '<div class="list">' + first.map(row).join('') + (showMore ? rest.map(row).join('') : '') + '</div>' +
+    (rest.length ? '<button class="more" data-act="more">' + (showMore ? 'Show less' : rest.length + ' more for today') + '</button>' : '') + winsLine() +
+    '<div class="links" style="margin-top:6px"><button class="lnk quiet" data-act="plan" id="planBtn">' + (curPlan ? 'Re-plan my day with Claude' : 'Plan my day with Claude') + '</button></div>';
 }
-function renderWaiting() { const list = active().filter(t => cur(t)?.kind === 'wait').sort((a, b) => (cur(a).followUp || '').localeCompare(cur(b).followUp || '')); return list.length ? '<h2>Waiting on someone else, sorted by follow-up date</h2><div class="list">' + list.map(t => card(t)).join('') + '</div>' : empty('Nobody to chase', 'When a step is a wait, it lands here with a follow-up date, and comes back to Today on that day.'); }
+function renderWaiting() { const list = active().filter(t => cur(t)?.kind === 'wait').sort((a, b) => (cur(a).followUp || '').localeCompare(cur(b).followUp || '')); return list.length ? '<div class="list">' + list.map(row).join('') + '</div>' : empty('Nobody to chase', 'When a step is waiting on someone, it rests here until its follow-up day.'); }
 function renderUpcoming() {
   const T = today(), end = addDays(T, 30), ev = {}; const add = (d, k, txt, id) => { if (d > T && d <= end) (ev[d] = ev[d] || []).push({ k, txt, id }); };
-  for (const t of active()) { const c = cur(t); if (c?.kind === 'wait' && c.followUp) add(c.followUp, 'Follow up', c.text + ' · ' + t.title, t.id); if (t.deadline) add(t.deadline, 'Deadline', t.title, t.id); if (t.snoozeUntil) add(t.snoozeUntil, 'Back on list', t.title, t.id); }
-  const days = Object.keys(ev).sort(); const overdue = active().filter(t => t.deadline && t.deadline < T);
-  return (overdue.length ? '<h2>Past deadline</h2><div class="list">' + overdue.map(t => card(t)).join('') + '</div>' : '') + (days.length ? '<h2>Next 30 days</h2>' + days.map(d => '<div class="day"><div class="dl">' + esc(pd(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + '<small>' + esc(diff(d, T) === 1 ? 'tomorrow' : pd(d).toLocaleDateString(undefined, { weekday: 'long' })) + '</small></div><div>' + ev[d].map(e => '<div class="ev" data-id="' + esc(e.id) + '" data-act="open" role="button" tabindex="0"><span class="k">' + e.k + '</span><span class="et">' + esc(e.txt) + '</span></div>').join('') + '</div></div>').join('') : empty('A clear month', 'Deadlines, follow-ups and snoozed tasks show here by date.'));
+  for (const t of active()) { const c = cur(t); if (c?.kind === 'wait' && c.followUp) add(c.followUp, 'follow up', t.title, t.id); if (t.deadline) add(t.deadline, 'due', t.title, t.id); if (t.snoozeUntil) add(t.snoozeUntil, 'back', t.title, t.id); }
+  const days = Object.keys(ev).sort();
+  return days.length ? days.map(d => '<div class="day"><div class="dl">' + esc(pd(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + '<small>' + esc(diff(d, T) === 1 ? 'tomorrow' : pd(d).toLocaleDateString(undefined, { weekday: 'short' })) + '</small></div><div>' + ev[d].map(e => '<div class="ev" data-id="' + esc(e.id) + '" data-act="open" role="button" tabindex="0">' + esc(e.txt) + ' <small>' + e.k + '</small></div>').join('') + '</div></div>').join('') : empty('A clear month', 'Deadlines, follow-ups and snoozed tasks show here by date.');
 }
-function renderAll() { const list = active().sort((a, b) => score(b) - score(a)); return list.length ? '<h2>' + list.length + ' open chain' + (list.length > 1 ? 's' : '') + ', most pressing first</h2><div class="list">' + list.map(t => card(t)).join('') + '</div>' : empty('No open chains', 'Add one above.'); }
-function renderDone() { const list = [...tasks.values()].filter(t => t.done && mine(t)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)); return list.length ? '<h2>Finished</h2><div class="list">' + list.map(t => card(t)).join('') + '</div>' : empty('Nothing finished yet', 'Completed chains collect here.'); }
+function renderAll() { const list = active().sort((a, b) => score(b) - score(a)); return list.length ? '<div class="list">' + list.map(row).join('') + '</div>' : empty('No open tasks', 'Add one above.'); }
+function renderDone() { const list = [...tasks.values()].filter(t => t.done && mine(t)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)); return list.length ? '<div class="list">' + list.map(row).join('') + '</div>' : empty('Nothing finished yet', 'Finished tasks collect here.'); }
 const inviteUrl = f => location.origin + '/?join=' + f.invite_code;
 function renderFamily() {
+  const forMe = [...tasks.values()].filter(t => t.to === me && t.from !== me && !t.done), byMe = [...tasks.values()].filter(t => asked(t) && !t.done);
   let setup;
-  if (!families.length) setup = '<div class="setup"><h3>Add your family</h3><p>Make a family group, then send the invite link to your father or anyone else on WhatsApp. Once they join, you can ask each other to do things and follow every step they tick.</p><form class="nick" data-form="fam"><label>Family name <input name="s" placeholder="e.g. Mehta family"></label><button class="btn sm go" type="submit">Create family</button></form></div>';
-  else setup = families.map(f => '<div class="setup"><h3>' + esc(f.name) + '</h3><p>' + f.members.map(i => '<span class="chip">' + esc(i === me ? 'You' : nameOf(i)) + '</span>').join(' ') + '</p>' + (f.members.length < 2 ? '<p class="meta">Nobody else yet. Send this link so they can join:</p>' : '<p class="meta">Invite someone else with this link:</p>') + '<div class="invite"><input readonly value="' + esc(inviteUrl(f)) + '" aria-label="Invite link"><button class="btn sm go" data-act="share" data-fid="' + esc(f.id) + '">Send invite</button></div></div>').join('');
-  const forMe = [...tasks.values()].filter(t => t.to === me && t.from !== me && !t.done), byMe = [...tasks.values()].filter(t => asked(t) && !t.done),
-    fin = [...tasks.values()].filter(t => t.from !== t.to && t.done && daysSince(t.doneAt) <= 30).sort((a, b) => b.doneAt - a.doneAt);
-  return setup + (forMe.length ? '<h2>Asked of you</h2><div class="list">' + forMe.map(t => card(t)).join('') + '</div>' : '') + (byMe.length ? '<h2>You asked</h2><div class="list">' + byMe.map(t => card(t)).join('') + '</div>' : '') +
-    (fin.length ? '<h2>Finished in the last 30 days</h2><div class="wins">' + fin.map(t => '<div class="win" data-id="' + esc(t.id) + '"><span class="ck">★</span><span>' + esc(t.title) + ' <small>' + esc(t.to === me ? 'you did this for ' + nameOf(t.from) : nameOf(t.to) + ' did this') + '</small></span></div>').join('') + '</div>' : '') +
-    (!forMe.length && !byMe.length && others().length ? empty('Nothing shared right now', 'When you add a task, choose a person next to Add to ask them.') : '');
+  if (!families.length) setup = '<div class="setup"><p>Make a family group, then send the invite link on WhatsApp. Once someone joins, you can ask each other to do things and see each step.</p><form class="nick" data-form="fam"><label>Family name <input name="s" placeholder="e.g. Mehta family"></label><button class="btn sm go" type="submit">Create</button></form></div>';
+  else setup = families.map(f => '<div class="setup"><p><span class="who">' + esc(f.name) + '</span> · ' + f.members.map(i => esc(i === me ? 'you' : nameOf(i))).join(', ') + ' · <button class="lnk" data-act="share" data-fid="' + esc(f.id) + '">Invite someone</button></p></div>').join('');
+  return setup + (forMe.length ? '<h2>Asked of you</h2><div class="list">' + forMe.map(row).join('') + '</div>' : '') + (byMe.length ? '<h2>You asked</h2><div class="list">' + byMe.map(row).join('') + '</div>' : '') +
+    (!forMe.length && !byMe.length && others().length ? empty('Nothing shared right now', 'When you add a task, pick a name next to it to ask them.') : '');
 }
 function render() {
   if (!me) return;
   const T = today();
   $('#date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   const act = active(), td = act.filter(inToday), wt = act.filter(t => cur(t)?.kind === 'wait');
-  const counts = { today: td.length, waiting: wt.length, upcoming: '', family: [...tasks.values()].filter(t => t.to === me && t.from !== me && !t.done).length, all: act.length, done: '' };
-  const qf = $('#qfor'), op = others(); qf.hidden = !op.length; const qv = qf.value;
-  qf.innerHTML = '<option value="">For me</option>' + op.map(i => '<option value="' + esc(i) + '">Ask ' + esc(nameOf(i)) + '</option>').join(''); qf.value = op.includes(qv) ? qv : '';
-  $('#tabs').innerHTML = Object.entries(VIEWS).map(([k, v]) => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"' + (k === view ? ' aria-current="page"' : '') + '>' + v + (counts[k] ? '<span>' + counts[k] + '</span>' : '') + '</a>').join('');
+  const famN = [...tasks.values()].filter(t => t.to === me && t.from !== me && !t.done).length;
+  const qf = $('#qfor'), op = others(), qv = qf.value;
+  qf.innerHTML = '<option value="">for me</option>' + op.map(i => '<option value="' + esc(i) + '">ask ' + esc(nameOf(i)) + '</option>').join(''); qf.value = op.includes(qv) ? qv : '';
+  qf.hidden = !op.length || !$('#qin').value.trim();
+  const tabs = { today: ['Today', ''], waiting: ['Waiting', wt.length || ''], upcoming: ['Upcoming', ''], family: ['Family', famN || ''] };
+  $('#tabs').innerHTML = Object.entries(tabs).map(([k, [v, n]]) => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"' + (k === view ? ' aria-current="page"' : '') + '>' + v + (n ? '<span>' + n + '</span>' : '') + '</a>').join('');
   $('#vt').textContent = VIEWS[view];
-  if (mode === 'loading') { $('#view').innerHTML = '<div class="empty">Loading your chains…</div>'; return; }
-  const late = wt.filter(t => (cur(t).followUp || T) <= T).length, dueSoon = act.filter(t => t.deadline && t.deadline <= addDays(T, 1)).length, todo = td.length;
-  $('#brief').innerHTML = act.length ? (todo ? '<b>' + todo + ' thing' + (todo > 1 ? 's' : '') + '</b> need you today' : 'Nothing needs you today') + (late ? ', including <span class="hot">' + late + ' follow-up' + (late > 1 ? 's' : '') + '</span>' : '') + (dueSoon ? '. <span class="hot">' + dueSoon + ' due by tomorrow</span>' : '') + '. ' + (wt.length - late > 0 ? (wt.length - late) + ' more waiting on others.' : '') : 'Every errand is a chain of steps. Add one and I will keep track of the next step for you.';
-  const w = wins(T), fin = [...tasks.values()].filter(x => x.done && mine(x) && doneOn(x.doneAt, T)).length; let wk = 0; for (let i = 0; i < 7; i++) wk += wins(addDays(T, -i)).length;
-  const pg = $('#prog'); pg.hidden = !w.length && !wk;
-  pg.innerHTML = '<div class="dots">' + w.map(() => '<i></i>').join('') + '</div><span>' + (w.length ? '<b>' + w.length + ' step' + (w.length > 1 ? 's' : '') + '</b> done today' : 'No steps done yet today') + (fin ? ' · <b>' + fin + ' task' + (fin > 1 ? 's' : '') + ' finished</b>' : '') + ' · ' + wk + ' this week</span>';
-  const p = $('#plan'); if (curPlan?.brief) { p.hidden = false; p.innerHTML = '<b>Claude’s plan for today.</b> ' + esc(curPlan.brief); } else p.hidden = true;
-  if (curPlan) $('#planBtn').textContent = 'Re-plan my day with Claude';
+  $('.foot').innerHTML = '<a class="lnk" href="#all">All tasks</a><a class="lnk" href="#done">Done</a><button class="lnk" data-act="import">Bring in bills</button><span id="sync">' + esc(syncText) + '</span>';
+  if (mode === 'loading') { $('#view').innerHTML = '<div class="empty">Loading…</div>'; return; }
+  const w = wins(T); const pg = $('#prog'); pg.hidden = !w.length;
+  pg.innerHTML = '<span class="dots">' + w.slice(0, 12).map(() => '<i></i>').join('') + '</span>' + w.length + ' step' + (w.length > 1 ? 's' : '') + ' done today';
+  const p = $('#plan'); if (curPlan?.brief && view === 'today') { p.hidden = false; p.textContent = curPlan.brief; } else p.hidden = true;
   $('#view').innerHTML = { today: renderToday, waiting: renderWaiting, upcoming: renderUpcoming, family: renderFamily, all: renderAll, done: renderDone }[view]();
 }
 
@@ -249,14 +254,28 @@ function renderSettings() {
     '<h2>Install on your phone</h2><p class="meta">iPhone: open this page in Safari, tap Share, then “Add to Home Screen”. Android: open the Chrome menu and tap “Install app”.</p>' +
     '<div class="acts"><button class="btn" data-act="signout">Sign out</button></div>';
 }
+// The few actions that fit the task's current state, shown at the top of its sheet
+function quick(t) {
+  const c = cur(t), T = today(); if (t.done) return '';
+  const b = [];
+  if (asked(t)) b.push('<button class="lnk" data-act="poke">Nudge ' + esc(nameOf(t.to)) + '</button>');
+  else if (c) {
+    b.push('<button class="lnk" data-act="done">' + (c.kind === 'wait' ? 'Heard back' : 'Mark “' + esc(c.text.length > 28 ? c.text.slice(0, 26) + '…' : c.text) + '” done') + '</button>');
+    if (c.kind === 'wait') b.push('<button class="lnk quiet" data-act="nudge">I followed up</button>');
+    b.push('<button class="lnk quiet" data-act="later">Later…</button>');
+  }
+  if (snoozed(t)) b.push('<button class="lnk quiet" data-act="unsz">Bring back now</button>');
+  const menu = menuId === t.id ? '<div class="menu"><button class="btn sm" data-act="sz" data-d="1">Tomorrow</button><button class="btn sm" data-act="sz" data-d="3">In 3 days</button><button class="btn sm" data-act="sz" data-d="7">Next week</button><input type="date" data-act="szd" aria-label="Pick a date" min="' + addDays(T, 1) + '"></div>' : '';
+  return '<div class="links">' + b.join('') + '</div>' + menu;
+}
 function renderSheet() {
   if (openId === '_import') return renderImport();
   if (openId === '_settings') return renderSettings();
   const t = tasks.get(openId); if (!t) { closeSheet(); return; }
   const op = others(), c = cur(t), canEdit = t.from === me;
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Who does this</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
-  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : t.steps.filter(x => x.done).length + ' steps done so far') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name"><div class="row2"><label class="fld"><span>Deadline</span><input type="date" data-f="deadline" value="' + esc(t.deadline || '') + '"></label><div class="fld"><span>Priority</span><div class="seg">' + ['Normal', 'Important', 'Urgent'].map((n, i) => '<button data-act="pr" data-v="' + i + '" class="' + (t.priority === i ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div></div>' + who +
-    '<h2>Steps</h2><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt"><button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'I do this') + '</button>' + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="up" aria-label="Move up" ' + (i ? '' : 'disabled') + '>↑</button><button data-act="dn" aria-label="Move down" ' + (i < t.steps.length - 1 ? '' : 'disabled') + '>↓</button><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form>' +
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : t.steps.filter(x => x.done).length + ' steps done so far') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + quick(t) + '<div class="row2"><label class="fld"><span>Deadline</span><input type="date" data-f="deadline" value="' + esc(t.deadline || '') + '"></label><div class="fld"><span>Priority</span><div class="seg">' + ['Normal', 'Important', 'Urgent'].map((n, i) => '<button data-act="pr" data-v="' + i + '" class="' + (t.priority === i ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div></div>' + who +
+    '<h2>Steps</h2><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'I do this') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form>' +
     '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark whole chain done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
 }
@@ -281,6 +300,11 @@ document.addEventListener('click', async e => {
     case 'finish': finish(t); if (openId) closeSheet(); return;
     case 'reopen': act(t, 'Reopened ' + t.title, x => { x.done = false; x.doneAt = null; if (!cur(x)) { const l = x.steps[x.steps.length - 1]; if (l) l.done = false; } log(x, 'Reopened'); }); if (openId) renderSheet(); return;
     case 'close': return closeSheet();
+    case 'plan': return planDay();
+    case 'import': return openImport();
+    case 'more': showMore = !showMore; return render();
+    case 'wins': showWins = !showWins; return render();
+    case 'later': menuId = menuId === t.id ? null : t.id; return renderSheet();
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);
     case 'chk': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); const was = cur(x); s.done = b.checked; s.doneAt = b.checked ? now() : null; log(x, (b.checked ? 'Done: ' : 'Undone: ') + s.text); const c = cur(x); if (c && c !== was) enter(c); }, true);
     case 'kind': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); s.kind = s.kind === 'wait' ? 'do' : 'wait'; if (s.kind === 'wait' && s === cur(x)) enter(s); }, true);
@@ -298,7 +322,7 @@ document.addEventListener('change', async e => {
   if (el.dataset.imi != null) { imp.items[+el.dataset.imi].on = el.checked; return renderImport(); }
   if (el.id === 'imfile' && el.files.length) { const f = el.files[0]; return importText(await f.text(), f.name); }
   if (el.dataset.act === 'brief') { await sb.from('profiles').update({ brief: el.checked }).eq('id', me); profile.brief = el.checked; return; }
-  if (el.dataset.act === 'szd' && el.value) { const t = tasks.get(el.closest('[data-id]').dataset.id); return snoozeTo(t, el.value); }
+  if (el.dataset.act === 'szd' && el.value) { const t = tasks.get(el.closest('[data-id]')?.dataset.id || openId); return snoozeTo(t, el.value); }
   if (!openId || openId[0] === '_') return;
   if (el.dataset.f === 'to') { sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
   if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') x.deadline = okDate(el.value) ? el.value : null; else if (f === 'title') x.title = el.value.trim() || x.title; else x[f] = el.value; }); }
@@ -321,9 +345,10 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); addNext(t, v, /^(wait|await|hear back)/i.test(v) ? 'wait' : 'do'); }
   else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { const s = normStep({ text: v.trim(), kind: /^(wait|await|hear back)/i.test(v) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); }, true); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
 });
+$('#qin').addEventListener('input', () => { $('#qfor').hidden = !others().length || !$('#qin').value.trim(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (openId) closeSheet(); else if (menuId) { menuId = null; render(); } } else if ((e.key === 'n' || e.key === '/') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !openId && me) { e.preventDefault(); $('#qin').focus(); } else if (e.key === 'Enter' && e.target.matches('.ev')) { e.target.click(); } });
 $('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeSheet(); });
-$('#planBtn').onclick = planDay; $('#impBtn').onclick = openImport; $('#gear').onclick = async () => { await loadProfile(); openSheet('_settings'); };
+$('#gear').onclick = async () => { await loadProfile(); openSheet('_settings'); };
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { view = h; menuId = null; render(); scrollTo(0, 0); } });
 let lastDay = today(); setInterval(() => { if (today() !== lastDay) { lastDay = today(); curPlan = null; render(); } }, 60000);
 

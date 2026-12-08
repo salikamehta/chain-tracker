@@ -1,0 +1,71 @@
+// Preview-only stand-in for Supabase: keeps data in this browser so the app can be tried without accounts.
+const ME = 'u-me', PAPA = 'u-papa';
+const KEY = 'ct.preview.v1';
+const T0 = new Date(); const day = n => { const d = new Date(T0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const ago = h => new Date(Date.now() - h * 36e5).toISOString();
+const ms = h => Date.now() - h * 36e5;
+let sid = 0; const st = (text, o = {}) => ({ id: 's' + (++sid), text, kind: 'do', followUp: null, started: null, done: false, doneAt: null, nudges: 0, ...o });
+const task = (title, o, steps) => ({ id: 't' + (++sid), owner_id: ME, assignee_id: ME, title, notes: '', deadline: null, priority: 0, snooze_until: null, done: false, done_at: null, amount: '', src: null, nudged_at: null, nudged_by: null, example: true, created_at: ago(o.age || 72), updated_at: ago(o.idle || 2), log: [{ ts: ms(o.age || 72), text: 'Created', by: o.owner_id || ME }], steps, ...o });
+function seed() {
+  return {
+    tasks: [
+      task('Renew health insurance', { priority: 2, deadline: day(6), age: 190, idle: 30, notes: 'Policy no. 0000-SAMPLE. Agent: Priya, 555-0142.' }, [st('Find last year’s policy number', { done: true, doneAt: ms(190) }), st('Email agent asking for renewal quote', { done: true, doneAt: ms(170) }), st('Call agent, left a message', { done: true, doneAt: ms(120) }), st('Wait for agent’s quote', { kind: 'wait', started: day(-5), followUp: day(-1) })]),
+      task('Sleek kitchen payment', { priority: 1, deadline: day(1), amount: 'INR 48,000', age: 30, idle: 3 }, [st('Check final invoice against the quote', { done: true, doneAt: ms(3) }), st('Pay balance by bank transfer')]),
+      task('US visa research', { age: 20, idle: 20 }, [st('US visa research')]),
+      task('Dyson linking to mobile', { age: 20, idle: 20 }, [st('Dyson linking to mobile')]),
+      task('Cataract surgery research for Papa', { age: 60, idle: 4 }, [st('Ask two friends which eye hospital they used', { done: true, doneAt: ms(26) }), st('Shortlist 3 surgeons and fees', { done: true, doneAt: ms(4) }), st('Book first consultation')]),
+      task('Get car serviced', { age: 50, idle: 5 }, [st('Call garage for a slot', { done: true, doneAt: ms(5) }), st('Wait for garage to confirm slot', { kind: 'wait', started: day(0), followUp: day(2) })]),
+      task('Return headphones', { age: 160, idle: 140 }, [st('Request return on website', { done: true, doneAt: ms(160) }), st('Print label and pack')]),
+      task('Book dentist check-up', { snooze_until: day(3), age: 90 }, [st('Book dentist check-up')]),
+      task('Pay electricity bill', { owner_id: ME, assignee_id: PAPA, deadline: day(4), age: 30, idle: 6, log: [{ ts: ms(30), text: 'Asked Papa to do this', by: ME }, { ts: ms(6), text: 'Done: Find last month’s bill', by: PAPA }] }, [st('Find last month’s bill', { done: true, doneAt: ms(6) }), st('Pay on the BESCOM app')]),
+      task('Send Aadhaar copy for bank KYC', { owner_id: PAPA, assignee_id: ME, age: 10, idle: 10, log: [{ ts: ms(10), text: 'Asked to do this', by: PAPA }] }, [st('Send Aadhaar copy for bank KYC')]),
+      task('Renew gym membership', { done: true, done_at: ago(1), age: 120, idle: 1 }, [st('Ask front desk about renewal offer', { done: true, doneAt: ms(120) }), st('Wait for offer email', { kind: 'wait', done: true, doneAt: ms(50) }), st('Pay for 12 months', { done: true, doneAt: ms(1) })]),
+    ],
+    families: [{ id: 'f1', name: 'Mehta family', invite_code: 'sample1' }],
+    family_members: [{ family_id: 'f1', user_id: ME }, { family_id: 'f1', user_id: PAPA }],
+    profiles: [{ id: ME, name: 'You' }, { id: PAPA, name: 'Papa' }],
+  };
+}
+let db; try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
+if (!db) db = seed();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+window.resetPreview = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); };
+function q(table) {
+  const f = []; let op = 'select', payload;
+  const b = {
+    select() { return b; }, eq(k, v) { f.push(r => r[k] === v); return b; }, in(k, vs) { f.push(r => vs.includes(r[k])); return b; },
+    insert(row) { op = 'insert'; payload = row; return b; }, update(row) { op = 'update'; payload = row; return b; }, delete() { op = 'delete'; return b; },
+    then(res, rej) {
+      const rows = db[table] || []; const out = { data: null, error: null };
+      if (op === 'select') out.data = rows.filter(r => f.every(x => x(r))).map(r => JSON.parse(JSON.stringify(r)));
+      if (op === 'insert') rows.push({ ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+      if (op === 'update') rows.filter(r => f.every(x => x(r))).forEach(r => Object.assign(r, payload, { updated_at: new Date().toISOString() }));
+      if (op === 'delete') db[table] = rows.filter(r => !f.every(x => x(r)));
+      if (op !== 'select') save();
+      return Promise.resolve(out).then(res, rej);
+    },
+  };
+  return b;
+}
+function createClient() {
+  const session = { access_token: 'preview', user: { id: ME } };
+  return {
+    from: q,
+    rpc: async (fn, a) => {
+      if (fn === 'me') return { data: { id: ME, name: db.profiles[0].name, tz: 'Asia/Kolkata', brief: true, whatsapp: null } };
+      if (fn === 'create_family') { const fam = { id: 'f' + Date.now(), name: a.fname || 'Family', invite_code: 'sample' }; db.families.push(fam); db.family_members.push({ family_id: fam.id, user_id: ME }); save(); return { data: fam }; }
+      return { data: null };
+    },
+    auth: { getSession: async () => ({ data: { session } }), onAuthStateChange() {}, signOut: async () => {} },
+    channel: () => ({ on() { return this; }, subscribe() { return this; } }),
+  };
+}
+const realFetch = window.fetch.bind(window);
+window.fetch = async (url, opts) => {
+  const u = String(url);
+  const ok = j => new Response(JSON.stringify(j), { headers: { 'content-type': 'application/json' } });
+  if (u.endsWith('/api/config')) return ok({ supabaseUrl: 'preview', supabaseAnonKey: 'preview', botNumber: null, phoneAuth: false });
+  if (u.endsWith('/api/plan')) return ok({ brief: 'In the real app, Claude writes this from your own tasks. Today: chase the insurance quote first, since it’s overdue and unblocks the renewal, then pay the kitchen balance before tomorrow.', top: [], tips: {} });
+  if (u.endsWith('/api/import')) return new Response(JSON.stringify({ error: 'reading bills works in the real app, not in this preview' }), { status: 400 });
+  return realFetch(url, opts);
+};
