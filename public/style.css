@@ -256,3 +256,23 @@ h2 .lnk{margin-left:auto;font-weight:500;padding:2px 0}
 .ahelp .lnk{font-size:12.5px;padding:0}
 .avn{font-size:12.5px;color:var(--mute);max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:4px}
 @media(max-width:600px){.avn{display:none}}
+/* task visuals: a soft colour + icon per kind of task, a progress ring and a step timeline in the details */
+.cat{--h:235;flex:none;width:20px;height:20px;border-radius:6px;display:inline-grid;place-items:center;background:light-dark(hsl(var(--h) 75% 94%),hsl(var(--h) 30% 22%));color:light-dark(hsl(var(--h) 55% 40%),hsl(var(--h) 70% 75%))}
+.cat svg{width:13px;height:13px}
+.cat.lg{width:46px;height:46px;border-radius:14px}
+.cat.lg svg{width:24px;height:24px}
+.eye{gap:7px}
+.hero{display:flex;align-items:center;gap:14px;margin:6px 0 14px;padding:14px;border-radius:16px;background:var(--faint)}
+.hring{position:relative;width:46px;height:46px;flex:none}
+.hring b{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;font-weight:600}
+.hst{display:grid;gap:2px;font-size:13px;color:var(--mute)}
+.hst b{color:var(--ink);font-size:15px;font-weight:600}
+.srow{position:relative;border-bottom:0;padding:6px 0}
+.srow::before{content:'';position:absolute;left:13px;top:34px;bottom:-8px;width:2px;border-radius:1px;background:var(--line)}
+.srow:last-child::before{display:none}
+.srow.dn::before{background:var(--ok)}
+.srow input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:10px 4px 0;border-radius:50%;border:2px solid light-dark(#c3c6cd,#4a4d56);background:var(--bg);cursor:pointer;display:grid;place-items:center;position:relative;z-index:1}
+.srow input[type=checkbox]:checked{background:var(--ok);border-color:var(--ok)}
+.srow input[type=checkbox]:checked::after{content:'';width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:translate(0,-1px) rotate(45deg)}
+.srow.cur input[type=checkbox]{border-color:var(--acc);box-shadow:0 0 0 4px var(--accsoft)}
+.srow.cur .stx{font-weight:500}

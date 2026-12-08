@@ -270,6 +270,26 @@ h2 .lnk{margin-left:auto;font-weight:500;padding:2px 0}
 .ahelp .lnk{font-size:12.5px;padding:0}
 .avn{font-size:12.5px;color:var(--mute);max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:4px}
 @media(max-width:600px){.avn{display:none}}
+/* task visuals: a soft colour + icon per kind of task, a progress ring and a step timeline in the details */
+.cat{--h:235;flex:none;width:20px;height:20px;border-radius:6px;display:inline-grid;place-items:center;background:light-dark(hsl(var(--h) 75% 94%),hsl(var(--h) 30% 22%));color:light-dark(hsl(var(--h) 55% 40%),hsl(var(--h) 70% 75%))}
+.cat svg{width:13px;height:13px}
+.cat.lg{width:46px;height:46px;border-radius:14px}
+.cat.lg svg{width:24px;height:24px}
+.eye{gap:7px}
+.hero{display:flex;align-items:center;gap:14px;margin:6px 0 14px;padding:14px;border-radius:16px;background:var(--faint)}
+.hring{position:relative;width:46px;height:46px;flex:none}
+.hring b{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;font-weight:600}
+.hst{display:grid;gap:2px;font-size:13px;color:var(--mute)}
+.hst b{color:var(--ink);font-size:15px;font-weight:600}
+.srow{position:relative;border-bottom:0;padding:6px 0}
+.srow::before{content:'';position:absolute;left:13px;top:34px;bottom:-8px;width:2px;border-radius:1px;background:var(--line)}
+.srow:last-child::before{display:none}
+.srow.dn::before{background:var(--ok)}
+.srow input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:10px 4px 0;border-radius:50%;border:2px solid light-dark(#c3c6cd,#4a4d56);background:var(--bg);cursor:pointer;display:grid;place-items:center;position:relative;z-index:1}
+.srow input[type=checkbox]:checked{background:var(--ok);border-color:var(--ok)}
+.srow input[type=checkbox]:checked::after{content:'';width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:translate(0,-1px) rotate(45deg)}
+.srow.cur input[type=checkbox]{border-color:var(--acc);box-shadow:0 0 0 4px var(--accsoft)}
+.srow.cur .stx{font-weight:500}
 
 .pv{background:var(--faint);color:var(--mute);font-size:13px;padding:8px max(16px,4vw);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pv button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 </style>
@@ -805,6 +825,25 @@ const IC = {
   all: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.6" cy="4" r=".9" fill="currentColor"/><circle cx="2.6" cy="8" r=".9" fill="currentColor"/><circle cx="2.6" cy="12" r=".9" fill="currentColor"/></svg>',
   done: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2l1.9 1.9 3.6-3.8"/></svg>',
 };
+// Each task gets a soft colour and icon from what it is about, so lists are easy to scan
+const CATS = [
+  ['Health', 152, /health|doctor|surgery|cataract|therap|dentist|clinic|hospital|medic|eye|gym|blood|test report|physio/i, '<path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3C13.5 10.2 8 13.5 8 13.5z"/>'],
+  ['Travel', 200, /visa|passport|flight|trip|travel|hotel|ticket|holiday|airport/i, '<path d="M2 9.5l12-5-3.5 9-2.2-3.6L2 9.5z"/><path d="M8.3 9.9L14 4.5"/>'],
+  ['Money', 38, /pay|bill|payment|bank|invoice|tax|loan|emi|refund|salary|insurance|fee|balance|card/i, '<rect x="2" y="4" width="12" height="8.5" rx="1.8"/><path d="M2 7h12"/><path d="M4.5 10h2.5"/>'],
+  ['Home', 18, /kitchen|home|house|plumb|repair|clean|furniture|paint|electric|rent|flat|society/i, '<path d="M2.5 7.5L8 3l5.5 4.5V13H2.5z"/><path d="M6.5 13V9.5h3V13"/>'],
+  ['Shopping', 300, /return|order|buy|amazon|shop|deliver|courier|parcel|headphone/i, '<path d="M3 5h10l-1 8.5H4z"/><path d="M5.8 5V4a2.2 2.2 0 0 1 4.4 0v1"/>'],
+  ['Devices', 262, /dyson|phone|mobile|laptop|wifi|router|app|tv|printer|link|account|password|email/i, '<rect x="4.5" y="1.8" width="7" height="12.4" rx="1.6"/><path d="M7.3 11.8h1.4"/>'],
+  ['Car', 340, /car|garage|tyre|bike|scooter|driving|licen[cs]e|puc/i, '<path d="M2.5 10.5v-2l1.6-3.4h7.8l1.6 3.4v2"/><path d="M2 10.5h12V12H2z"/><circle cx="5" cy="12.5" r="1"/><circle cx="11" cy="12.5" r="1"/>'],
+  ['People', 222, /call|meet|birthday|papa|daddy|mummy|mom|dad|family|friend|wedding|gift/i, '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/>'],
+];
+const OTHER = ['Errand', 235, null, '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5V8l1.8 1.2"/>'];
+function catOf(t) { const s = t.title + ' ' + (t.notes || '').slice(0, 80); return CATS.find(c => c[2].test(s)) || OTHER; }
+const catIcon = (t, cls) => { const c = catOf(t); return '<span class="cat' + (cls || '') + '" style="--h:' + c[1] + '" title="' + c[0] + '"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + c[3] + '</svg></span>'; };
+// A task's progress as a ring (used in the task's details)
+function ring(nd, n, size) {
+  const r = 15.5, C = 2 * Math.PI * r, f = n ? nd / n : 0;
+  return '<svg class="tring" viewBox="0 0 38 38" width="' + size + '" height="' + size + '" aria-hidden="true"><circle cx="19" cy="19" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="19" cy="19" r="' + r + '" fill="none" stroke="var(--ok)" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 19 19)"/></svg>';
+}
 function lastUpdate(t) { const l = [...t.log].reverse().find(l => l.by && l.by !== me); if (!l) return 'hasn’t started yet'; const d = daysSince(l.ts); return 'updated ' + (d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'); }
 // The chain itself: one segment per step, filled as you go (goal-gradient: progress you can see pulls you forward)
 function chainBar(t) {
@@ -838,8 +877,7 @@ function row(t) {
   let tick, main, extra = '', eye = '';
   // the bold line is always the one thing to do next; the task it belongs to sits above it, with its chain
   const bar = chainBar(t);
-  if (!t.done && c && c.text !== t.title) eye = '<div class="eye"><span>' + esc(t.title) + '</span>' + bar + '</div>';
-  else if (!t.done && bar) eye = '<div class="eye">' + bar + '</div>';
+  if (!t.done) eye = '<div class="eye">' + catIcon(t) + '<span>' + esc(c && c.text !== t.title ? t.title : catOf(t)[0]) + '</span>' + bar + '</div>';
   if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title); }
   else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
   else if (!c) {
@@ -958,13 +996,19 @@ function quick(t) {
   const menu = menuId === t.id ? '<div class="menu"><button class="btn sm" data-act="sz" data-d="1">Tomorrow</button><button class="btn sm" data-act="sz" data-d="3">In 3 days</button><button class="btn sm" data-act="sz" data-d="7">Next week</button><input type="date" data-act="szd" aria-label="Pick a date" min="' + addDays(T, 1) + '"></div>' : '';
   return '<div class="links">' + b.join('') + '</div>' + menu;
 }
+// Top of a task's details: its icon, a progress ring and how long the chain has been going
+function hero(t) {
+  const n = t.steps.length, nd = t.steps.filter(s => s.done).length, age = daysSince(t.created || now()), last = [...t.steps].filter(s => s.doneAt).sort((a, b) => b.doneAt - a.doneAt)[0];
+  const ago = d => d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
+  return '<div class="hero">' + catIcon(t, ' lg') + '<div class="hring">' + ring(nd, n, 46) + '<b>' + (n ? Math.round(nd / n * 100) : 0) + '%</b></div><div class="hst"><b>' + nd + ' of ' + n + ' steps</b><span>' + catOf(t)[0] + ' · started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
+}
 function renderSheet() {
   if (openId === '_import') return renderImport();
   if (openId === '_settings') return renderSettings();
   const t = tasks.get(openId); if (!t) { closeSheet(); return; }
   const op = others(), c = cur(t), canEdit = t.from === me;
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
-  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : t.steps.filter(x => x.done).length + ' steps done so far') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + quick(t) + '<div class="row2"><label class="fld"><span>Deadline</span><input type="date" data-f="deadline" value="' + esc(t.deadline || '') + '"></label><div class="fld"><span>Priority</span><div class="seg">' + ['Normal', 'Important', 'Urgent'].map((n, i) => '<button data-act="pr" data-v="' + i + '" class="' + (t.priority === i ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div></div>' + who +
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + '<div class="row2"><label class="fld"><span>Deadline</span><input type="date" data-f="deadline" value="' + esc(t.deadline || '') + '"></label><div class="fld"><span>Priority</span><div class="seg">' + ['Normal', 'Important', 'Urgent'].map((n, i) => '<button data-act="pr" data-v="' + i + '" class="' + (t.priority === i ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div></div>' + who +
     '<h2>Steps <small>' + (t.steps.filter(x => !x.done).length > 1 ? t.steps.filter(x => !x.done).length + ' to go, in order' : 'add as many as you like') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
     '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark whole chain done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
