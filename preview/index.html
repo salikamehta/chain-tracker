@@ -923,6 +923,119 @@ button.lvl:hover{border-color:var(--syrup)}
 .adel{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:6px}
 .areap button svg text{stroke:none}
 
+/* ---------- Café ---------- */
+:root{--wall:light-dark(#f7ead6,#2b2119);--floor:light-dark(#e9d3b3,#3a2b1e)}
+.srvd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 11px 4px 6px;font-size:12px;color:var(--mute);text-decoration:none}
+.srvd:hover{border-color:var(--syrup)}
+.srw{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:light-dark(#fbf1df,#33271c)}
+.srw .tico{width:16px;height:16px}
+.srvd b{color:var(--ink);font-weight:700;font-size:13px}
+.tico{width:18px;height:18px;display:inline-block;vertical-align:middle;overflow:visible}
+.wtop .tico{width:100%;height:100%}
+.pt i .tico{width:16px;height:16px}
+.tpop .tico{width:26px;height:26px}
+.cafe{padding:10px;border-radius:22px;overflow:hidden}
+.scene{display:block;width:100%;height:auto;border-radius:16px}
+.scene .steam{animation:steam 2.4s ease-in-out infinite;transform-origin:center}
+@keyframes steam{0%,100%{opacity:.2;transform:translateY(2px)}50%{opacity:.8;transform:translateY(-2px)}}
+.scene .cust{animation:fadein .8s both}
+@keyframes fadein{from{opacity:0}}
+.scene .lights circle{fill:#ffd36b;animation:twinkle 2s ease-in-out infinite;animation-delay:calc(var(--i)*170ms)}
+@keyframes twinkle{0%,100%{opacity:.45}50%{opacity:1;filter:drop-shadow(0 0 3px #ffd36b)}}
+.chap{display:grid;gap:3px;padding:12px 6px 4px}
+.chap small{color:var(--syrup);font-weight:600;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+.chap b{font:600 20px/1.2 Fraunces,Georgia,serif}
+.chap p{margin:0;color:var(--mute);font-size:13.5px}
+.chbar{height:7px;border-radius:4px;background:light-dark(#f0e4d1,#33271c);overflow:hidden;margin:8px 0 2px}
+.chbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#e8a93a,#c8692a)}
+.cmsg{margin:10px 6px 4px;padding:10px 12px;border-radius:14px;background:light-dark(#fbf3e4,#2a2017);font-size:13.5px;font-style:italic}
+.rec{padding:16px;border-radius:20px}
+.rbig{display:flex;align-items:baseline;gap:10px}
+.rbig b{font:600 44px/1 Fraunces,Georgia,serif;color:var(--syrup)}
+.rbig span{color:var(--mute);font-size:14px}
+.rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px}
+.rgrid div{display:grid;gap:2px;padding:10px 6px;border-radius:12px;background:light-dark(#fbf5ea,#261d15);text-align:center}
+.rgrid b{font-size:18px;font-weight:700}
+.rgrid span{font-size:11px;color:var(--mute)}
+.rec h4{margin:14px 0 8px;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.rbars{display:grid;gap:7px}
+.rbar{display:grid;grid-template-columns:96px 1fr 28px;align-items:center;gap:8px;font-size:13px}
+.rbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar i{display:block;height:10px;border-radius:5px;background:hsl(var(--h) 60% 62%);animation:grow .7s cubic-bezier(.2,.8,.3,1) both}
+.rbar b{text-align:right;font-weight:600}
+@keyframes grow{from{width:0}}
+.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px;border-radius:20px}
+.jar{display:grid;justify-items:center;gap:4px;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--line);background:light-dark(#fffaf2,#251c15);font:inherit;cursor:pointer;color:var(--ink)}
+.jar .tico{width:30px;height:30px;transition:transform .2s}
+.jar.ok:hover .tico{transform:translateY(-3px) rotate(-6deg)}
+.jar small{font-size:10.5px;color:var(--mute);text-align:center;line-height:1.2}
+.jar:not(.ok){opacity:.6;border-style:dashed}
+.jar .lock{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:light-dark(#f0e4d1,#33271c);font-size:11px;font-weight:700;color:var(--mute)}
+@media(min-width:620px){.shelf{grid-template-columns:repeat(6,1fr)}}
+.brunch{padding:14px 16px;border-radius:20px;margin:12px 0}
+.brunch .bt{display:flex;align-items:center;justify-content:space-between}
+.brunch .bt b{font:600 17px/1.2 Fraunces,Georgia,serif}
+.btable{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px;padding:10px;border-radius:14px;background:light-dark(#f7ead6,#2b2119)}
+.btable span{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,light-dark(#fff,#2d241c) 60%,light-dark(#efe4d3,#3a2e23) 62%);animation:pdrop .5s cubic-bezier(.3,1.5,.5,1) both}
+.btable span:nth-child(2){animation-delay:.08s}.btable span:nth-child(3){animation-delay:.16s}.btable span:nth-child(4){animation-delay:.24s}.btable span:nth-child(n+5){animation-delay:.32s}
+.btable .tico{width:20px;height:20px}
+.brunch p{margin:0;font-size:13.5px;color:var(--mute)}
+/* unlock card */
+.unlock .sv{gap:6px}
+.newon{color:var(--syrup);font-weight:700;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.ubig .tico{width:84px;height:84px;animation:ubounce 1s cubic-bezier(.3,1.6,.5,1) both;filter:drop-shadow(0 8px 14px rgba(120,60,10,.25))}
+@keyframes ubounce{0%{transform:translateY(-80px) scale(.4) rotate(-30deg);opacity:0}60%{transform:translateY(6px) scale(1.08)}100%{transform:none;opacity:1}}
+.uch{font-size:12.5px;color:var(--syrup);font-weight:600}
+.unlock .acts{display:flex;gap:8px;margin-top:8px}
+/* topping effects on the serve card */
+.fx{position:absolute;inset:0;pointer-events:none}
+.fx i{position:absolute;left:50%;top:44%;font-style:normal;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)));animation:tdrop .55s var(--d) cubic-bezier(.3,1.6,.5,1) both}
+.fx i .tico{width:26px;height:26px}
+.fx-butter i .tico{width:40px;height:40px}
+.fx-butter i{animation:tdrop .5s .7s cubic-bezier(.3,1.6,.5,1) both,melt 1.2s 1.3s ease forwards}
+@keyframes melt{to{transform:translate(-50%,calc(-50% + 4px)) scale(1.35,.55);opacity:.75;filter:blur(.4px)}}
+.fx-honey svg{position:absolute;left:25px;top:40px;width:120px;height:70px;overflow:visible}
+.fx-honey path{fill:none;stroke:#f2b33d;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:420;stroke-dashoffset:420;animation:pour 1.3s .6s ease-out forwards;filter:drop-shadow(0 1px 0 rgba(255,255,255,.5))}
+.fx-bounce i{animation:tbounce .9s var(--d) cubic-bezier(.3,1.4,.5,1) both}
+@keyframes tbounce{0%{transform:translate(calc(-50% + var(--x)),-160px);opacity:0}45%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)));opacity:1}65%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y) - 14px))}85%,100%{transform:translate(calc(-50% + var(--x) + 6px),calc(-50% + var(--y))) rotate(40deg)}}
+.fx-fan i{animation:tfan .6s var(--d) cubic-bezier(.3,1.4,.5,1) both}
+@keyframes tfan{from{transform:translate(-50%,-50%) rotate(0) scale(.3);opacity:0}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r)) translateY(-26px);opacity:1}}
+.fx-hop i{animation:thop .5s var(--d) cubic-bezier(.3,1.6,.5,1) both}
+@keyframes thop{0%{transform:translate(calc(-50% + var(--x) - 30px),calc(-50% + var(--y) + 20px));opacity:0}60%{transform:translate(calc(-50% + var(--x) - 8px),calc(-50% + var(--y) - 22px));opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)))}}
+.fx-rain i .tico{width:18px;height:18px}
+.fx-rain i{animation:train .5s var(--d) ease-in both,soften .6s calc(var(--d) + 500ms) ease forwards}
+@keyframes train{from{transform:translate(calc(-50% + var(--x)),-150px);opacity:0}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)));opacity:1}}
+@keyframes soften{to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.15,.8)}}
+.fx-cream svg{position:absolute;left:50%;top:44%;width:70px;height:70px;transform:translate(-50%,-60%)}
+.fx-cream path{fill:none;stroke:#fffdf8;stroke-width:9;stroke-linecap:round;stroke-dasharray:200;stroke-dashoffset:200;animation:pour 1s .6s ease-out forwards;filter:drop-shadow(0 1px 1px rgba(150,110,60,.4))}
+.fx-sprink b{position:absolute;left:50%;top:44%;width:3px;height:9px;border-radius:2px;background:var(--c);transform:translate(var(--x),var(--y)) rotate(var(--r));animation:tsprk .7s var(--d) ease-in both}
+@keyframes tsprk{from{transform:translate(var(--x),-120px) rotate(0);opacity:0}to{opacity:1}}
+.fx-maple i .tico{width:34px;height:34px}
+.sv-maple .svw .p{animation-duration:.8s}
+.fx-ice i .tico{width:46px;height:46px}
+.fx-ice i{animation:tplop .7s .7s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes tplop{0%{transform:translate(-50%,-180px) scale(.6);opacity:0}70%{transform:translate(-50%,calc(-50% - 10px)) scale(1.1,.85);opacity:1}100%{transform:translate(-50%,calc(-50% - 12px))}}
+.fx-sugar b{position:absolute;left:50%;top:44%;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.15);transform:translate(var(--x),var(--y));animation:tsnow 1.4s var(--d) ease-out both}
+@keyframes tsnow{from{transform:translate(calc(var(--x) - 10px),-110px);opacity:0}to{opacity:.95}}
+.sv-gold .svw{animation:goldify 1.2s .6s ease forwards}
+@keyframes goldify{to{filter:sepia(1) saturate(3) hue-rotate(-8deg) brightness(1.15) drop-shadow(0 0 10px #f4c542)}}
+.fx-gold .shine{position:absolute;left:20%;top:20%;width:60%;height:60%;border-radius:50%;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.9) 50%,transparent 65%);background-size:250% 100%;background-position:120% 0;animation:shine 1s 1.5s ease forwards;mix-blend-mode:overlay}
+@keyframes shine{to{background-position:-60% 0}}
+/* Toffee eats along: bites per step, belly pat when the plate is clear */
+.pal .bt{fill:#fff}
+#buddy[data-bites="1"] .bt1,#buddy[data-bites="2"] :is(.bt1,.bt2),#buddy[data-bites="3"] :is(.bt1,.bt2,.bt3),#buddy[data-bites="4"] :is(.bt1,.bt2,.bt3,.bt4){fill:#000}
+.pal .zz,.pal .pat{opacity:0;transition:opacity .4s}
+.full .pal .hold,.full .pal .crumbs,.full .pal .eyes{opacity:0}
+.full .pal .zz,.full .pal .pat{opacity:1}
+.full .pal{animation:bob 4.8s ease-in-out infinite}
+.chomp .pal .hold{animation:munchfast .28s ease-in-out 3}
+.chomp .pal .jaw{animation:chewfast .28s ease-in-out 3}
+@keyframes munchfast{50%{transform:translate(0,-3px) rotate(-3deg)}}
+@keyframes chewfast{50%{transform:scaleY(.5)}}
+.lick .pal{animation:lick 1.6s ease-in-out}
+@keyframes lick{30%,70%{transform:translateX(-14px) translateY(-26px) rotate(-14deg)}}
+@media(prefers-reduced-motion:reduce){.scene *,.rbar i,.btable span,.ubig .tico,.chomp .pal *,.lick .pal{animation:none!important}}
+
 .pv{background:var(--faint);color:var(--mute);font-size:13px;padding:8px max(16px,4vw);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pv button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 </style>
 </head>
@@ -984,7 +1097,7 @@ button.lvl:hover{border-color:var(--syrup)}
 const makeClient = (() => {
 // Preview-only stand-in for Supabase: keeps data in this browser so the app can be tried without accounts.
 const ME = 'u-me', PAPA = 'u-papa';
-const KEY = 'waffle.preview.v2';
+const KEY = 'waffle.preview.v3';
 const T0 = new Date(); const day = n => { const d = new Date(T0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const ago = h => new Date(Date.now() - h * 36e5).toISOString();
 const ms = h => Date.now() - h * 36e5;
@@ -1013,6 +1126,20 @@ function seed() {
       task('Pay electricity bill', { area: 'Money', owner_id: ME, assignee_id: PAPA, deadline: day(4), age: 30, idle: 6, log: [{ ts: ms(30), text: 'Asked Papa to do this', by: ME }, { ts: ms(6), text: 'Done: Find last month’s bill', by: PAPA }] }, [st('Find last month’s bill', { done: true, doneAt: ms(6) }), st('Pay on the BESCOM app')]),
       task('Send Aadhaar copy for bank KYC', { owner_id: PAPA, assignee_id: ME, age: 10, idle: 10, log: [{ ts: ms(10), text: 'Asked to do this', by: PAPA }] }, [st('Send Aadhaar copy for bank KYC')]),
       task('Renew gym membership', { area: 'Health', done: true, done_at: ago(1), age: 120, idle: 1 }, [st('Ask front desk about renewal offer', { done: true, doneAt: ms(120) }), st('Wait for offer email', { kind: 'wait', done: true, doneAt: ms(50) }), st('Pay for 12 months', { done: true, doneAt: ms(1) })]),
+      task('Renew passport', { done: true, done_at: ago(30), age: 35, idle: 30 }, [st('Do it', { done: true, doneAt: ms(30) })]),
+      task('Pay credit card bill', { area: 'Money', done: true, done_at: ago(26), age: 31, idle: 26 }, [st('Do it', { done: true, doneAt: ms(26) })]),
+      task('Fix bathroom tap', { area: 'Home', done: true, done_at: ago(24), age: 29, idle: 24 }, [st('Do it', { done: true, doneAt: ms(24) })]),
+      task('Annual blood test', { area: 'Health', done: true, done_at: ago(21), age: 26, idle: 21 }, [st('Do it', { done: true, doneAt: ms(21) })]),
+      task('Book Diwali train tickets', { done: true, done_at: ago(19), age: 24, idle: 19 }, [st('Do it', { done: true, doneAt: ms(19) })]),
+      task('File tax return', { area: 'Money', done: true, done_at: ago(17), age: 22, idle: 17 }, [st('Do it', { done: true, doneAt: ms(17) })]),
+      task('Call Nani', { area: 'Family', done: true, done_at: ago(15), age: 20, idle: 15 }, [st('Do it', { done: true, doneAt: ms(15) })]),
+      task('Replace kitchen bulb', { area: 'Home', done: true, done_at: ago(12), age: 17, idle: 12 }, [st('Do it', { done: true, doneAt: ms(12) })]),
+      task('Dentist cleaning', { area: 'Health', done: true, done_at: ago(11), age: 16, idle: 11 }, [st('Do it', { done: true, doneAt: ms(11) })]),
+      task('Transfer rent', { area: 'Money', done: true, done_at: ago(9), age: 14, idle: 9 }, [st('Do it', { done: true, doneAt: ms(9) })]),
+      task("Order Papa's eye drops", { area: 'Family', done: true, done_at: ago(7), age: 12, idle: 7 }, [st('Do it', { done: true, doneAt: ms(7) })]),
+      task('Yoga mat return', { done: true, done_at: ago(5), age: 10, idle: 5 }, [st('Do it', { done: true, doneAt: ms(5) })]),
+      task('Clear inbox from bank', { area: 'Money', done: true, done_at: ago(3), age: 8, idle: 3 }, [st('Do it', { done: true, doneAt: ms(3) })]),
+      task("Plan Mum's birthday dinner", { area: 'Family', done: true, done_at: ago(2), age: 7, idle: 2 }, [st('Do it', { done: true, doneAt: ms(2) })]),
       task('Send birthday gift to Mum', { area: 'Family', done: true, done_at: ago(0), age: 6, idle: 0 }, [st('Pick a gift', { done: true, doneAt: ms(5) }), st('Order it', { done: true, doneAt: ms(0) })]),
     ],
     habits: seedHabits(),
@@ -1320,7 +1447,7 @@ const log = (t, text) => log0(t, text, me);
 let sb, cfg, me = null, session = null, profile = null;
 let tasks = new Map(), saved = new Set(), families = [], people = new Map();
 let expanded = new Set(), openId = null, menuId = null, undo = null, delArm = false, mode = 'loading';
-const VIEWS = { home: 'Home', menu: 'Menu', today: 'Today', anytime: 'Anytime', waiting: 'Waiting', upcoming: 'Coming up', family: 'Family', all: 'All', done: 'Done' };
+const VIEWS = { home: 'Home', menu: 'Menu', cafe: 'Café', today: 'Today', anytime: 'Anytime', waiting: 'Waiting', upcoming: 'Coming up', family: 'Family', all: 'All', done: 'Done' };
 let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
 let curPlan = (() => { try { const p = JSON.parse(localStorage.getItem('chains.plan') || 'null'); return p && p.date === today() ? p : null; } catch { return null; } })();
 
@@ -1413,7 +1540,7 @@ function completeStep(t, verb) {
 }
 function nudge(t) { act(t, 'Follow-up logged. Reminding you again in 3 days.', x => { const c = cur(x); c.nudges++; c.followUp = addDays(today(), 3); log(x, 'Followed up on: ' + c.text); }); }
 function snoozeTo(t, d) { menuId = null; act(t, 'Snoozed until ' + fmt(d), x => { x.snoozeUntil = d; log(x, 'Snoozed until ' + d); }); }
-function finish(t) { serve(t); setTimeout(() => buddySay(pickLine(QUIPS.finish)), 2300); act(t, 'Finished “' + t.title + '” in ' + t.steps.length + ' step' + (t.steps.length === 1 ? '' : 's'), x => { x.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = now(); } }); x.done = true; x.doneAt = now(); log(x, 'Completed'); }); }
+function finish(t) { const before = served().length; serve(t); act(t, 'Finished “' + t.title + '” in ' + t.steps.length + ' step' + (t.steps.length === 1 ? '' : 's'), x => { x.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = now(); } }); x.done = true; x.doneAt = now(); log(x, 'Completed'); }); afterServe(before); }
 function addNext(t, text) { const parts = splitSteps(text); if (!parts.length) return; act(t, '', x => { parts.forEach((p, i) => { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); x.steps.push(s); if (i === 0) enter(s); log(x, 'Added step: ' + s.text); }); }); showToast(parts.length > 1 ? parts.length + ' steps added. Next up: ' + parts[0] : 'Next up: ' + parts[0], true); pulse(t.id); }
 function poke(t) { act(t, 'Nudged ' + nameOf(t.to) + '. It shows on their Today list.', x => { x.nudgedAt = now(); x.nudgedBy = me; log(x, 'Sent a nudge'); }); }
 function pulse(id) { requestAnimationFrame(() => { const el = document.querySelector('[data-card="' + CSS.escape(id) + '"]'); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }); }
@@ -1484,6 +1611,7 @@ const IC = {
   waiting: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
   upcoming: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 9.5h2M9 9.5h2M5 12h2"/></svg>',
   family: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5.5" cy="5.5" r="2.2"/><circle cx="11" cy="6.5" r="1.8"/><path d="M1.8 13.5c.5-2.4 2-3.6 3.7-3.6s3.2 1.2 3.7 3.6M9.6 13.5c.3-1.8 1.2-2.8 2.4-2.8 1.2 0 2 .9 2.3 2.8"/></svg>',
+  cafe: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6.5h9v3.2a3.6 3.6 0 0 1-3.6 3.6H6.1a3.6 3.6 0 0 1-3.6-3.6z"/><path d="M11.5 7.5h.9a1.6 1.6 0 0 1 0 3.2h-1.1M5 2.2c-.6.8.6 1.4 0 2.3M8 2.2c-.6.8.6 1.4 0 2.3"/></svg>',
   menu: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><path d="M6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>',
   all: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.6" cy="4" r=".9" fill="currentColor"/><circle cx="2.6" cy="8" r=".9" fill="currentColor"/><circle cx="2.6" cy="12" r=".9" fill="currentColor"/></svg>',
   done: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2l1.9 1.9 3.6-3.8"/></svg>',
@@ -1527,7 +1655,7 @@ function waffle(t, size, cls) {
   const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols), cs = 10, g = 2.6, pad = 3.2;
   const W = pad * 2 + cols * cs + (cols - 1) * g, H = pad * 2 + rows * cs + (rows - 1) * g, nd = t.steps.filter(x => x.done).length;
   let cells = ''; st.forEach((x, i) => { const cx = pad + (i % cols) * (cs + g), cy = pad + Math.floor(i / cols) * (cs + g); cells += '<rect class="p' + (x.done ? ' f' : x === c ? ' c' : '') + '" x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" width="' + cs + '" height="' + cs + '" rx="2.4"/>'; });
-  const top = t.done ? '<span class="wtop">' + catOf(t)[4] + '</span>' : '';
+  const top = t.done ? '<span class="wtop">' + topIcon(toppingFor(t)) + '</span>' : '';
   return '<span class="wf' + (t.done ? ' done' : '') + (cls || '') + '" style="--sz:' + size + 'px" aria-label="' + nd + ' of ' + t.steps.length + ' steps done"><svg viewBox="0 0 ' + W.toFixed(1) + ' ' + H.toFixed(1) + '" width="' + size + '" height="' + (size * H / W).toFixed(1) + '"><rect class="b" width="' + W.toFixed(1) + '" height="' + H.toFixed(1) + '" rx="5"/>' + cells + '</svg>' + top + '</span>';
 }
 // A task's progress as a ring (used in the task's details)
@@ -1638,9 +1766,9 @@ function render() {
   const qf = $('#qfor'), op = others(), qv = qf.value;
   qf.innerHTML = '<option value="">For me</option>' + op.map(i => '<option value="' + esc(i) + '">Ask ' + esc(nameOf(i)) + '</option>').join(''); qf.value = op.includes(qv) ? qv : '';
   const typing = !!$('#qin').value.trim(); qf.hidden = !op.length || !typing; $('#qbtn').hidden = !typing;
-  const lists = { home: ['Home', ''], today: ['Today', td.length], anytime: ['Anytime', act.filter(isAnytime).length], waiting: ['Waiting', wt.length], upcoming: ['Coming up', ''], menu: ['Menu', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
+  const lists = { home: ['Home', ''], today: ['Today', td.length], anytime: ['Anytime', act.filter(isAnytime).length], waiting: ['Waiting', wt.length], upcoming: ['Coming up', ''], menu: ['Menu', ''], cafe: ['Café', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
   $('#tabs').innerHTML = Object.entries(lists).map(([k, [v, n]]) => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"' + (k === view ? ' aria-current="page"' : '') + '><i>' + IC[k] + '</i>' + v + (n ? '<span>' + n + '</span>' : '') + '</a>').join('');
-  $('#btabs').innerHTML = ['home', 'menu', 'all', 'family'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'anytime', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
+  $('#btabs').innerHTML = ['home', 'menu', 'cafe', 'all', 'family'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'anytime', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
   $('#sfoot').innerHTML = '<button class="lnk" data-act="import">Bring in bills</button><span class="lnk" id="sync2">' + esc(syncText) + '</span>';
   $('.foot').innerHTML = '<a class="lnk" href="#done">Done</a><button class="lnk" data-act="import">Bring in bills</button><span id="sync">' + esc(syncText) + '</span>';
   $('#vt').textContent = view === 'home' ? new Date().toLocaleDateString(undefined, { weekday: 'long' }) : VIEWS[view];
@@ -1652,15 +1780,15 @@ function render() {
   if (mode === 'loading') { $('#view').innerHTML = '<div class="empty">Loading…</div>'; return; }
   // progress: today's goal ring + a forgiving 7-day strip (no streaks to lose)
   const w = wins(T).length, g = goalN(), gl = $('#goal');
-  gl.hidden = view !== 'home'; gl.innerHTML = levelChip();
-  renderBuddy();
+  gl.hidden = view !== 'home'; gl.innerHTML = servedChip();
+  renderBuddy(); buddyBites();
   const days = []; for (let i = 6; i >= 0; i--) { const d = addDays(T, -i); days.push({ d, on: wins(d).length > 0 }); }
   const active7 = days.filter(x => x.on).length, wk = $('#week');
   wk.hidden = view !== 'today' || !tasks.size;
   wk.innerHTML = '<span class="days">' + days.map(x => '<span class="d' + (x.on ? ' on' : '') + (x.d === T ? ' now' : '') + '" title="' + x.d + '"><i></i>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span>').join('') + '</span><span>' + (active7 ? 'Active ' + active7 + ' of the last 7 days' : 'One step today starts your week') + '</span>';
   const p = $('#plan'); if (curPlan?.brief && view === 'today') { p.hidden = false; p.innerHTML = '<b>Today’s plan.</b> ' + esc(curPlan.brief); } else p.hidden = true;
   const qa = $('#qa'), pz = $('#parse'), hadF = document.activeElement === $('#qin'); if (qa.parentNode !== $('.wrap')) { $('.wrap').insertBefore(qa, $('#plan')); $('.wrap').insertBefore(pz, $('#plan')); }
-  $('#view').innerHTML = { home: renderHome, today: renderToday, anytime: renderAnytime, waiting: renderWaiting, upcoming: renderUpcoming, menu: renderMenu, family: renderFamily, all: renderAll, done: renderDone }[view]();
+  $('#view').innerHTML = { home: renderHome, today: renderToday, anytime: renderAnytime, waiting: renderWaiting, upcoming: renderUpcoming, menu: renderMenu, cafe: renderCafe, family: renderFamily, all: renderAll, done: renderDone }[view]();
   if (view === 'home' && $('#view .hero2')) { $('#view .hero2').after(qa, pz); if (hadF) $('#qin').focus(); }
 }
 /* ---------- Home: one glance at everything, tap through ---------- */
@@ -1677,15 +1805,6 @@ function tileItems(k) {
   if (k === 'waiting') return act.filter(t => cur(t)?.kind === 'wait').map(t => cur(t).who ? whoLabel(cur(t).who) + ': ' + t.title : t.title);
   return act.filter(t => t.deadline && t.deadline > T).sort((a, b) => a.deadline.localeCompare(b.deadline)).map(t => relDay(t.deadline, T).replace(/^./, c => c.toUpperCase()) + ' · ' + t.title);
 }
-// Levels: every step done is +10 XP, every habit tick +5. A quiet game layer, not a scoreboard.
-function xpNow() {
-  let x = 0; for (const t of tasks.values()) if (mine(t)) for (const st of t.steps) if (st.done) x += 10;
-  for (const h of habits.values()) x += 5 * h.days.length;
-  return x;
-}
-const levelOf = x => { let lv = 1, need = 100, base = 0; while (x >= base + need) { base += need; lv++; need = Math.round(need * 1.25); } return { lv, into: x - base, need }; };
-// Level badge: "Level 3" and how far to the next. Tap it and Toffee explains.
-function levelChip() { const L = levelOf(xpNow()); return '<button class="lvl" data-act="lvl" title="Level ' + L.lv + ': ' + L.into + ' of ' + L.need + ' points to level ' + (L.lv + 1) + '. Tap to see how it works."><span class="lvn">Level <b>' + L.lv + '</b></span><span class="xpbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></span><span class="lvx">' + (L.need - L.into) + ' to go</span></button>'; }
 
 function renderHome() {
   const act = active();
@@ -1695,7 +1814,7 @@ function renderHome() {
   // 3. habits as waffle stacks, 4. what's in the oven
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
   const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>In the oven <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + waffle(t, 46) + '<em class="cnt">' + nd + '/' + n + '</em></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
-  return minis + plate(rise(), true) + renderHabits() + cards;
+  return minis + plate(rise(), true) + brunchCard(false) + renderHabits() + cards;
 }
 
 // Today's plate: one waffle for the whole day. Done squares are syruped (with that task's topping on the plate),
@@ -1703,7 +1822,7 @@ function renderHome() {
 const todayTodo = () => ranked(active().filter(t => inToday(t) && cur(t)?.kind !== 'wait'));
 function plate(r, link) {
   const w = wins(today()), todo = todayTodo(), next = todo.find(t => cur(t)), nc = next && cur(next);
-  const tops = w.slice(-14).map(({ t }, i) => { const a = i * 2.39996, rr = 24 + (i % 3) * 9; return '<i style="--x:' + (Math.cos(a) * rr).toFixed(1) + '%;--y:' + (Math.sin(a) * rr * .8).toFixed(1) + '%;--d:' + i * 60 + 'ms">' + catOf(t)[4] + '</i>'; }).join('');
+  const tops = w.slice(-14).map(({ t }, i) => { const a = i * 2.39996, rr = 24 + (i % 3) * 9; return '<i style="--x:' + (Math.cos(a) * rr).toFixed(1) + '%;--y:' + (Math.sin(a) * rr * .8).toFixed(1) + '%;--d:' + i * 60 + 'ms">' + topIcon(toppingFor(t)) + '</i>'; }).join('');
   const total = w.length + todo.length, sq = Math.min(16, Math.max(4, total)), cols = Math.ceil(Math.sqrt(sq));
   const cells = Array.from({ length: sq }, (_, i) => '<b class="' + (i < w.length ? 'f' : i === w.length && todo.length ? 'c' : i < total ? 't' : '') + '"></b>').join('');
   const status = !total ? 'Nothing on it yet' : !todo.length ? 'All done for today' : w.length + ' done · ' + todo.length + ' to go';
@@ -1793,7 +1912,7 @@ function habitSubmit(f) {
 // Biscuit: a small teddy bear. Voice: dry wit with a soft, sincere cheer underneath. Short lines, never nagging.
 const PAL_NAME = 'Toffee';
 const pickLine = a => a[Math.floor(Math.random() * a.length)];
-const PAL = '<svg viewBox="0 0 80 80" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#dca66b"/><stop offset=".6" stop-color="#b5763a"/><stop offset="1" stop-color="#7c461b"/></radialGradient><radialGradient id="snout" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#f6e3c6"/><stop offset="1" stop-color="#d8b085"/></radialGradient><radialGradient id="inear" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#e7b38f"/><stop offset="1" stop-color="#9a5a2e"/></radialGradient><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c172"/><stop offset="1" stop-color="#d48b33"/></linearGradient><filter id="fuzz" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/></filter><mask id="bite"><rect width="80" height="80" fill="#fff"/><circle cx="38.5" cy="42.2" r="4.4" fill="#000"/><circle cx="43.6" cy="41.4" r="3.6" fill="#000"/><circle cx="34.4" cy="42.8" r="2.4" fill="#000"/></mask></defs><ellipse cx="40" cy="77.2" rx="22" ry="2.6" fill="#000" opacity=".12"/><g filter="url(#fuzz)"><ellipse cx="40" cy="61" rx="21" ry="15.5" fill="url(#fur)"/><g class="ears"><circle cx="21" cy="14.5" r="8.4" fill="url(#fur)"/><circle cx="59" cy="14.5" r="8.4" fill="url(#fur)"/></g><ellipse cx="40" cy="30" rx="21.5" ry="18.5" fill="url(#fur)"/><ellipse cx="26.5" cy="73.5" rx="7.6" ry="4.6" fill="#a7652f"/><ellipse cx="53.5" cy="73.5" rx="7.6" ry="4.6" fill="#a7652f"/></g><circle cx="21.4" cy="15.2" r="4.6" fill="url(#inear)"/><circle cx="58.6" cy="15.2" r="4.6" fill="url(#inear)"/><ellipse cx="40" cy="64" rx="12" ry="9.5" fill="#e4bd8c" opacity=".55"/><g fill="#f2d3ad"><ellipse cx="26.5" cy="74.2" rx="3.4" ry="2.4"/><ellipse cx="53.5" cy="74.2" rx="3.4" ry="2.4"/><circle cx="22.4" cy="71.6" r="1.1"/><circle cx="25.4" cy="70.6" r="1.1"/><circle cx="28.6" cy="70.8" r="1.1"/><circle cx="51.4" cy="70.8" r="1.1"/><circle cx="54.6" cy="70.6" r="1.1"/><circle cx="57.6" cy="71.6" r="1.1"/></g><g fill="none" stroke="#7a4419" stroke-width=".7" stroke-linecap="round" opacity=".45"><path d="M33 13.5q1.4-1.6 2.6-.2M39 12.2q1.4-1.6 2.6-.2M45 13.4q1.4-1.6 2.6-.2M23.5 31q-1 1.5.2 2.8M56.5 31q1 1.5-.2 2.8M21 57q-1 1.8.4 3.2M59 57q1 1.8-.4 3.2"/></g><ellipse cx="28.6" cy="36.4" rx="3.4" ry="2" fill="#ec8f73" opacity=".3"/><ellipse cx="51.4" cy="36.4" rx="3.4" ry="2" fill="#ec8f73" opacity=".3"/><ellipse cx="40" cy="36.6" rx="9.6" ry="7.4" fill="url(#snout)"/><g class="eyes"><ellipse cx="31" cy="28" rx="2.7" ry="3.1" fill="#1c110a"/><ellipse cx="49" cy="28" rx="2.7" ry="3.1" fill="#1c110a"/><circle cx="32" cy="26.8" r="1.05" fill="#fff"/><circle cx="50" cy="26.8" r="1.05" fill="#fff"/><circle cx="30.3" cy="29.3" r=".5" fill="#fff" opacity=".55"/><circle cx="48.3" cy="29.3" r=".5" fill="#fff" opacity=".55"/></g><path d="M27.6 23.4q3-1.7 6-.3M46.4 23.1q3-1.4 6 .3" fill="none" stroke="#5e3213" stroke-width="1" stroke-linecap="round" opacity=".7"/><path d="M36.6 33q3.4-1.9 6.8 0q-.5 2.9-3.4 3.3q-2.9-.4-3.4-3.3z" fill="#2a1912"/><ellipse cx="38.7" cy="33.4" rx="1.3" ry=".55" fill="#fff" opacity=".4"/><path d="M40 36.3v2" stroke="#5a3520" stroke-width=".8" stroke-linecap="round"/><g class="jaw"><path d="M36.4 39.4q1.8 1.2 3.6-.2q1.8 1.4 3.6.2" fill="none" stroke="#5a3520" stroke-width=".85" stroke-linecap="round"/><ellipse cx="40" cy="41.1" rx="2.6" ry="1.6" fill="#5b2a1a"/><ellipse cx="40" cy="41.7" rx="1.4" ry=".7" fill="#d9776a"/></g><g class="hold"><g transform="rotate(-7 40 52)"><g mask="url(#bite)"><rect x="26.5" y="41" width="27" height="21" rx="4" fill="url(#wg)" stroke="#b96d22" stroke-width=".8"/><g fill="#c97a2a"><rect x="29.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="44" width="3.6" height="4.2" rx="1.1"/><rect x="29.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="49.6" width="3.6" height="4.2" rx="1.1"/><rect x="29.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="55.2" width="3.6" height="4.2" rx="1.1"/></g><g fill="#ffe2a8" opacity=".55"><rect x="29.3" y="44" width="4.6" height="1" rx=".5"/><rect x="35.3" y="49.6" width="4.6" height="1" rx=".5"/><rect x="41.3" y="55.2" width="4.6" height="1" rx=".5"/></g><path d="M27.5 44.5q4 .8 7-.6q2 4.5.2 7.5q1.6-4-1.8-5q-1.5 5.5-1.8 1q-1.2-1.6-3.6-.8z" fill="#9b4a14" opacity=".85"/><rect x="46.4" y="42.6" width="6" height="4.6" rx="1.2" fill="#fff3b8" stroke="#e8cc6a" stroke-width=".5"/></g><path d="M34.6 42.2q1.6 1.6 3.4 1.7q2 .2 3.2-1.4q1.8 1.4 3.6.2" fill="none" stroke="#a8641f" stroke-width=".7" stroke-linecap="round" opacity=".8"/></g><g filter="url(#fuzz)"><ellipse cx="26.2" cy="53" rx="5.4" ry="4.8" fill="url(#fur)"/><ellipse cx="53.8" cy="51.5" rx="5.4" ry="4.8" fill="url(#fur)"/></g><path d="M28.6 50.6q1 1.6.4 3.6M51.4 49q-1 1.6-.4 3.6" fill="none" stroke="#7a4419" stroke-width=".7" stroke-linecap="round" opacity=".6"/></g><g class="crumbs" fill="#d9993f"><rect x="35" y="45" width="1.6" height="1.6" rx=".4"/><rect x="42.5" y="46" width="1.3" height="1.3" rx=".4"/><rect x="38.5" y="47" width="1.1" height="1.1" rx=".3"/><rect x="45" y="45.5" width="1" height="1" rx=".3"/></g></svg>';
+const PAL = '<svg viewBox="0 0 80 80" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#dca66b"/><stop offset=".6" stop-color="#b5763a"/><stop offset="1" stop-color="#7c461b"/></radialGradient><radialGradient id="snout" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#f6e3c6"/><stop offset="1" stop-color="#d8b085"/></radialGradient><radialGradient id="inear" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#e7b38f"/><stop offset="1" stop-color="#9a5a2e"/></radialGradient><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c172"/><stop offset="1" stop-color="#d48b33"/></linearGradient><filter id="fuzz" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/></filter><mask id="bite"><rect width="80" height="80" fill="#fff"/><circle cx="38.5" cy="42.2" r="4.4" fill="#000"/><circle cx="43.6" cy="41.4" r="3.6" fill="#000"/><circle cx="34.4" cy="42.8" r="2.4" fill="#000"/><circle class="bt bt1" cx="48.6" cy="41.6" r="3.6"/><circle class="bt bt2" cx="30" cy="43.2" r="3.4"/><circle class="bt bt3" cx="52.4" cy="46" r="3.4"/><circle class="bt bt4" cx="27.6" cy="47.6" r="3.2"/></mask></defs><ellipse cx="40" cy="77.2" rx="22" ry="2.6" fill="#000" opacity=".12"/><g filter="url(#fuzz)"><ellipse cx="40" cy="61" rx="21" ry="15.5" fill="url(#fur)"/><g class="ears"><circle cx="21" cy="14.5" r="8.4" fill="url(#fur)"/><circle cx="59" cy="14.5" r="8.4" fill="url(#fur)"/></g><ellipse cx="40" cy="30" rx="21.5" ry="18.5" fill="url(#fur)"/><ellipse cx="26.5" cy="73.5" rx="7.6" ry="4.6" fill="#a7652f"/><ellipse cx="53.5" cy="73.5" rx="7.6" ry="4.6" fill="#a7652f"/></g><circle cx="21.4" cy="15.2" r="4.6" fill="url(#inear)"/><circle cx="58.6" cy="15.2" r="4.6" fill="url(#inear)"/><ellipse cx="40" cy="64" rx="12" ry="9.5" fill="#e4bd8c" opacity=".55"/><g fill="#f2d3ad"><ellipse cx="26.5" cy="74.2" rx="3.4" ry="2.4"/><ellipse cx="53.5" cy="74.2" rx="3.4" ry="2.4"/><circle cx="22.4" cy="71.6" r="1.1"/><circle cx="25.4" cy="70.6" r="1.1"/><circle cx="28.6" cy="70.8" r="1.1"/><circle cx="51.4" cy="70.8" r="1.1"/><circle cx="54.6" cy="70.6" r="1.1"/><circle cx="57.6" cy="71.6" r="1.1"/></g><g fill="none" stroke="#7a4419" stroke-width=".7" stroke-linecap="round" opacity=".45"><path d="M33 13.5q1.4-1.6 2.6-.2M39 12.2q1.4-1.6 2.6-.2M45 13.4q1.4-1.6 2.6-.2M23.5 31q-1 1.5.2 2.8M56.5 31q1 1.5-.2 2.8M21 57q-1 1.8.4 3.2M59 57q1 1.8-.4 3.2"/></g><ellipse cx="28.6" cy="36.4" rx="3.4" ry="2" fill="#ec8f73" opacity=".3"/><ellipse cx="51.4" cy="36.4" rx="3.4" ry="2" fill="#ec8f73" opacity=".3"/><ellipse cx="40" cy="36.6" rx="9.6" ry="7.4" fill="url(#snout)"/><g class="eyes"><ellipse cx="31" cy="28" rx="2.7" ry="3.1" fill="#1c110a"/><ellipse cx="49" cy="28" rx="2.7" ry="3.1" fill="#1c110a"/><circle cx="32" cy="26.8" r="1.05" fill="#fff"/><circle cx="50" cy="26.8" r="1.05" fill="#fff"/><circle cx="30.3" cy="29.3" r=".5" fill="#fff" opacity=".55"/><circle cx="48.3" cy="29.3" r=".5" fill="#fff" opacity=".55"/></g><path d="M27.6 23.4q3-1.7 6-.3M46.4 23.1q3-1.4 6 .3" fill="none" stroke="#5e3213" stroke-width="1" stroke-linecap="round" opacity=".7"/><path d="M36.6 33q3.4-1.9 6.8 0q-.5 2.9-3.4 3.3q-2.9-.4-3.4-3.3z" fill="#2a1912"/><ellipse cx="38.7" cy="33.4" rx="1.3" ry=".55" fill="#fff" opacity=".4"/><path d="M40 36.3v2" stroke="#5a3520" stroke-width=".8" stroke-linecap="round"/><g class="jaw"><path d="M36.4 39.4q1.8 1.2 3.6-.2q1.8 1.4 3.6.2" fill="none" stroke="#5a3520" stroke-width=".85" stroke-linecap="round"/><ellipse cx="40" cy="41.1" rx="2.6" ry="1.6" fill="#5b2a1a"/><ellipse cx="40" cy="41.7" rx="1.4" ry=".7" fill="#d9776a"/></g><g class="hold"><g transform="rotate(-7 40 52)"><g mask="url(#bite)"><rect x="26.5" y="41" width="27" height="21" rx="4" fill="url(#wg)" stroke="#b96d22" stroke-width=".8"/><g fill="#c97a2a"><rect x="29.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="44" width="3.6" height="4.2" rx="1.1"/><rect x="29.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="49.6" width="3.6" height="4.2" rx="1.1"/><rect x="29.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="55.2" width="3.6" height="4.2" rx="1.1"/></g><g fill="#ffe2a8" opacity=".55"><rect x="29.3" y="44" width="4.6" height="1" rx=".5"/><rect x="35.3" y="49.6" width="4.6" height="1" rx=".5"/><rect x="41.3" y="55.2" width="4.6" height="1" rx=".5"/></g><path d="M27.5 44.5q4 .8 7-.6q2 4.5.2 7.5q1.6-4-1.8-5q-1.5 5.5-1.8 1q-1.2-1.6-3.6-.8z" fill="#9b4a14" opacity=".85"/><rect x="46.4" y="42.6" width="6" height="4.6" rx="1.2" fill="#fff3b8" stroke="#e8cc6a" stroke-width=".5"/></g><path d="M34.6 42.2q1.6 1.6 3.4 1.7q2 .2 3.2-1.4q1.8 1.4 3.6.2" fill="none" stroke="#a8641f" stroke-width=".7" stroke-linecap="round" opacity=".8"/></g><g filter="url(#fuzz)"><ellipse cx="26.2" cy="53" rx="5.4" ry="4.8" fill="url(#fur)"/><ellipse cx="53.8" cy="51.5" rx="5.4" ry="4.8" fill="url(#fur)"/></g><path d="M28.6 50.6q1 1.6.4 3.6M51.4 49q-1 1.6-.4 3.6" fill="none" stroke="#7a4419" stroke-width=".7" stroke-linecap="round" opacity=".6"/></g><g class="crumbs" fill="#d9993f"><rect x="35" y="45" width="1.6" height="1.6" rx=".4"/><rect x="42.5" y="46" width="1.3" height="1.3" rx=".4"/><rect x="38.5" y="47" width="1.1" height="1.1" rx=".3"/><rect x="45" y="45.5" width="1" height="1" rx=".3"/></g><g class="zz"><path d="M28 28.4q3-2.6 6 0M46 28.4q3-2.6 6 0" fill="none" stroke="#1c110a" stroke-width="1.4" stroke-linecap="round"/></g><g class="pat"><ellipse cx="34" cy="60" rx="5" ry="4.2" fill="#b5763a"/><ellipse cx="46" cy="61" rx="5" ry="4.2" fill="#b5763a"/><path d="M32 58.6q1 1.4.4 3M48 59.6q-1 1.4-.4 3" fill="none" stroke="#7a4419" stroke-width=".7" opacity=".6"/></g></svg>';
 let buddyMode = null, buddyIdx = 0, buddyMsg = null;
 const bKey = id => 'chains.pal.' + today() + '.' + id;
 const bSeen = id => { try { return !!localStorage.getItem(bKey(id)); } catch { return false; } };
@@ -1867,22 +1986,14 @@ function ironPop(head, sub) {
   document.body.append(el); setTimeout(() => el.remove(), 1900);
 }
 // Finishing a task: the waffle is served. Syrup pours over it and its flavour's topping drops on top.
-function serve(t) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return showToast(catOf(t)[4] + ' ' + t.title + ': served', true);
-  document.querySelector('.serve')?.remove();
-  const c = catOf(t), done = { ...t, done: true, steps: t.steps.map(s => ({ ...s, done: true })) };
-  const el = document.createElement('div'); el.className = 'serve'; el.setAttribute('role', 'status');
-  el.innerHTML = '<div class="sv"><div class="svplate"><span class="svw">' + waffle({ ...done, done: false }, 110) + '</span><svg class="svsyrup" viewBox="0 0 120 40"><path d="M14 8c14 10 26-6 40 4s22-8 36 2 16 0 18 2"/></svg><span class="svtop">' + c[4] + '<i>' + c[4] + '</i><i>' + c[4] + '</i></span></div><b>Waffle served</b><span>' + esc(t.title) + ' · topped with ' + c[5].toLowerCase() + '</span></div>';
-  el.onclick = () => el.remove(); document.body.append(el); setTimeout(() => el.classList.add('out'), 2000); setTimeout(() => el.remove(), 2400);
-}
 // a small burst of colour when a step is done
 // A small, quick spark of light and a floating "+XP" when something is done
 function burst(x, y, xp, top) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reduce) { const cols = ['#e3a13a', '#c2502e', '#f6d58b', '#8a4f2a']; for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 10 + Math.random() * .3, r = 26 + Math.random() * 22; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 700); } }
-  if (top && !reduce) for (let i = 0; i < 3; i++) { const e = document.createElement('i'); e.className = 'tpop'; e.textContent = top; e.style.cssText = 'left:' + x + 'px;top:' + y + 'px;--x:' + ((i - 1) * 34 + Math.random() * 8) + 'px;--r:' + ((i - 1) * 30) + 'deg;animation-delay:' + i * 60 + 'ms'; document.body.append(e); setTimeout(() => e.remove(), 1200); }
-  const f = document.createElement('span'); f.className = 'xpf'; f.textContent = '+' + (xp || 10) + ' XP'; f.style.cssText = 'left:' + x + 'px;top:' + (y - 14) + 'px'; document.body.append(f); setTimeout(() => f.remove(), 1100);
-  setTimeout(() => { const lv = $('.lvl'); if (lv) lv.classList.add('gain'); }, 60);
+  if (top && !reduce) for (let i = 0; i < 3; i++) { const e = document.createElement('i'); e.className = 'tpop'; e.innerHTML = top; e.style.cssText = 'left:' + x + 'px;top:' + y + 'px;--x:' + ((i - 1) * 34 + Math.random() * 8) + 'px;--r:' + ((i - 1) * 30) + 'deg;animation-delay:' + i * 60 + 'ms'; document.body.append(e); setTimeout(() => e.remove(), 1200); }
+  const f = document.createElement('span'); f.className = 'xpf'; f.textContent = '+1 square'; f.style.cssText = 'left:' + x + 'px;top:' + (y - 14) + 'px'; document.body.append(f); setTimeout(() => f.remove(), 1100);
+  
 }
 
 // While typing, show what the quick-add understood (deadline, priority, steps)
@@ -1899,6 +2010,186 @@ function renderParse() {
     (q.w === 'date' && !q.date ? '<input type="date" id="qdate" min="' + today() + '" aria-label="Pick a date">' : '') + (p.steps.length > 1 ? '<span class="tag">' + p.steps.length + ' steps</span>' : '') +
     '<span class="pbr"></span><span class="wl">Category</span>' + areasT().map(a => '<button type="button" class="wchip ac' + (qArea === a[0] ? ' on' : '') + '" style="--h:' + a[1] + '" data-act="qarea" data-a="' + esc(a[0]) + '">' + areaIcon(a) + esc(a[0]) + '</button>').join('') + (newAreaAt === 'q' ? '<input class="newarea" id="qnewarea" placeholder="Name, then Enter" maxlength="24" aria-label="New category name">' : '<button type="button" class="wchip anew" data-act="newarea" data-at="q">＋ New</button>');
 }
+
+/* ---------- Toffee's Waffle Café: every finished task is a waffle served ---------- */
+// [key, name, unlocks at (waffles served), how it lands]
+const TOPS = [
+  ['butter', 'Butter', 0, 'A pat lands and melts down the squares'],
+  ['honey', 'Honey', 5, 'A honey ribbon drizzles in a slow zigzag'],
+  ['blue', 'Blueberries', 10, 'Berries drop, bounce and roll into the pockets'],
+  ['straw', 'Strawberries', 20, 'Slices fan out across the top'],
+  ['banana', 'Banana', 30, 'Banana coins hop on one by one'],
+  ['choc', 'Chocolate', 45, 'Chips rain down and soften'],
+  ['cream', 'Whipped cream', 60, 'A swirl is piped on, then a berry'],
+  ['sprink', 'Sprinkles', 80, 'A short sprinkle shower'],
+  ['maple', 'Maple syrup', 100, 'Syrup pours and fills every square'],
+  ['ice', 'Ice cream', 150, 'A scoop plops on. Toffee leans in for a lick'],
+  ['sugar', 'Powdered sugar', 200, 'A soft dusting falls like snow'],
+  ['gold', 'Golden waffle', 300, 'The waffle turns gold and shines'],
+];
+// small drawn toppings, so the shelf and waffles share one look
+const TOPSVG = {
+  butter: '<rect x="5" y="7" width="14" height="10" rx="2.5" fill="#fff1a8" stroke="#e5c85a"/><rect x="7" y="8.5" width="6" height="2" rx="1" fill="#fff" opacity=".7"/>',
+  honey: '<path d="M7 6h10v3c3 1 3 9-5 10c-8-1-8-9-5-10z" fill="#f2b33d" stroke="#c98417"/><rect x="6.5" y="4" width="11" height="3" rx="1.5" fill="#c98417"/>',
+  blue: '<circle cx="9" cy="13" r="4.2" fill="#4a5fc1"/><circle cx="15.5" cy="11" r="4.2" fill="#5b6fd6"/><circle cx="13" cy="16.5" r="3.6" fill="#3d4fa8"/><path d="M14.5 9.5l1 .8 1-.8" stroke="#2a3680" fill="none"/>',
+  straw: '<path d="M12 20c-5-2-7-7-6-10c1-3 4-3 6-2c2-1 5-1 6 2c1 3-1 8-6 10z" fill="#e84a5f"/><path d="M9 7.5l3 1.5 3-1.5-1 -2.5-2 1-2-1z" fill="#4caf50"/><g fill="#ffd6a0"><circle cx="10" cy="12" r=".7"/><circle cx="14" cy="12" r=".7"/><circle cx="12" cy="15" r=".7"/></g>',
+  banana: '<circle cx="9" cy="12" r="4.5" fill="#fbe7a1" stroke="#e8c45a"/><circle cx="15.5" cy="13" r="4.5" fill="#fbe7a1" stroke="#e8c45a"/><circle cx="9" cy="12" r="1" fill="#c9a24a"/><circle cx="15.5" cy="13" r="1" fill="#c9a24a"/>',
+  choc: '<path d="M6 17l3-7 3 7z" fill="#5a3320"/><path d="M12 15l3-7 3 7z" fill="#6e4028"/><path d="M9 20l2.5-5.5 2.5 5.5z" fill="#4a2a1a"/>',
+  cream: '<path d="M5 18c0-3 3-4 7-4s7 1 7 4z" fill="#fffaf2" stroke="#e8dccb"/><path d="M7 14c0-3 3-4 5-4s5 1 5 4z" fill="#fffdf8" stroke="#e8dccb"/><path d="M10 10c0-3 4-4 4-6c1 2 0 4-4 6z" fill="#fffdf8" stroke="#e8dccb"/><circle cx="14.5" cy="7" r="2" fill="#e84a5f"/>',
+  sprink: '<g stroke-width="2.2" stroke-linecap="round"><path d="M6 8l2 1.5" stroke="#ff6b9a"/><path d="M14 6l2.5-.5" stroke="#5bc0eb"/><path d="M10 13l-1 2" stroke="#ffd23f"/><path d="M16 12l2 1" stroke="#7bd389"/><path d="M7 17l2.2-.6" stroke="#9b5de5"/><path d="M13 18l1.6 1.4" stroke="#ff8c42"/></g>',
+  maple: '<path d="M12 3l1.6 3.4 3-1-1 3.4 3.4.6-2.6 2.4 1.6 2.2-3.4-.4L14 17h-1.2v3h-1.6v-3H10l-.6-3.4-3.4.4 1.6-2.2L5 9.4l3.4-.6-1-3.4 3 1z" fill="#c8692a"/>',
+  ice: '<path d="M7 13a5 5 0 0 1 10 0z" fill="#fbe3ec"/><circle cx="12" cy="10.5" r="5" fill="#fff1f5" stroke="#efc5d4"/><path d="M7.5 13c1 2 2 0 3 1.6s2-.6 3 .4 2-1 3-.2" fill="none" stroke="#efc5d4"/><path d="M9 15l3 6 3-6z" fill="#e0a85e"/>',
+  sugar: '<g fill="#fff" stroke="#e5dccc" stroke-width=".6"><circle cx="7" cy="8" r="1.4"/><circle cx="13" cy="6" r="1.1"/><circle cx="17" cy="10" r="1.4"/><circle cx="10" cy="12" r="1.2"/><circle cx="15" cy="15" r="1.4"/><circle cx="8" cy="17" r="1.1"/><circle cx="12" cy="18.5" r="1.3"/></g>',
+  gold: '<rect x="5" y="5" width="14" height="14" rx="3" fill="#f4c542" stroke="#c9961a"/><g fill="#d9a520"><rect x="7.5" y="7.5" width="3.5" height="3.5" rx=".8"/><rect x="13" y="7.5" width="3.5" height="3.5" rx=".8"/><rect x="7.5" y="13" width="3.5" height="3.5" rx=".8"/><rect x="13" y="13" width="3.5" height="3.5" rx=".8"/></g><path d="M17 4l.8 1.6 1.6.8-1.6.8L17 9l-.8-1.8L14.6 6.4l1.6-.8z" fill="#fff"/>',
+};
+const topIcon = (k, cls) => '<svg class="tico' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (TOPSVG[k] || TOPSVG.butter) + '</svg>';
+const CHAPTERS = [
+  [0, 'Opening day', 'An empty café, one waffle iron, and a bear with ambitions.'],
+  [5, 'The sign goes up', 'Toffee hangs the sign. It’s slightly crooked. He’s decided that’s charming.'],
+  [15, 'The first regular', 'Mrs Hedgehog arrives. She only wants berries, and she has opinions.'],
+  [30, 'A second iron', 'Business is good enough for a second waffle iron. Toffee has named it Gerald.'],
+  [50, 'Fairy lights', 'Fairy lights and a window seat. Pip the rabbit claimed it immediately.'],
+  [75, 'The late shift', 'Mr Owl starts coming in after dark. Honey, no conversation.'],
+  [100, 'A queue out the door', 'There’s a queue. Toffee is pretending to be calm about it.'],
+];
+const REGULARS = [
+  [15, 'Mrs Hedgehog', 'blue', ['Mrs Hedgehog says the berries were acceptable. High praise.', 'Mrs Hedgehog counted her blueberries. All present.', 'Mrs Hedgehog nodded at your progress. Once. Briefly.']],
+  [50, 'Pip the rabbit', 'straw', ['Pip has reserved the window seat. Again.', 'Pip wants to know if strawberries count as a vegetable. They don’t.', 'Pip says you’re on a roll. Pip says that about everyone.']],
+  [75, 'Mr Owl', 'honey', ['Mr Owl took his honey waffle and left without a word. A rave review, for him.', 'Mr Owl blinked approvingly at your list.']],
+];
+// served = tasks you finished, oldest first
+function served() { return [...tasks.values()].filter(t => mine(t) && t.done).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0)); }
+const unlockedAt = n => TOPS.filter(x => x[2] <= n);
+const chapterAt = n => { let c = 0; CHAPTERS.forEach((x, i) => { if (n >= x[0]) c = i; }); return c; };
+const hashN = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+// which topping a served waffle got: the newest topping for the 3 waffles after it unlocks, then a mix of what you have
+function toppingFor(t) {
+  const L = served(), i = L.indexOf(t), n = i < 0 ? L.length : i, have = unlockedAt(n), last = have[have.length - 1];
+  if (n - last[2] < 3) return last[0];
+  return have[hashN(t.id) % have.length][0];
+}
+function weekKey(d) { return weekStart(d); }
+function cafeStats() {
+  const L = served(), T = today(), ws = weekStart(T), lws = addDays(ws, -7), by = new Map(), weeks = new Map();
+  let thisW = 0, lastW = 0;
+  for (const t of L) {
+    const d = ds(new Date(t.doneAt || t.touched || now())), w = weekStart(d);
+    if (w === ws) thisW++; else if (w === lws) lastW++;
+    weeks.set(w, (weeks.get(w) || 0) + 1);
+    const k = t.area && myAreas.some(a => a.n === t.area) ? t.area : NOCAT[0]; by.set(k, (by.get(k) || 0) + 1);
+  }
+  let squares = 0; for (const t of tasks.values()) if (mine(t)) for (const s of t.steps) if (s.done) squares++;
+  return { n: L.length, thisW, lastW, best: Math.max(0, ...weeks.values()), by, squares };
+}
+// the chip in the corner: a tiny waffle and how many you've served
+function servedChip() { const n = served().length; return '<a class="srvd" href="#cafe" title="Waffles served. Open the café"><span class="srw">' + topIcon(unlockedAt(n).slice(-1)[0][0]) + '</span><b>' + n + '</b><span class="srl">served</span></a>'; }
+
+// The café, as a little scene that fills in chapter by chapter
+function cafeScene(ch) {
+  const on = i => ch >= i;
+  const bear = '<g transform="translate(196 74)"><circle cx="-11" cy="-15" r="7" fill="#b5763a"/><circle cx="11" cy="-15" r="7" fill="#b5763a"/><circle cx="-11" cy="-15" r="3.5" fill="#e7b38f"/><circle cx="11" cy="-15" r="3.5" fill="#e7b38f"/><ellipse cx="0" cy="0" rx="17" ry="15" fill="#c2814a"/><ellipse cx="0" cy="5" rx="7.5" ry="5.5" fill="#f3dcbc"/><circle cx="-6" cy="-3" r="2" fill="#1c110a"/><circle cx="6" cy="-3" r="2" fill="#1c110a"/><circle cx="-5.4" cy="-3.6" r=".7" fill="#fff"/><circle cx="6.6" cy="-3.6" r=".7" fill="#fff"/><path d="M-2.5 2.5h5l-2.5 2.5z" fill="#2a1912"/><path d="M-10 -13 h20 l-2 -9 h-16z" fill="#fff" stroke="#e4d8c6"/><rect x="-11" y="-14" width="22" height="3" rx="1.5" fill="#fff" stroke="#e4d8c6"/><path d="M-14 14c4 4 24 4 28 0v8h-28z" fill="#fff" opacity=".9"/></g>';
+  const iron = x => '<g transform="translate(' + x + ' 92)"><rect x="-15" y="-6" width="30" height="8" rx="3" fill="#4a4a52"/><path d="M-14 -6c0-8 28-8 28 0z" fill="#5c5c66"/><rect x="-3" y="-14" width="6" height="3" rx="1.5" fill="#2e2e34"/><g class="steam"><path d="M-5 -18q-3-4 0-8M3 -19q-3-4 0-8" stroke="#fff" stroke-width="1.6" fill="none" opacity=".7" stroke-linecap="round"/></g></g>';
+  const hedgehog = '<g class="cust" transform="translate(268 112)"><path d="M-16 4c0-14 8-20 16-20s16 6 16 20z" fill="#7a5a43"/><g stroke="#5b4030" stroke-width="1.4"><path d="M-12-4l-5-4M-8-10l-3-6M-1-14l0-6M6-12l4-5M12-6l5-3"/></g><ellipse cx="-14" cy="0" rx="7" ry="6" fill="#e9cfae"/><circle cx="-17" cy="-1" r="1.3" fill="#1c110a"/><circle cx="-21" cy="1" r="1.4" fill="#3a2a20"/><path d="M-6 0c2 3 0 6-2 6" stroke="#cfa780" fill="none"/></g>';
+  const rabbit = '<g class="cust" transform="translate(44 114)"><ellipse cx="-4" cy="-26" rx="3.2" ry="10" fill="#f1ece6" transform="rotate(-10 -4 -26)"/><ellipse cx="5" cy="-26" rx="3.2" ry="10" fill="#f1ece6" transform="rotate(12 5 -26)"/><ellipse cx="0" cy="-10" rx="9" ry="8" fill="#f6f2ec"/><ellipse cx="0" cy="4" rx="11" ry="10" fill="#f6f2ec"/><circle cx="-3.5" cy="-11" r="1.2" fill="#1c110a"/><circle cx="3.5" cy="-11" r="1.2" fill="#1c110a"/><circle cx="0" cy="-8" r="1.1" fill="#e89aa8"/></g>';
+  const owl = '<g class="cust" transform="translate(292 70)"><ellipse cx="0" cy="0" rx="9" ry="11" fill="#8a6a4a"/><circle cx="-3.6" cy="-3" r="3.4" fill="#f4ead8"/><circle cx="3.6" cy="-3" r="3.4" fill="#f4ead8"/><circle cx="-3.6" cy="-3" r="1.5" fill="#1c110a"/><circle cx="3.6" cy="-3" r="1.5" fill="#1c110a"/><path d="M-1.4 0.5h2.8l-1.4 2.4z" fill="#e0a040"/><path d="M-8 -9l3 3M8 -9l-3 3" stroke="#6a4e34" stroke-width="2" stroke-linecap="round"/></g>';
+  const queue = '<g class="cust"><circle cx="300" cy="104" r="7" fill="#c9a27a"/><rect x="293" y="110" width="14" height="16" rx="6" fill="#d9b48c"/><circle cx="312" cy="100" r="6" fill="#9c7a5e"/><rect x="306" y="105" width="12" height="20" rx="6" fill="#b08d70"/></g>';
+  const lights = '<g class="lights">' + Array.from({ length: 11 }, (_, i) => '<circle cx="' + (18 + i * 28) + '" cy="' + (14 + (i % 2) * 5) + '" r="2.6" style="--i:' + i + '"/>').join('') + '</g><path d="M10 12 Q160 26 310 12" stroke="#7a6048" stroke-width=".8" fill="none"/>';
+  return '<svg class="scene" viewBox="0 0 320 150" role="img" aria-label="Toffee’s café, chapter ' + (ch + 1) + '">' +
+    '<rect width="320" height="150" rx="18" fill="var(--wall)"/><rect y="118" width="320" height="32" fill="var(--floor)"/><path d="M0 118h320" stroke="var(--line)"/>' +
+    '<g transform="translate(22 28)"><rect width="70" height="56" rx="6" fill="#cfe6f2" stroke="#b39673" stroke-width="3"/><path d="M35 0v56M0 28h70" stroke="#b39673" stroke-width="2"/><circle cx="54" cy="16" r="7" fill="#fff6c9" opacity=".9"/>' + (on(5) ? '<circle cx="54" cy="16" r="5" fill="#f4f1ff"/><circle cx="57" cy="14" r="5" fill="#cfe6f2"/>' : '') + '</g>' +
+    (on(4) ? '<rect x="18" y="96" width="78" height="14" rx="5" fill="#d98a6a"/><rect x="18" y="104" width="78" height="14" rx="3" fill="#b5694c"/>' + rabbit : '') +
+    (on(1) ? '<g transform="rotate(-3 160 22)"><rect x="118" y="10" width="92" height="24" rx="6" fill="#6b3f1f"/><text x="164" y="27" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-size="13" fill="#fbe3b0">Toffee’s</text></g>' : '<g><rect x="132" y="16" width="64" height="18" rx="4" fill="none" stroke="#c9b394" stroke-dasharray="3 3"/><text x="164" y="29" text-anchor="middle" font-size="8" fill="#b39a78" font-family="Inter,sans-serif">opening soon</text></g>') +
+    bear + '<rect x="120" y="96" width="140" height="30" rx="6" fill="#8a5530"/><rect x="116" y="92" width="148" height="8" rx="4" fill="#a8693c"/>' + iron(150) + (on(3) ? iron(236) : '') +
+    '<g transform="translate(212 88)"><ellipse cx="0" cy="4" rx="11" ry="3" fill="#fff" stroke="#e4d8c6"/><ellipse cx="0" cy="1" rx="11" ry="3" fill="#fff" stroke="#e4d8c6"/></g>' +
+    (on(2) ? hedgehog : '') + (on(5) ? owl : '') + (on(6) ? queue : '') + (on(4) ? lights : '') + '</svg>';
+}
+let cafeMsg = null;
+function renderCafe() {
+  const S = cafeStats(), ch = chapterAt(S.n), C = CHAPTERS[ch], nx = CHAPTERS[ch + 1];
+  const prog = nx ? Math.round((S.n - C[0]) / (nx[0] - C[0]) * 100) : 100;
+  const regs = REGULARS.filter(r => S.n >= r[0]);
+  const msg = cafeMsg || (regs.length ? pickLine(regs[hashN(today()) % regs.length][3]) : 'No regulars yet. Toffee is practising his “welcome” face.');
+  const story = '<section class="cafe card rise" style="--i:0">' + cafeScene(ch) + '<div class="chap"><small>Chapter ' + (ch + 1) + ' of ' + CHAPTERS.length + '</small><b>' + C[1] + '</b><p>' + C[2] + '</p>' + (nx ? '<div class="chbar"><i style="width:' + prog + '%"></i></div><span class="meta">' + (nx[0] - S.n) + ' more waffle' + (nx[0] - S.n === 1 ? '' : 's') + ' until “' + nx[1] + '”</span>' : '<span class="meta">Every chapter open. The café is a hit.</span>') + '</div><p class="cmsg">' + esc(msg) + '</p></section>';
+  const A = [...areasT(), NOCAT], maxBy = Math.max(1, ...S.by.values());
+  const cats = [...S.by.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => { const a = A.find(x => x[0] === k) || NOCAT; return '<div class="rbar" style="--h:' + a[1] + '"><span>' + esc(k) + '</span><i style="width:' + Math.max(4, v / maxBy * 100) + '%"></i><b>' + v + '</b></div>'; }).join('');
+  const rec = '<h3 class="sh rise" style="--i:1">Your record</h3><section class="rec card rise" style="--i:2"><div class="rbig"><b>' + S.n + '</b><span>waffles served to date</span></div><div class="rgrid"><div><b>' + S.thisW + '</b><span>this week</span></div><div><b>' + S.lastW + '</b><span>last week</span></div><div><b>' + S.best + '</b><span>best week</span></div><div><b>' + S.squares + '</b><span>squares ticked</span></div></div>' + (cats ? '<h4>By category</h4><div class="rbars">' + cats + '</div>' : '') + '</section>';
+  const shelf = '<h3 class="sh rise" style="--i:3">Topping shelf <span class="shs">' + unlockedAt(S.n).length + ' of ' + TOPS.length + '</span></h3><div class="shelf card rise" style="--i:4">' + TOPS.map(x => { const ok = S.n >= x[2]; return '<button class="jar' + (ok ? ' ok' : '') + '" data-act="' + (ok ? 'tryTop' : 'lockTop') + '" data-k="' + x[0] + '" title="' + esc(x[1] + (ok ? ': ' + x[3] + '. Tap to watch.' : ': unlocks at ' + x[2] + ' waffles')) + '">' + (ok ? topIcon(x[0]) : '<span class="lock">' + x[2] + '</span>') + '<small>' + x[1] + '</small></button>'; }).join('') + '</div><p class="meta mhelp">Each finished task is a waffle served. New toppings unlock as you go, and nothing ever goes down.</p>';
+  const brunch = brunchCard(true);
+  return story + brunch + rec + shelf;
+}
+// Sunday brunch: a look back at the week. On Home on Sundays, always on the café page.
+function brunchCard(always) {
+  const T = today(), dow = pd(T).getDay(), ws = weekStart(T);
+  if (!always && (dow !== 0 || localStorage.getItem('waffle.brunch') === ws)) return '';
+  const wk = served().filter(t => weekStart(ds(new Date(t.doneAt || now()))) === ws);
+  if (!wk.length && !always) return '';
+  const by = new Map(); wk.forEach(t => { const k = t.area || ''; by.set(k, (by.get(k) || 0) + 1); });
+  const top = [...by.entries()].filter(([k]) => k).sort((a, b) => b[1] - a[1])[0];
+  const line = !wk.length ? 'Nothing served yet this week. The week is young.' : wk.length + ' waffle' + (wk.length === 1 ? '' : 's') + ' this week' + (top ? ', ' + top[1] + ' of them ' + top[0] + '.' : '.') + ' ' + (wk.length >= 6 ? 'Someone’s been busy. I’ve saved you the good syrup.' : wk.length >= 3 ? 'A respectable week. I approve, quietly.' : 'Small weeks count too.');
+  return '<section class="brunch card rise" style="--i:1"><div class="bt"><b>' + (dow === 0 ? 'Sunday brunch' : 'This week so far') + '</b>' + (always ? '' : '<button class="lnk" data-act="brunchx">Close</button>') + '</div><div class="btable">' + wk.slice(-10).map(t => '<span title="' + esc(t.title) + '">' + topIcon(toppingFor(t)) + '</span>').join('') + (wk.length ? '' : '<span class="empty-plate"></span>') + '</div><p>' + esc(line) + '</p></section>';
+}
+
+// Topping animations on the serve card: each topping lands its own way
+function topFx(k) {
+  const R = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+  const ic = (x, y, d, extra) => '<i style="--x:' + x + 'px;--y:' + y + 'px;--d:' + d + 'ms' + (extra || '') + '">' + topIcon(k) + '</i>';
+  switch (k) {
+    case 'butter': return '<div class="fx fx-butter">' + ic(0, -6, 700) + '</div>';
+    case 'honey': return '<div class="fx fx-honey"><svg viewBox="0 0 120 70"><path d="M10 12 L30 50 L48 14 L66 52 L84 16 L104 50"/></svg></div>';
+    case 'blue': return '<div class="fx fx-drop fx-bounce">' + R(6, i => ic([-34, -12, 10, 30, -22, 20][i], [-10, 8, -14, 6, 22, 20][i], 650 + i * 110)) + '</div>';
+    case 'straw': return '<div class="fx fx-fan">' + R(5, i => ic(-8 + i * 4, -4, 650 + i * 100, ';--r:' + (-50 + i * 25) + 'deg')) + '</div>';
+    case 'banana': return '<div class="fx fx-hop">' + R(5, i => ic(-36 + i * 18, (i % 2 ? 6 : -8), 650 + i * 140)) + '</div>';
+    case 'choc': return '<div class="fx fx-rain">' + R(10, i => ic(-40 + (i * 37) % 80, -20 + (i * 23) % 44, 600 + i * 70)) + '</div>';
+    case 'cream': return '<div class="fx fx-cream"><svg viewBox="0 0 60 60"><path d="M10 46c0-10 40-10 40 0M14 38c2-10 30-10 32 0M20 30c2-9 18-9 20 0M26 22c2-6 8-6 8-12"/></svg>' + ic(10, -34, 1500) + '</div>';
+    case 'sprink': return '<div class="fx fx-sprink">' + R(26, i => '<b style="--x:' + ((i * 41) % 110 - 55) + 'px;--y:' + ((i * 29) % 70 - 30) + 'px;--d:' + (600 + (i * 37) % 600) + 'ms;--c:' + ['#ff6b9a', '#5bc0eb', '#ffd23f', '#7bd389', '#9b5de5', '#ff8c42'][i % 6] + ';--r:' + (i * 47 % 180) + 'deg"></b>') + '</div>';
+    case 'maple': return '<div class="fx fx-maple">' + ic(0, -10, 900) + '</div>';
+    case 'ice': return '<div class="fx fx-ice">' + ic(0, -12, 700) + '</div>';
+    case 'sugar': return '<div class="fx fx-sugar">' + R(30, i => '<b style="--x:' + ((i * 37) % 110 - 55) + 'px;--y:' + ((i * 53) % 60 - 24) + 'px;--d:' + (500 + (i * 61) % 900) + 'ms"></b>') + '</div>';
+    case 'gold': return '<div class="fx fx-gold"><span class="shine"></span></div>';
+  }
+  return '';
+}
+function serveCard(t, k, title, sub) {
+  const done = { ...t, done: true, steps: t.steps.map(s => ({ ...s, done: true })) };
+  const el = document.createElement('div'); el.className = 'serve sv-' + k; el.setAttribute('role', 'status');
+  el.innerHTML = '<div class="sv"><div class="svplate"><span class="svw">' + waffle({ ...done, done: false }, 110) + '</span>' + (k === 'maple' || k === 'honey' ? '' : '<svg class="svsyrup" viewBox="0 0 120 40"><path d="M14 8c14 10 26-6 40 4s22-8 36 2 16 0 18 2"/></svg>') + topFx(k) + '</div><b>' + esc(title) + '</b><span>' + sub + '</span></div>';
+  return el;
+}
+function serve(t) {
+  const k = toppingFor({ ...t, done: true }), name = TOPS.find(x => x[0] === k)[1];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return showToast(t.title + ': served with ' + name.toLowerCase(), true);
+  document.querySelector('.serve')?.remove();
+  const el = serveCard(t, k, 'Waffle served', esc(t.title) + ' · ' + esc(name.toLowerCase()));
+  el.onclick = () => el.remove(); document.body.append(el); setTimeout(() => el.classList.add('out'), 2300); setTimeout(() => el.remove(), 2700);
+}
+// After a finish: did that waffle open a new topping or chapter? Toffee brings it out.
+function afterServe(before) {
+  const n = served().length, newTop = TOPS.find(x => x[2] > before && x[2] <= n), newCh = CHAPTERS.findIndex(x => x[0] > before && x[0] <= n);
+  if (newTop) setTimeout(() => unlockCard(newTop, newCh >= 0 ? CHAPTERS[newCh] : null), 2800);
+  else if (newCh >= 0) setTimeout(() => buddySay('New chapter at the café: ' + CHAPTERS[newCh][1] + '. ' + CHAPTERS[newCh][2]), 2500);
+  else { const regs = REGULARS.filter(r => n >= r[0]); if (regs.length && hashN(n) % 4 === 0) setTimeout(() => buddySay(pickLine(regs[n % regs.length][3])), 2500); else setTimeout(() => buddySay(pickLine(QUIPS.finish)), 2500); }
+}
+function unlockCard(x, chap) {
+  document.querySelector('.serve')?.remove();
+  const el = document.createElement('div'); el.className = 'serve unlock'; el.setAttribute('role', 'status');
+  el.innerHTML = '<div class="sv"><small class="newon">New on the menu</small><span class="ubig">' + topIcon(x[0]) + '</span><b>' + x[1] + '</b><span>' + esc(pickLine(['Try not to finish everything at once.', 'I tested it. Extensively. For quality.', 'Fresh from the back. Don’t tell Mrs Hedgehog.'])) + '</span>' + (chap ? '<span class="uch">Café chapter: ' + chap[1] + '</span>' : '') + '<div class="acts"><button class="btn go sm" data-act="tryTop" data-k="' + x[0] + '">Watch it</button><button class="btn sm ghost" data-act="svx">Lovely</button></div></div>';
+  el.onclick = e => { if (e.target === el) el.remove(); }; document.body.append(el);
+  const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); }
+}
+function tryTop(k) {
+  document.querySelector('.serve')?.remove();
+  const x = TOPS.find(y => y[0] === k), demo = { id: 'demo', title: x[1], steps: Array.from({ length: 9 }, () => ({ done: true })) };
+  const el = serveCard(demo, k, x[1], esc(x[3]) + '.'); el.onclick = () => el.remove(); document.body.append(el);
+  if (k === 'ice') { const bd = $('#buddy'); bd?.classList.add('lick'); setTimeout(() => bd?.classList.remove('lick'), 2200); }
+  setTimeout(() => el.classList.add('out'), 2600); setTimeout(() => el.remove(), 3000);
+}
+// Toffee eats along with you: one bite per step ticked today, the whole waffle when today's plate is clear
+function buddyBites() {
+  const bd = $('#buddy'); if (!bd) return;
+  const w = wins(today()).length, left = todayTodo().length;
+  bd.dataset.bites = Math.min(4, w); bd.classList.toggle('full', w > 0 && !left);
+}
+function chomp() { const bd = $('#buddy'); if (!bd) return; bd.classList.remove('chomp'); void bd.offsetWidth; bd.classList.add('chomp'); setTimeout(() => { bd.classList.remove('chomp'); buddyBites(); }, 900); }
 
 /* ---------- sheets ---------- */
 function openSheet(id) { openId = id; delArm = false; renderSheet(); $('#scrim').hidden = false; }
@@ -2033,10 +2324,9 @@ document.addEventListener('click', async e => {
   if (a === 'qarea' || a === 'newarea' && b.dataset.at === 'q') { if (a === 'qarea') { qArea = qArea === b.dataset.a ? null : b.dataset.a; renderParse(); $('#qin').focus(); } else { newAreaAt = 'q'; renderParse(); setTimeout(() => $('#qnewarea')?.focus(), 20); } return; }
   if (a === 'qw') { qWhen = b.dataset.w; if (qWhen !== 'date') qDate = null; renderParse(); if (qWhen === 'date' && $('#qdate')) { $('#qdate').focus(); try { $('#qdate').showPicker(); } catch {} } else $('#qin').focus(); return; }
   if (a.startsWith('b-')) return buddyAct(a, b);
-  if (a === 'lvl') { const L = levelOf(xpNow()); buddySay('That’s your level. Every step you tick is 10 points and every habit tick is 5. You’re level ' + L.lv + ', ' + (L.need - L.into) + ' points from level ' + (L.lv + 1) + '. It never goes down.'); return; }
   if (a.startsWith('h-')) { if (b.closest('#bub')) buddyAnswered(b); return habitAct(a, b); }
   if (b.closest('#bub')) buddyAnswered(b);
-  if (a === 'done') { const r = b.getBoundingClientRect(), tt = tasks.get(b.closest('[data-id]')?.dataset.id); burst(r.left + r.width / 2, r.top + r.height / 2, 10, tt ? catOf(tt)[4] : '🍯'); const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); } }
+  if (a === 'done') { const r = b.getBoundingClientRect(), tt = tasks.get(b.closest('[data-id]')?.dataset.id); burst(r.left + r.width / 2, r.top + r.height / 2, 10, topIcon(tt ? toppingFor(tt) : 'honey')); setTimeout(chomp, 250); const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); } }
   switch (a) {
     case 'done': return completeStep(t, cur(t)?.kind === 'wait' ? 'Reply received' : 'Done');
     case 'nudge': return nudge(t);
@@ -2057,6 +2347,10 @@ document.addEventListener('click', async e => {
     case 'more': showMore = !showMore; return render();
     case 'wins': showWins = !showWins; return render();
     case 'go-today': location.hash = 'today'; return;
+    case 'tryTop': return tryTop(b.dataset.k);
+    case 'lockTop': { const x = TOPS.find(y => y[0] === b.dataset.k); return showToast(x[1] + ' unlocks at ' + x[2] + ' waffles served. ' + (x[2] - served().length) + ' to go.'); }
+    case 'svx': document.querySelector('.serve')?.remove(); return;
+    case 'brunchx': try { localStorage.setItem('waffle.brunch', weekStart(today())); } catch {} return render();
     case 'hint': try { localStorage.setItem('chains.hint', '1'); } catch {} return render();
     case 'later': menuId = menuId === t.id ? null : t.id; return renderSheet();
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);

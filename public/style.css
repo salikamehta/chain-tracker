@@ -908,3 +908,116 @@ button.lvl:hover{border-color:var(--syrup)}
 .adot svg{width:16px;height:16px}
 .adel{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:6px}
 .areap button svg text{stroke:none}
+
+/* ---------- Café ---------- */
+:root{--wall:light-dark(#f7ead6,#2b2119);--floor:light-dark(#e9d3b3,#3a2b1e)}
+.srvd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 11px 4px 6px;font-size:12px;color:var(--mute);text-decoration:none}
+.srvd:hover{border-color:var(--syrup)}
+.srw{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:light-dark(#fbf1df,#33271c)}
+.srw .tico{width:16px;height:16px}
+.srvd b{color:var(--ink);font-weight:700;font-size:13px}
+.tico{width:18px;height:18px;display:inline-block;vertical-align:middle;overflow:visible}
+.wtop .tico{width:100%;height:100%}
+.pt i .tico{width:16px;height:16px}
+.tpop .tico{width:26px;height:26px}
+.cafe{padding:10px;border-radius:22px;overflow:hidden}
+.scene{display:block;width:100%;height:auto;border-radius:16px}
+.scene .steam{animation:steam 2.4s ease-in-out infinite;transform-origin:center}
+@keyframes steam{0%,100%{opacity:.2;transform:translateY(2px)}50%{opacity:.8;transform:translateY(-2px)}}
+.scene .cust{animation:fadein .8s both}
+@keyframes fadein{from{opacity:0}}
+.scene .lights circle{fill:#ffd36b;animation:twinkle 2s ease-in-out infinite;animation-delay:calc(var(--i)*170ms)}
+@keyframes twinkle{0%,100%{opacity:.45}50%{opacity:1;filter:drop-shadow(0 0 3px #ffd36b)}}
+.chap{display:grid;gap:3px;padding:12px 6px 4px}
+.chap small{color:var(--syrup);font-weight:600;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+.chap b{font:600 20px/1.2 Fraunces,Georgia,serif}
+.chap p{margin:0;color:var(--mute);font-size:13.5px}
+.chbar{height:7px;border-radius:4px;background:light-dark(#f0e4d1,#33271c);overflow:hidden;margin:8px 0 2px}
+.chbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#e8a93a,#c8692a)}
+.cmsg{margin:10px 6px 4px;padding:10px 12px;border-radius:14px;background:light-dark(#fbf3e4,#2a2017);font-size:13.5px;font-style:italic}
+.rec{padding:16px;border-radius:20px}
+.rbig{display:flex;align-items:baseline;gap:10px}
+.rbig b{font:600 44px/1 Fraunces,Georgia,serif;color:var(--syrup)}
+.rbig span{color:var(--mute);font-size:14px}
+.rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px}
+.rgrid div{display:grid;gap:2px;padding:10px 6px;border-radius:12px;background:light-dark(#fbf5ea,#261d15);text-align:center}
+.rgrid b{font-size:18px;font-weight:700}
+.rgrid span{font-size:11px;color:var(--mute)}
+.rec h4{margin:14px 0 8px;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.rbars{display:grid;gap:7px}
+.rbar{display:grid;grid-template-columns:96px 1fr 28px;align-items:center;gap:8px;font-size:13px}
+.rbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar i{display:block;height:10px;border-radius:5px;background:hsl(var(--h) 60% 62%);animation:grow .7s cubic-bezier(.2,.8,.3,1) both}
+.rbar b{text-align:right;font-weight:600}
+@keyframes grow{from{width:0}}
+.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px;border-radius:20px}
+.jar{display:grid;justify-items:center;gap:4px;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--line);background:light-dark(#fffaf2,#251c15);font:inherit;cursor:pointer;color:var(--ink)}
+.jar .tico{width:30px;height:30px;transition:transform .2s}
+.jar.ok:hover .tico{transform:translateY(-3px) rotate(-6deg)}
+.jar small{font-size:10.5px;color:var(--mute);text-align:center;line-height:1.2}
+.jar:not(.ok){opacity:.6;border-style:dashed}
+.jar .lock{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:light-dark(#f0e4d1,#33271c);font-size:11px;font-weight:700;color:var(--mute)}
+@media(min-width:620px){.shelf{grid-template-columns:repeat(6,1fr)}}
+.brunch{padding:14px 16px;border-radius:20px;margin:12px 0}
+.brunch .bt{display:flex;align-items:center;justify-content:space-between}
+.brunch .bt b{font:600 17px/1.2 Fraunces,Georgia,serif}
+.btable{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px;padding:10px;border-radius:14px;background:light-dark(#f7ead6,#2b2119)}
+.btable span{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,light-dark(#fff,#2d241c) 60%,light-dark(#efe4d3,#3a2e23) 62%);animation:pdrop .5s cubic-bezier(.3,1.5,.5,1) both}
+.btable span:nth-child(2){animation-delay:.08s}.btable span:nth-child(3){animation-delay:.16s}.btable span:nth-child(4){animation-delay:.24s}.btable span:nth-child(n+5){animation-delay:.32s}
+.btable .tico{width:20px;height:20px}
+.brunch p{margin:0;font-size:13.5px;color:var(--mute)}
+/* unlock card */
+.unlock .sv{gap:6px}
+.newon{color:var(--syrup);font-weight:700;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+.ubig .tico{width:84px;height:84px;animation:ubounce 1s cubic-bezier(.3,1.6,.5,1) both;filter:drop-shadow(0 8px 14px rgba(120,60,10,.25))}
+@keyframes ubounce{0%{transform:translateY(-80px) scale(.4) rotate(-30deg);opacity:0}60%{transform:translateY(6px) scale(1.08)}100%{transform:none;opacity:1}}
+.uch{font-size:12.5px;color:var(--syrup);font-weight:600}
+.unlock .acts{display:flex;gap:8px;margin-top:8px}
+/* topping effects on the serve card */
+.fx{position:absolute;inset:0;pointer-events:none}
+.fx i{position:absolute;left:50%;top:44%;font-style:normal;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)));animation:tdrop .55s var(--d) cubic-bezier(.3,1.6,.5,1) both}
+.fx i .tico{width:26px;height:26px}
+.fx-butter i .tico{width:40px;height:40px}
+.fx-butter i{animation:tdrop .5s .7s cubic-bezier(.3,1.6,.5,1) both,melt 1.2s 1.3s ease forwards}
+@keyframes melt{to{transform:translate(-50%,calc(-50% + 4px)) scale(1.35,.55);opacity:.75;filter:blur(.4px)}}
+.fx-honey svg{position:absolute;left:25px;top:40px;width:120px;height:70px;overflow:visible}
+.fx-honey path{fill:none;stroke:#f2b33d;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:420;stroke-dashoffset:420;animation:pour 1.3s .6s ease-out forwards;filter:drop-shadow(0 1px 0 rgba(255,255,255,.5))}
+.fx-bounce i{animation:tbounce .9s var(--d) cubic-bezier(.3,1.4,.5,1) both}
+@keyframes tbounce{0%{transform:translate(calc(-50% + var(--x)),-160px);opacity:0}45%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)));opacity:1}65%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y) - 14px))}85%,100%{transform:translate(calc(-50% + var(--x) + 6px),calc(-50% + var(--y))) rotate(40deg)}}
+.fx-fan i{animation:tfan .6s var(--d) cubic-bezier(.3,1.4,.5,1) both}
+@keyframes tfan{from{transform:translate(-50%,-50%) rotate(0) scale(.3);opacity:0}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r)) translateY(-26px);opacity:1}}
+.fx-hop i{animation:thop .5s var(--d) cubic-bezier(.3,1.6,.5,1) both}
+@keyframes thop{0%{transform:translate(calc(-50% + var(--x) - 30px),calc(-50% + var(--y) + 20px));opacity:0}60%{transform:translate(calc(-50% + var(--x) - 8px),calc(-50% + var(--y) - 22px));opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)))}}
+.fx-rain i .tico{width:18px;height:18px}
+.fx-rain i{animation:train .5s var(--d) ease-in both,soften .6s calc(var(--d) + 500ms) ease forwards}
+@keyframes train{from{transform:translate(calc(-50% + var(--x)),-150px);opacity:0}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)));opacity:1}}
+@keyframes soften{to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.15,.8)}}
+.fx-cream svg{position:absolute;left:50%;top:44%;width:70px;height:70px;transform:translate(-50%,-60%)}
+.fx-cream path{fill:none;stroke:#fffdf8;stroke-width:9;stroke-linecap:round;stroke-dasharray:200;stroke-dashoffset:200;animation:pour 1s .6s ease-out forwards;filter:drop-shadow(0 1px 1px rgba(150,110,60,.4))}
+.fx-sprink b{position:absolute;left:50%;top:44%;width:3px;height:9px;border-radius:2px;background:var(--c);transform:translate(var(--x),var(--y)) rotate(var(--r));animation:tsprk .7s var(--d) ease-in both}
+@keyframes tsprk{from{transform:translate(var(--x),-120px) rotate(0);opacity:0}to{opacity:1}}
+.fx-maple i .tico{width:34px;height:34px}
+.sv-maple .svw .p{animation-duration:.8s}
+.fx-ice i .tico{width:46px;height:46px}
+.fx-ice i{animation:tplop .7s .7s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes tplop{0%{transform:translate(-50%,-180px) scale(.6);opacity:0}70%{transform:translate(-50%,calc(-50% - 10px)) scale(1.1,.85);opacity:1}100%{transform:translate(-50%,calc(-50% - 12px))}}
+.fx-sugar b{position:absolute;left:50%;top:44%;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.15);transform:translate(var(--x),var(--y));animation:tsnow 1.4s var(--d) ease-out both}
+@keyframes tsnow{from{transform:translate(calc(var(--x) - 10px),-110px);opacity:0}to{opacity:.95}}
+.sv-gold .svw{animation:goldify 1.2s .6s ease forwards}
+@keyframes goldify{to{filter:sepia(1) saturate(3) hue-rotate(-8deg) brightness(1.15) drop-shadow(0 0 10px #f4c542)}}
+.fx-gold .shine{position:absolute;left:20%;top:20%;width:60%;height:60%;border-radius:50%;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.9) 50%,transparent 65%);background-size:250% 100%;background-position:120% 0;animation:shine 1s 1.5s ease forwards;mix-blend-mode:overlay}
+@keyframes shine{to{background-position:-60% 0}}
+/* Toffee eats along: bites per step, belly pat when the plate is clear */
+.pal .bt{fill:#fff}
+#buddy[data-bites="1"] .bt1,#buddy[data-bites="2"] :is(.bt1,.bt2),#buddy[data-bites="3"] :is(.bt1,.bt2,.bt3),#buddy[data-bites="4"] :is(.bt1,.bt2,.bt3,.bt4){fill:#000}
+.pal .zz,.pal .pat{opacity:0;transition:opacity .4s}
+.full .pal .hold,.full .pal .crumbs,.full .pal .eyes{opacity:0}
+.full .pal .zz,.full .pal .pat{opacity:1}
+.full .pal{animation:bob 4.8s ease-in-out infinite}
+.chomp .pal .hold{animation:munchfast .28s ease-in-out 3}
+.chomp .pal .jaw{animation:chewfast .28s ease-in-out 3}
+@keyframes munchfast{50%{transform:translate(0,-3px) rotate(-3deg)}}
+@keyframes chewfast{50%{transform:scaleY(.5)}}
+.lick .pal{animation:lick 1.6s ease-in-out}
+@keyframes lick{30%,70%{transform:translateX(-14px) translateY(-26px) rotate(-14deg)}}
+@media(prefers-reduced-motion:reduce){.scene *,.rbar i,.btable span,.ubig .tico,.chomp .pal *,.lick .pal{animation:none!important}}

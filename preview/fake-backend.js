@@ -1,6 +1,6 @@
 // Preview-only stand-in for Supabase: keeps data in this browser so the app can be tried without accounts.
 const ME = 'u-me', PAPA = 'u-papa';
-const KEY = 'waffle.preview.v2';
+const KEY = 'waffle.preview.v3';
 const T0 = new Date(); const day = n => { const d = new Date(T0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const ago = h => new Date(Date.now() - h * 36e5).toISOString();
 const ms = h => Date.now() - h * 36e5;
@@ -29,6 +29,20 @@ function seed() {
       task('Pay electricity bill', { area: 'Money', owner_id: ME, assignee_id: PAPA, deadline: day(4), age: 30, idle: 6, log: [{ ts: ms(30), text: 'Asked Papa to do this', by: ME }, { ts: ms(6), text: 'Done: Find last month’s bill', by: PAPA }] }, [st('Find last month’s bill', { done: true, doneAt: ms(6) }), st('Pay on the BESCOM app')]),
       task('Send Aadhaar copy for bank KYC', { owner_id: PAPA, assignee_id: ME, age: 10, idle: 10, log: [{ ts: ms(10), text: 'Asked to do this', by: PAPA }] }, [st('Send Aadhaar copy for bank KYC')]),
       task('Renew gym membership', { area: 'Health', done: true, done_at: ago(1), age: 120, idle: 1 }, [st('Ask front desk about renewal offer', { done: true, doneAt: ms(120) }), st('Wait for offer email', { kind: 'wait', done: true, doneAt: ms(50) }), st('Pay for 12 months', { done: true, doneAt: ms(1) })]),
+      task('Renew passport', { done: true, done_at: ago(30), age: 35, idle: 30 }, [st('Do it', { done: true, doneAt: ms(30) })]),
+      task('Pay credit card bill', { area: 'Money', done: true, done_at: ago(26), age: 31, idle: 26 }, [st('Do it', { done: true, doneAt: ms(26) })]),
+      task('Fix bathroom tap', { area: 'Home', done: true, done_at: ago(24), age: 29, idle: 24 }, [st('Do it', { done: true, doneAt: ms(24) })]),
+      task('Annual blood test', { area: 'Health', done: true, done_at: ago(21), age: 26, idle: 21 }, [st('Do it', { done: true, doneAt: ms(21) })]),
+      task('Book Diwali train tickets', { done: true, done_at: ago(19), age: 24, idle: 19 }, [st('Do it', { done: true, doneAt: ms(19) })]),
+      task('File tax return', { area: 'Money', done: true, done_at: ago(17), age: 22, idle: 17 }, [st('Do it', { done: true, doneAt: ms(17) })]),
+      task('Call Nani', { area: 'Family', done: true, done_at: ago(15), age: 20, idle: 15 }, [st('Do it', { done: true, doneAt: ms(15) })]),
+      task('Replace kitchen bulb', { area: 'Home', done: true, done_at: ago(12), age: 17, idle: 12 }, [st('Do it', { done: true, doneAt: ms(12) })]),
+      task('Dentist cleaning', { area: 'Health', done: true, done_at: ago(11), age: 16, idle: 11 }, [st('Do it', { done: true, doneAt: ms(11) })]),
+      task('Transfer rent', { area: 'Money', done: true, done_at: ago(9), age: 14, idle: 9 }, [st('Do it', { done: true, doneAt: ms(9) })]),
+      task("Order Papa's eye drops", { area: 'Family', done: true, done_at: ago(7), age: 12, idle: 7 }, [st('Do it', { done: true, doneAt: ms(7) })]),
+      task('Yoga mat return', { done: true, done_at: ago(5), age: 10, idle: 5 }, [st('Do it', { done: true, doneAt: ms(5) })]),
+      task('Clear inbox from bank', { area: 'Money', done: true, done_at: ago(3), age: 8, idle: 3 }, [st('Do it', { done: true, doneAt: ms(3) })]),
+      task("Plan Mum's birthday dinner", { area: 'Family', done: true, done_at: ago(2), age: 7, idle: 2 }, [st('Do it', { done: true, doneAt: ms(2) })]),
       task('Send birthday gift to Mum', { area: 'Family', done: true, done_at: ago(0), age: 6, idle: 0 }, [st('Pick a gift', { done: true, doneAt: ms(5) }), st('Order it', { done: true, doneAt: ms(0) })]),
     ],
     habits: seedHabits(),
