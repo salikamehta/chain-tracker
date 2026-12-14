@@ -94,6 +94,7 @@ window.fetch = async (url, opts) => {
   const ok = j => new Response(JSON.stringify(j), { headers: { 'content-type': 'application/json' } });
   if (u.endsWith('/api/config')) return ok({ supabaseUrl: 'preview', supabaseAnonKey: 'preview', botNumber: null, phoneAuth: false });
   if (u.endsWith('/api/plan')) return ok({ brief: 'In the real app, Claude writes this from your own tasks. Today: chase the insurance quote first, since it’s overdue and unblocks the renewal, then pay the kitchen balance before tomorrow.', top: [], tips: {} });
+  if (u.endsWith('/api/remind')) return ok({ ok: true, emailed: false, warn: 'Saved. In this preview nothing is emailed.' });
   if (u.endsWith('/api/gcal')) {
     const a = JSON.parse(opts?.body || '{}');
     if (a.action === 'link') {

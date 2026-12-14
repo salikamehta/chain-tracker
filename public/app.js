@@ -265,6 +265,7 @@ function subline(t) {
   if (t.deadline) { const d = diff(t.deadline, T); bits.push(chip(d < 0 ? 'hot' : d <= 1 ? 'cw soon' : 'cw', 'cal', d < 0 ? 'Overdue' : 'Due ' + relDay(t.deadline, T))); }
   if (asked(t)) bits.push(chip('cp', 'user', nameOf(t.to) + ' ' + lastUpdate(t)));
   else if (t.to === me && t.from !== me) bits.push(chip('cp', 'user', 'From ' + nameOf(t.from)));
+  if (waDue(t, T)) bits.push('<button class="chip cp on rmdwa" data-act="rmdwa">' + CI.user + 'Send ' + esc((t.remind.name || 'them').split(' ')[0]) + ' a reminder</button>');
   if (snoozed(t)) bits.push(chip('cw', 'moon', 'Back ' + relDay(t.snoozeUntil, T)));
   return bits.length ? '<div class="sub">' + bits.join('') + '</div>' : '';
 }
@@ -462,7 +463,7 @@ const hHue = h => HUES[[...h.title].reduce((a, c) => a + c.charCodeAt(0), 0) % H
 const weekStart = T => { const d = pd(T), w = (d.getDay() + 6) % 7; return addDays(T, -w); }; // Monday
 function hStats(h, T) {
   const set = new Set(h.days), week = []; for (let i = 6; i >= 0; i--) week.push(addDays(T, -i)); // the last 7 days, so the strip is never empty on a Monday
-  const wk = week.filter(d => set.has(d)).length;
+  const ws0 = weekStart(T); let wk = 0; for (let i = 0; i < 7; i++) if (set.has(addDays(ws0, i))) wk++; // this calendar week, Mon to Sun, same as the waffle
   let run = 0, d = set.has(T) ? T : addDays(T, -1); while (set.has(d)) { run++; d = addDays(d, -1); }
   const sorted = [...set].sort(); let best = 0, r = 0, prev = null; for (const x of sorted) { r = prev && addDays(prev, 1) === x ? r + 1 : 1; best = Math.max(best, r); prev = x; }
   const m = T.slice(0, 7), month = sorted.filter(x => x.startsWith(m)).length;
@@ -505,13 +506,13 @@ function habitWaffle(h, T) {
   const sub = hot ? s.streak + '-' + s.unit + ' streak' : full ? 'Goal hit this week' : s.wk + ' of ' + s.goal + ' this week';
   return '<div class="hwf2' + (s.doneToday ? ' today' : '') + (hot ? ' hot' : '') + '" data-hid="' + esc(h.id) + '">' +
     '<button class="hwfn2" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + (hot ? '<i class="drip"></i>' : '') + esc(sub) + '</small></button>' +
-    '<div class="wdays" aria-hidden="true">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => '<span>' + x + '</span>').join('') + '</div>' + waffleGrid(h, T) +
-    '<div class="hacts"><button class="hlog' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '">' + (s.doneToday ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Done today' : 'Log today') + '</button>' +
-    '<button class="hcalb" data-act="h-open" aria-label="Calendar for ' + esc(h.title) + ': fill in earlier days">' + CALI + '</button></div></div>';
+    '<div class="wdays" aria-hidden="true">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => '<span>' + x + '</span>').join('') + '</div>' + waffleGrid(h, T, 1) +
+    '<div class="hacts"><button class="hlog' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '">' + (s.doneToday ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Done' : 'Log today') + '</button>' +
+    '<button class="hcalb" data-act="h-open" aria-label="Month view for ' + esc(h.title) + '">' + CALI + '<span>Month</span></button></div></div>';
 }
 function renderHabits() {
   const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">each pocket is a day · tap one you missed</span><button class="hadd" data-act="h-new">＋ New</button></h3>' + (list.length ? '<div class="hwfs2 rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:5" data-act="h-new">Add a habit you want to keep, like a walk or reading. Each day you do it fills a pocket of its waffle with honey.</button>');
+  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">this week · tap a day you missed</span><button class="hadd" data-act="h-new">＋ New</button></h3>' + (list.length ? '<div class="hwfs2 rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:5" data-act="h-new">Add a habit you want to keep, like a walk or reading. Each day you do it fills a pocket of its waffle with honey.</button>');
 }
 async function saveHabit(h, isNew) {
   habits.set(h.id, h); render(); if (openId === '_h' + h.id) renderSheet();
@@ -573,6 +574,7 @@ function buddyPrompts() {
   for (const t of active()) {
     const c = cur(t);
     if (!c) out.push({ id: 'nx' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> has run out of steps. Finished, or is it just pretending?', btns: [['finish', '✓ It’s finished', 'ok'], ['nxopen', '＋ There’s more'], ['sz', 'Ask me tomorrow', '', '', 1]] });
+    else if (waDue(t, T)) out.push({ id: 'rw' + t.id + T, tid: t.id, text: 'Time to remind ' + esc(t.remind.name || 'them') + ' about <b>' + esc(t.title) + '</b>. I’ve written the message; you just press send.', btns: [['rmdwa', 'Open WhatsApp', 'ok']] });
     else if (c.kind === 'wait' && (c.followUp || T) <= T && !snoozed(t, T)) out.push({ id: 'w' + t.id + c.followUp, tid: t.id, text: 'Has ' + esc(c.who ? whoLabel(c.who) : 'they') + ' done <b>' + esc(t.title) + '</b>? Today’s your check-in day.', btns: [['done', '✓ Done', 'ok'], ['nudge', 'Nudged them, check again in 3 days'], ['takeover', 'I’ll take it over']] });
     else if (t.deadline && diff(t.deadline, T) <= 1) out.push({ id: 'd' + t.id, tid: t.id, text: (diff(t.deadline, T) < 0 ? '<b>' + esc(t.title) + '</b> is overdue. I won’t tell anyone. Next bit: ' : '<b>' + esc(t.title) + '</b> is due ' + relDay(t.deadline, T) + '. Tiny next bit: ') + esc(c.text) + '.', btns: [['done', '✓ Done it', 'ok'], ['open', 'Show me']] });
     else if (daysSince(t.touched) >= 7 && !snoozed(t, T)) out.push({ id: 's' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> hasn’t moved in ' + daysSince(t.touched) + ' days. I think it’s napping. Wake it up?', btns: [['open', 'Wake it up', 'ok'], ['sz', 'Let it sleep a week', '', '', 7]] });
@@ -1216,6 +1218,57 @@ function hero(t) {
   const ago = d => d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
   return '<div class="hero" style="--h:' + catOf(t)[1] + '">' + waffle(t, 64, ' big') + '<div class="hst"><b>' + nd + ' of ' + n + ' squares</b><span>' + (t.area ? esc(catOf(t)[0]) + ' · ' : '') + 'started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
 }
+// WhatsApp reminders: on the day before / the morning, Waffle hands you the message ready to send (opens WhatsApp)
+function waDue(t, T = today()) {
+  const r = t.remind; if (!r?.phone || !t.deadline || t.done) return null;
+  const k = r.before && t.deadline === addDays(T, 1) ? 'before' : r.morning && t.deadline === T ? 'morning' : null;
+  return k && !(r.waSent || []).includes(t.deadline + ':' + k) ? k : null;
+}
+function waText(t, k) {
+  const r = t.remind, tm = r.time ? (([h, m]) => ' at ' + ((h % 12) || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? ' am' : ' pm'))(r.time.split(':').map(Number)) : '';
+  return 'Hi' + (r.name ? ' ' + r.name.split(' ')[0] : '') + ', a reminder: ' + t.title + ' is ' + (k === 'before' ? 'tomorrow' : 'today') + tm + '.' + (r.note ? ' ' + r.note : '');
+}
+function waSend(t) {
+  const k = waDue(t) || (t.deadline === today() ? 'morning' : 'before');
+  window.open('https://wa.me/' + t.remind.phone + '?text=' + encodeURIComponent(waText(t, k)), '_blank', 'noopener');
+  act(t, '', x => { x.remind = { ...x.remind, waSent: [...(x.remind.waSent || []), x.deadline + ':' + k].slice(-10) }; log(x, 'Reminded ' + (x.remind.name || 'them') + ' on WhatsApp'); });
+}
+
+// Remind someone else about this task (by email): a calendar invite now, then the day before and/or the morning of
+let remindForm = null;
+function remindBox(t) {
+  const r = t.remind, PPL = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2.2a3.6 3.6 0 0 0-3.6 3.6c0 3-1.4 4.2-1.4 4.2h10s-1.4-1.2-1.4-4.2A3.6 3.6 0 0 0 8 2.2zM6.6 12.6a1.5 1.5 0 0 0 2.8 0"/></svg>';
+  if (remindForm?.id === t.id) {
+    const f = remindForm, mem = f.name && [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === f.name.trim().toLowerCase());
+    return '<div class="rmd open"><h2>' + PPL + ' Remind someone</h2><form class="rmdf" data-form="remind">' +
+      '<label><span>Who</span><input name="name" list="rmdList" value="' + esc(f.name || '') + '" placeholder="e.g. Shreyas" autocomplete="off" required><datalist id="rmdList">' + others().map(i => '<option value="' + esc(nameOf(i)) + '">').join('') + '</datalist></label>' +
+      (mem ? '<p class="meta rmdm">' + esc(nameOf(mem)) + ' is in your groups, so it goes to the email they sign in to Waffle with.</p>' : '<label><span>Their email</span><input name="email" type="email" value="' + esc(f.email || '') + '" placeholder="name@gmail.com" data-nomic="1" autocomplete="off"></label>') +
+      (t.deadline ? '' : '<label><span>Date</span><input name="date" type="date" min="' + today() + '" required></label>') +
+      '<label><span>Their WhatsApp number <small>optional</small></span><input name="phone" type="tel" value="' + esc(f.phone || '') + '" placeholder="+91 98xxx xxxxx" data-nomic="1" autocomplete="off"></label>' +
+      '<label><span>Time <small>optional</small></span><input name="time" type="time" value="' + esc(f.time || '') + '"></label>' +
+      '<div class="rmdc"><label><input type="checkbox" name="invite"' + (f.invite !== false ? ' checked' : '') + '> Send a calendar invite now</label><label><input type="checkbox" name="before"' + (f.before !== false ? ' checked' : '') + '> Remind them the day before</label><label><input type="checkbox" name="morning"' + (f.morning !== false ? ' checked' : '') + '> And on the morning</label></div><p class="meta">Emails go by themselves at 8 am. With a WhatsApp number, Toffee also hands you the message ready to send on those days.</p>' +
+      '<label><span>Note <small>optional</small></span><input name="note" value="' + esc(f.note || '') + '" placeholder="e.g. Carry the X-ray"></label>' +
+      '<div class="acts"><button class="btn go" type="submit">' + (f.busy ? 'Saving…' : 'Save reminder') + '</button><button class="btn ghost" type="button" data-act="rmdcancel">Cancel</button></div></form>' +
+      (cfg.mail ? '' : '<p class="meta">Emails go out once email is switched on in Settings. Everything else is saved now.</p>') + '</div>';
+  }
+  if (!r) return '<button class="rmdbtn" data-act="rmdopen">' + PPL + '<span><b>Remind someone about this</b><small>Sends them a calendar invite and a reminder email</small></span><i>›</i></button>';
+  const when = [r.before && 'the day before', r.morning && 'on the morning'].filter(Boolean).join(' and ');
+  return '<div class="rmd"><h2>' + PPL + ' Reminding ' + esc(r.name || r.email) + '</h2><p class="meta">' + (r.invited ? 'Invite sent ' + esc(fmt(ds(new Date(r.invited)))) + '. ' : '') + (when ? 'Email reminder ' + when + (r.time ? ' (' + esc(r.time) + ')' : '') + '.' : 'No reminder emails.') + '</p><div class="links"><button class="pill" data-act="rmdedit">Change</button><button class="pill" data-act="rmdstop">Stop reminding</button></div></div>';
+}
+async function remindSave(t, fd) {
+  const name = String(fd.get('name') || '').trim(), mem = [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === name.toLowerCase());
+  const date = fd.get('date'); if (!t.deadline && okDate(date)) { act(t, '', x => { x.deadline = date; log(x, 'Date set to ' + date); }); await new Promise(r => setTimeout(r, 900)); }
+  const phone = String(fd.get('phone') || '').replace(/[^\d+]/g, ''), wa = phone ? (phone.startsWith('+') ? phone.slice(1) : phone.length === 10 ? '91' + phone : phone).replace(/\D/g, '') : '';
+  const rm = { name: mem ? nameOf(mem) : name, email: mem ? null : String(fd.get('email') || '').trim(), phone: wa || null, member: mem || null, time: fd.get('time') || null, before: !!fd.get('before'), morning: !!fd.get('morning'), note: String(fd.get('note') || '').trim() };
+  if (!rm.member && !rm.phone && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rm.email)) return showToast('Add their email or WhatsApp number');
+  remindForm = { ...remindForm, ...rm, invite: !!fd.get('invite'), busy: true }; renderSheet();
+  try {
+    const r = await api('/api/remind', { id: t.id, remind: rm, invite: !!fd.get('invite') });
+    t.remind = { ...rm, invited: r.emailed ? new Date().toISOString() : t.remind?.invited || null }; remindForm = null; renderSheet();
+    showToast(r.warn || (r.emailed ? 'Invite sent to ' + rm.name + '. Reminders are set.' : 'Reminders set for ' + rm.name + '.'));
+  } catch (e) { remindForm.busy = false; renderSheet(); showToast(e.message); }
+}
+
 function renderSheet() {
   if (openId === '_import') return renderImport();
   if (openId === '_settings') return renderSettings();
@@ -1227,6 +1280,7 @@ function renderSheet() {
   const op = others(), c = cur(t), canEdit = t.from === me;
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + whenPicker(t) + areaPicker(t) + who +
+    (canEdit && !t.done ? remindBox(t) : '') +
     '<h2>Steps <small>' + (subSteps(t).filter(x => !x.done).length > 1 ? subSteps(t).filter(x => !x.done).length + ' to go, in order' : subSteps(t).length ? 'add as many as you like' : 'break it down if it helps') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + subSteps(t).map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
     '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark the whole thing done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
@@ -1250,6 +1304,11 @@ document.addEventListener('click', async e => {
   switch (a) {
     case 'done': return completeStep(t, cur(t)?.kind === 'wait' ? 'Reply received' : 'Done');
     case 'nudge': return nudge(t);
+    case 'rmdwa': return waSend(t);
+    case 'rmdopen': remindForm = { id: t.id }; return renderSheet();
+    case 'rmdedit': remindForm = { id: t.id, ...t.remind }; return renderSheet();
+    case 'rmdcancel': remindForm = null; return renderSheet();
+    case 'rmdstop': try { await api('/api/remind', { id: t.id, remind: null }); t.remind = null; renderSheet(); showToast('No more reminders for this one'); } catch (e) { showToast(e.message); } return;
     case 'takeover': return act(t, 'It’s yours now: ' + t.title, x => { const c = cur(x); if (!c) return; const from = c.who; c.kind = 'do'; c.who = null; c.followUp = null; x.priority = 2; log(x, 'Took this over' + (from ? ' from ' + whoLabel(from) : '')); });
     case 'poke': return poke(t);
     case 'imtext': return importText($('#imtxt').value, 'the pasted text');
@@ -1312,6 +1371,7 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.imi != null) { imp.items[+el.dataset.imi].on = el.checked; return renderImport(); }
   if (el.id === 'imfile' && el.files.length) { const f = el.files[0]; return importText(await f.text(), f.name); }
+  if (el.name === 'name' && el.closest('.rmdf') && remindForm) { const isM = n => !!(n && [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === n.trim().toLowerCase())); const was = isM(remindForm.name); remindForm.name = el.value; if (was !== isM(el.value)) { const fd = new FormData(el.form); Object.assign(remindForm, { email: fd.get('email') ?? remindForm.email, phone: fd.get('phone') ?? remindForm.phone, time: fd.get('time'), note: fd.get('note') }); renderSheet(); } return; }
   if (el.dataset.act === 'gauto') { profile.gcal_auto = el.checked; gcalPick = null; api('/api/gcal', { action: 'auto', on: el.checked }).catch(e => showToast(e.message)); return renderSheet(); }
   if (el.dataset.gpi != null) { gcalPick[+el.dataset.gpi].on = el.checked; return renderSheet(); }
   if (el.dataset.act === 'brief') { await sb.from('profiles').update({ brief: el.checked }).eq('id', me); profile.brief = el.checked; return; }
@@ -1349,6 +1409,7 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'area') { if (addArea(v)) { renderSheet(); render(); setTimeout(() => $('#sheet [data-form=area] input')?.focus(), 20); } return; }
   if (f.dataset.form === 'fam') { if (!v.trim()) return f.s.focus(); const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create group: ' + error.message); await loadFamilies(); render(); showToast('Group “' + v.trim() + '” made. Tap Invite to send its link.'); return; }
   if (f.dataset.form === 'grpren') { const n = v.trim().slice(0, 40); if (n) { const { error } = await sb.from('families').update({ name: n }).eq('id', f.dataset.fid); if (error) return showToast('Could not rename: ' + error.message); } grpEdit = null; await loadFamilies(); render(); return; }
+  if (f.dataset.form === 'remind') { const t = tasks.get(openId); if (t) remindSave(t, new FormData(f)); return; }
   if (f.dataset.form === 'gcal') { const url = v.trim(); if (!url) return; gcalBusy = true; renderSheet(); try { const r = await api('/api/gcal', { action: 'link', url }); profile.gcal = true; profile.gcal_auto = true; profile.gcal_synced = new Date().toISOString(); showToast(r.added ? 'Linked. ' + r.added + ' meeting' + (r.added > 1 ? 's' : '') + ' added for the next 7 days.' : 'Linked. No meetings in the next 7 days.'); await loadAll(); } catch (e) { showToast(e.message); } gcalBusy = false; return renderSheet(); }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
   if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); if (!v.trim()) return f.s.focus(); addNext(t, v); ironPop('New square', t.title); if (openId?.startsWith('_n')) closeSheet(); }

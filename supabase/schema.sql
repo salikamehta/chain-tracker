@@ -250,3 +250,9 @@ language sql stable security definer set search_path = public as $$
     'whatsapp', case when phone is null then null else '+' || left(phone, 2) || ' •••• ' || right(phone, 4) end)
   from profiles where id = auth.uid();
 $$;
+
+-- Reminders to someone else about a task (e.g. "remind Shreyas about physio on Friday"):
+-- {name, email, member, time 'HH:MM'|null, before bool, morning bool, invited 'ISO time'|null}
+-- remind_sent is written only by the server: which reminders already went out ('YYYY-MM-DD:before' etc.)
+alter table public.tasks add column if not exists remind jsonb;
+alter table public.tasks add column if not exists remind_sent jsonb not null default '[]'::jsonb;
