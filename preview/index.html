@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chain Tracker: dashboard idea</title>
-<meta name="claude:search" content="A clickable preview of a personal task tracker where every errand is a chain of steps. Tick a step and it asks what comes next; finished steps stay visible as a trail with daily progress dots. Has Today, Waiting, Upcoming, Family and Done views, with sample tasks. Similar to a to-do list or errand planner.">
-<meta name="description" content="Every errand is a chain of steps. Know the next one, see your progress.">
-<meta name="theme-color" content="#00463c">
+<title>Waffle preview</title>
+<meta name="claude:search" content="A clickable preview of Waffle, a personal task tracker where every task is a waffle of small steps that fill with syrup as you tick them, with a teddy bear helper called Toffee, toppings for finished tasks, habit drizzles and a daily plate. Sample tasks included. Similar to a to-do list or errand planner.">
+<meta name="description" content="Everything you need to do, one small square at a time.">
+<meta name="theme-color" content="#faf4ea" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#17120e" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE a working tool you trust: calm, clear, quietly encouraging, never nagging
    IDEA a chain of links: every task is a short row of segments you fill one by one
@@ -557,14 +557,95 @@ body[data-view=home] h1{font-size:24px}
 .hrn span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hr2{align-content:start}
 
+/* ===== Waffle theme =====
+   IDEA every task is a waffle: one square per step; done squares fill with syrup, a finished waffle gets its flavour's topping
+   COLOUR warm cream page, maple accent, syrup for progress, batter for empty; categories are flavours (berry, citrus, maple, butter…)
+   TYPE Fraunces for names and headings (warm, café menu), Inter for everything else
+   GAME today's plate collects toppings; habits are honey drizzles; levels are a growing stack */
+:root{--page:light-dark(#faf4ea,#15110d);--bg:light-dark(#fffdf9,#211a14);--side:light-dark(#f6eee1,#1a1510);--ink:light-dark(#2b2017,#f3e9dc);--mute:light-dark(#857463,#a8998a);--faint:light-dark(#f4ebdd,#2a2119);--line:light-dark(#eadfce,#33281e);--acc:light-dark(#b25f1c,#f0a24c);--accsoft:light-dark(#f8e6cf,#3a2a1a);--ok:light-dark(#c47a1a,#f0b252);--p2:light-dark(#d9861c,#f5b660);
+  --batter:light-dark(#e9b56c,#7a5028);--pocket:light-dark(#f7e0b6,#3d2a19);--syrup:light-dark(#c4661a,#f2a640);--honey:light-dark(#e6a21c,#f4bb3f);--shadow:0 1px 2px rgba(80,50,20,.05),0 6px 18px light-dark(rgba(110,70,30,.08),rgba(0,0,0,.35))}
+h1,.brand,.sh,.ctitle,.u2step,.ptx b,.hst b,.authbox h1{font-family:Fraunces,Georgia,serif;letter-spacing:-.01em}
+h1{font-weight:600}
+.logo{background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iI2ZhZjRlYSIvPjxyZWN0IHg9IjcyIiB5PSI3MiIgd2lkdGg9IjM2OCIgaGVpZ2h0PSIzNjgiIHJ4PSI3MiIgZmlsbD0iI2Q5ODkzYSIvPjxyZWN0IHg9IjEwNCIgeT0iMTA0IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjIwNiIgeT0iMTA0IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjMwOCIgeT0iMTA0IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxyZWN0IHg9IjEwNCIgeT0iMjA2IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjIwNiIgeT0iMjA2IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjMwOCIgeT0iMjA2IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxyZWN0IHg9IjEwNCIgeT0iMzA4IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjIwNiIgeT0iMzA4IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxyZWN0IHg9IjMwOCIgeT0iMzA4IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxwYXRoIGQ9Ik0xNTAgMTIwYzQwLTMwIDEyMC0zNiAyMDAtOCIgc3Ryb2tlPSIjZmZmNmUwIiBzdHJva2Utd2lkdGg9IjE4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiIG9wYWNpdHk9Ii41NSIvPjwvc3ZnPg==) center/cover;border-radius:7px}
+.logo::after{display:none}
+.authlogo{width:72px;height:72px;margin:0 auto 10px;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iI2ZhZjRlYSIvPjxyZWN0IHg9IjcyIiB5PSI3MiIgd2lkdGg9IjM2OCIgaGVpZ2h0PSIzNjgiIHJ4PSI3MiIgZmlsbD0iI2Q5ODkzYSIvPjxyZWN0IHg9IjEwNCIgeT0iMTA0IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjIwNiIgeT0iMTA0IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjMwOCIgeT0iMTA0IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxyZWN0IHg9IjEwNCIgeT0iMjA2IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjIwNiIgeT0iMjA2IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjMwOCIgeT0iMjA2IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxyZWN0IHg9IjEwNCIgeT0iMzA4IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjIwNiIgeT0iMzA4IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxyZWN0IHg9IjMwOCIgeT0iMzA4IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxwYXRoIGQ9Ik0xNTAgMTIwYzQwLTMwIDEyMC0zNiAyMDAtOCIgc3Ryb2tlPSIjZmZmNmUwIiBzdHJva2Utd2lkdGg9IjE4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiIG9wYWNpdHk9Ii41NSIvPjwvc3ZnPg==) center/cover;border-radius:18px;box-shadow:0 8px 24px rgba(160,90,30,.25);animation:bob 3.2s ease-in-out infinite}
+.authbox{text-align:center}
+.addb{background:linear-gradient(135deg,#c9731f,#a4501a);box-shadow:0 4px 12px rgba(170,90,25,.3)}
+.pal{filter:drop-shadow(0 6px 10px rgba(110,60,20,.28))}
+
+/* the waffle */
+.wf{position:relative;display:inline-block;line-height:0;flex:none;vertical-align:middle}
+.wf svg{display:block;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(120,70,20,.2))}
+.wf .b{fill:var(--batter)}
+.wf .p{fill:var(--pocket);transition:fill .4s}
+.wf .p.f{fill:var(--syrup)}
+.wf .p.c{stroke:var(--syrup);stroke-width:1.5;animation:wfglow 1.8s ease-in-out infinite}
+.wf.done .p{fill:var(--syrup)}
+.wtop{position:absolute;right:calc(var(--sz) * -.18);top:calc(var(--sz) * -.22);font-size:calc(var(--sz) * .42);line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15));animation:drop .5s cubic-bezier(.3,1.5,.5,1) both}
+.wf.mini svg{filter:none}
+.wf.mini .p.c{stroke-width:2.2}
+.wf.mini .wtop{display:none}
+@keyframes wfglow{50%{stroke-opacity:.25}}
+@keyframes drop{from{transform:translateY(-70%) scale(.6);opacity:0}}
+.chain{gap:5px}
+.chain em{color:var(--mute)}
+.ctop{display:flex;align-items:flex-end;justify-content:space-between;min-height:50px}
+.ctop .cnt{font-style:normal;font-size:11.5px;color:var(--mute);font-weight:500}
+.ccard{border-top:0;box-shadow:var(--shadow),inset 0 3px 0 hsl(var(--h) 65% 62%)}
+.ctitle{font-size:15px;font-weight:500;line-height:1.3}
+.hero{background:light-dark(hsl(var(--h,36) 70% 96%),hsl(var(--h,36) 20% 15%))}
+.hero .wf{margin:4px 6px}
+.cat{background:light-dark(hsl(var(--h) 80% 94%),hsl(var(--h) 28% 20%));color:light-dark(hsl(var(--h) 55% 38%),hsl(var(--h) 70% 74%))}
+
+/* today's plate */
+.plate{display:flex;align-items:center;gap:16px;width:100%;margin-top:16px;padding:12px 16px 12px 12px;border:0;border-radius:20px;background:var(--bg);box-shadow:var(--shadow);cursor:pointer;text-align:left;color:var(--ink);transition:transform .15s}
+.plate:hover{transform:translateY(-1px)}
+.pl{position:relative;width:88px;height:88px;flex:none;border-radius:50%;background:radial-gradient(circle,light-dark(#fff,#2d241c) 58%,light-dark(#efe4d3,#3a2e23) 59%,light-dark(#f8f1e6,#2a2119) 72%);box-shadow:0 3px 10px rgba(90,60,20,.12),inset 0 0 0 1px var(--line);display:grid;place-items:center}
+.pw{display:grid;grid-template-columns:repeat(var(--c),1fr);gap:2px;padding:3px;width:48px;height:48px;border-radius:9px;background:var(--batter);transform:rotate(-8deg);box-shadow:0 2px 3px rgba(110,60,20,.25)}
+.pw b{border-radius:2px;background:var(--pocket)}
+.pw b.f{background:var(--syrup)}
+.pt{position:absolute;inset:0;pointer-events:none}
+.pt i{position:absolute;left:calc(50% + var(--x));top:calc(50% + var(--y));transform:translate(-50%,-50%);font-style:normal;font-size:15px;line-height:1;animation:pdrop .5s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d)}
+@keyframes pdrop{from{transform:translate(-50%,-180%) scale(.5);opacity:0}}
+.ptx{display:grid;gap:1px}
+.ptx b{font-weight:600;font-size:17px}
+.ptx span{color:var(--mute);font-size:13px}
+.wlist{margin-top:8px}
+.wlist .win>span{margin-right:8px}
+
+/* levels: a growing stack of waffles */
+.lvl{gap:7px}
+.stack{position:relative;width:24px;height:calc(4px + var(--k) * 4.5px);flex:none}
+.stack i{position:absolute;left:calc(var(--i) * 1px - 1px);right:calc(var(--i) * 1px - 1px);bottom:calc(var(--i) * 4.5px);height:6px;border-radius:3px;background:var(--batter);box-shadow:inset 0 -1.5px 0 rgba(120,60,10,.25)}
+.stack i:last-child{box-shadow:inset 0 2px 0 var(--syrup),inset 0 -1.5px 0 rgba(120,60,10,.25)}
+.lvl b{font-family:Fraunces,Georgia,serif;font-size:14px}
+.xpbar{background:var(--pocket)}
+.xpbar i{background:linear-gradient(90deg,var(--syrup),var(--honey))}
+.lvl.gain .xpbar{box-shadow:0 0 0 3px rgba(230,160,30,.2),0 0 14px rgba(230,160,30,.45)}
+.xpf{color:var(--syrup)}
+
+/* habits: honey drizzles */
+.hrb .trk{stroke:var(--pocket)}
+.hrb .prg{stroke:var(--honey)}
+.hr2.on .hre{background:light-dark(#fdebc4,#4a3417)}
+.hr2.full .hrb{filter:drop-shadow(0 0 8px rgba(240,170,40,.5))}
+.hr2.on .hrb::after{content:'';position:absolute;left:calc(50% - 3px);top:3px;width:6px;height:9px;border-radius:3px 3px 50% 50%;background:var(--honey);animation:drip 1.4s ease-in both}
+@keyframes drip{0%{transform:translateY(-6px) scaleY(.2);opacity:0}40%{opacity:1}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.wf .p.c,.wtop,.pt i,.authlogo,.hr2.on .hrb::after{animation:none}}
+.bigbtn{background:linear-gradient(135deg,#d0802a,#a9541b);box-shadow:0 4px 14px rgba(170,90,25,.3)}
+.up2{box-shadow:0 1px 2px rgba(80,50,20,.05),0 10px 30px light-dark(hsl(var(--h,36) 60% 45% / .12),rgba(0,0,0,.35))}
+.pw{width:52px;height:52px}
+.wf.dwf{margin-left:10px;vertical-align:-3px}.row.fin .ttl{text-decoration:none}.row.fin .ttl{color:var(--mute)}
+
 .pv{background:var(--faint);color:var(--mute);font-size:13px;padding:8px max(16px,4vw);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pv button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 </style>
 </head>
 <body>
 <div id="auth" class="auth" hidden>
   <div class="authbox">
-    <h1>Chain Tracker</h1>
-    <p class="lede">Every errand is a chain of steps. Tick one and it asks what’s next, so you always know where things stand, and you can see how far you’ve come.</p>
+    <div class="authlogo" aria-hidden="true"></div>
+    <h1>Waffle</h1>
+    <p class="lede">Everything you need to do, one small square at a time. Tick a square and Toffee asks what’s next, so nothing goes stale.</p>
     <button class="btn go big" id="google" type="button">Continue with Google</button>
     <div class="or"><span>or</span></div>
     <form id="emailForm" class="eform">
@@ -576,7 +657,7 @@ body[data-view=home] h1{font-size:24px}
       <button class="btn big" type="submit">Text me a code</button>
     </form>
     <p class="meta" id="authMsg"></p>
-    <p class="meta" id="joinNote" hidden>You’ve been invited to a family on Chain Tracker. Sign in to join.</p>
+    <p class="meta" id="joinNote" hidden>You’ve been invited to a family on Waffle. Sign in to join.</p>
   </div>
 </div>
 
@@ -584,7 +665,7 @@ body[data-view=home] h1{font-size:24px}
 <div class="pv">Preview with sample tasks. Changes stay on this device. <button type="button" onclick="resetPreview()">Start over</button></div>
 <div class="shell">
   <aside class="side" aria-label="Lists">
-    <div class="brand"><span class="logo" aria-hidden="true"></span>Chains</div>
+    <div class="brand"><span class="logo" aria-hidden="true"></span>Waffle</div>
     <nav class="snav" id="tabs"></nav>
     <div class="sfoot" id="sfoot"></div>
   </aside>
@@ -617,7 +698,7 @@ body[data-view=home] h1{font-size:24px}
 const makeClient = (() => {
 // Preview-only stand-in for Supabase: keeps data in this browser so the app can be tried without accounts.
 const ME = 'u-me', PAPA = 'u-papa';
-const KEY = 'ct.preview.v1';
+const KEY = 'waffle.preview.v1';
 const T0 = new Date(); const day = n => { const d = new Date(T0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const ago = h => new Date(Date.now() - h * 36e5).toISOString();
 const ms = h => Date.now() - h * 36e5;
@@ -636,16 +717,17 @@ function seed() {
   return {
     tasks: [
       task('Renew health insurance', { priority: 2, deadline: day(6), age: 190, idle: 30, notes: 'Policy no. 0000-SAMPLE. Agent: Priya, 555-0142.' }, [st('Find last year’s policy number', { done: true, doneAt: ms(190) }), st('Email agent asking for renewal quote', { done: true, doneAt: ms(170) }), st('Call agent, left a message', { done: true, doneAt: ms(120) }), st('Wait for agent’s quote', { kind: 'wait', started: day(-5), followUp: day(-1), who: 'Priya (agent)' }), st('Compare with one other insurer'), st('Pay renewal premium')]),
-      task('Sleek kitchen payment', { priority: 1, deadline: day(1), amount: 'INR 48,000', age: 30, idle: 3 }, [st('Check final invoice against the quote', { done: true, doneAt: ms(3) }), st('Pay balance by bank transfer')]),
+      task('Sleek kitchen payment', { priority: 1, deadline: day(1), amount: 'INR 48,000', age: 30, idle: 3 }, [st('Check final invoice against the quote', { done: true, doneAt: ms(0) }), st('Pay balance by bank transfer')]),
       task('US visa research', { age: 20, idle: 20 }, [st('Check which visa type fits'), st('List documents needed'), st('Book appointment slot', { who: 'Travel agent' })]),
       task('Dyson linking to mobile', { age: 20, idle: 20 }, [st('Dyson linking to mobile')]),
-      task('Cataract surgery research for Papa', { age: 60, idle: 4 }, [st('Ask two friends which eye hospital they used', { done: true, doneAt: ms(26) }), st('Shortlist 3 surgeons and fees', { done: true, doneAt: ms(4) }), st('Book first consultation')]),
+      task('Cataract surgery research for Papa', { age: 60, idle: 4 }, [st('Ask two friends which eye hospital they used', { done: true, doneAt: ms(26) }), st('Shortlist 3 surgeons and fees', { done: true, doneAt: ms(0) }), st('Book first consultation')]),
       task('Get car serviced', { age: 50, idle: 5 }, [st('Call garage for a slot', { done: true, doneAt: ms(5) }), st('Wait for garage to confirm slot', { kind: 'wait', started: day(0), followUp: day(2) })]),
       task('Return headphones', { age: 160, idle: 140 }, [st('Request return on website', { done: true, doneAt: ms(160) }), st('Print label and pack')]),
       task('Book dentist check-up', { snooze_until: day(3), age: 90 }, [st('Book dentist check-up')]),
       task('Pay electricity bill', { owner_id: ME, assignee_id: PAPA, deadline: day(4), age: 30, idle: 6, log: [{ ts: ms(30), text: 'Asked Papa to do this', by: ME }, { ts: ms(6), text: 'Done: Find last month’s bill', by: PAPA }] }, [st('Find last month’s bill', { done: true, doneAt: ms(6) }), st('Pay on the BESCOM app')]),
       task('Send Aadhaar copy for bank KYC', { owner_id: PAPA, assignee_id: ME, age: 10, idle: 10, log: [{ ts: ms(10), text: 'Asked to do this', by: PAPA }] }, [st('Send Aadhaar copy for bank KYC')]),
       task('Renew gym membership', { done: true, done_at: ago(1), age: 120, idle: 1 }, [st('Ask front desk about renewal offer', { done: true, doneAt: ms(120) }), st('Wait for offer email', { kind: 'wait', done: true, doneAt: ms(50) }), st('Pay for 12 months', { done: true, doneAt: ms(1) })]),
+      task('Send birthday gift to Mum', { done: true, done_at: ago(0), age: 6, idle: 0 }, [st('Pick a gift', { done: true, doneAt: ms(5) }), st('Order it', { done: true, doneAt: ms(0) })]),
     ],
     habits: seedHabits(),
     families: [{ id: 'f1', name: 'Mehta family', invite_code: 'sample1' }],
@@ -1007,7 +1089,7 @@ async function queueWrite(id) {
 }
 async function loadAll() {
   const [{ data: rows, error }, fam] = await Promise.all([sb.from('tasks').select('*'), loadFamilies()]);
-  if (error) { setSync('Could not load your tasks: ' + error.message); return; }
+  if (error) { setSync('Could not load your tasks: ' + error.message); $('#view').innerHTML = '<div class="empty">Could not load your tasks. ' + esc(error.message) + '<br><button class="btn sm" onclick="location.reload()">Try again</button></div>'; return; }
   tasks = new Map(rows.map(r => [r.id, fromRow(r)])); saved = new Set(rows.map(r => r.id));
   mode = 'db'; setSync('All changes saved · synced across your devices'); render();
 }
@@ -1119,18 +1201,27 @@ const IC = {
 };
 // Each task gets a soft colour and icon from what it is about, so lists are easy to scan
 const CATS = [
-  ['Health', 152, /health|doctor|surgery|cataract|therap|dentist|clinic|hospital|medic|eye|gym|blood|test report|physio/i, '<path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3C13.5 10.2 8 13.5 8 13.5z"/>'],
-  ['Travel', 200, /visa|passport|flight|trip|travel|hotel|ticket|holiday|airport/i, '<path d="M2 9.5l12-5-3.5 9-2.2-3.6L2 9.5z"/><path d="M8.3 9.9L14 4.5"/>'],
-  ['Money', 38, /pay|bill|payment|bank|invoice|tax|loan|emi|refund|salary|insurance|fee|balance|card/i, '<rect x="2" y="4" width="12" height="8.5" rx="1.8"/><path d="M2 7h12"/><path d="M4.5 10h2.5"/>'],
-  ['Home', 18, /kitchen|home|house|plumb|repair|clean|furniture|paint|electric|rent|flat|society/i, '<path d="M2.5 7.5L8 3l5.5 4.5V13H2.5z"/><path d="M6.5 13V9.5h3V13"/>'],
-  ['Shopping', 300, /return|order|buy|amazon|shop|deliver|courier|parcel|headphone/i, '<path d="M3 5h10l-1 8.5H4z"/><path d="M5.8 5V4a2.2 2.2 0 0 1 4.4 0v1"/>'],
-  ['Devices', 262, /dyson|phone|mobile|laptop|wifi|router|app|tv|printer|link|account|password|email/i, '<rect x="4.5" y="1.8" width="7" height="12.4" rx="1.6"/><path d="M7.3 11.8h1.4"/>'],
-  ['Car', 340, /car|garage|tyre|bike|scooter|driving|licen[cs]e|puc/i, '<path d="M2.5 10.5v-2l1.6-3.4h7.8l1.6 3.4v2"/><path d="M2 10.5h12V12H2z"/><circle cx="5" cy="12.5" r="1"/><circle cx="11" cy="12.5" r="1"/>'],
-  ['People', 222, /call|meet|birthday|papa|daddy|mummy|mom|dad|family|friend|wedding|gift/i, '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/>'],
+  ['Health', 336, /health|doctor|surgery|cataract|therap|dentist|clinic|hospital|medic|eye|gym|blood|test report|physio/i, '<path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3C13.5 10.2 8 13.5 8 13.5z"/>', '🫐', 'Berry'],
+  ['Travel', 205, /visa|passport|flight|trip|travel|hotel|ticket|holiday|airport/i, '<path d="M2 9.5l12-5-3.5 9-2.2-3.6L2 9.5z"/><path d="M8.3 9.9L14 4.5"/>', '🍊', 'Citrus'],
+  ['Money', 26, /pay|bill|payment|bank|invoice|tax|loan|emi|refund|salary|insurance|fee|balance|card/i, '<rect x="2" y="4" width="12" height="8.5" rx="1.8"/><path d="M2 7h12"/><path d="M4.5 10h2.5"/>', '🍁', 'Maple'],
+  ['Home', 46, /kitchen|home|house|plumb|repair|clean|furniture|paint|electric|rent|flat|society/i, '<path d="M2.5 7.5L8 3l5.5 4.5V13H2.5z"/><path d="M6.5 13V9.5h3V13"/>', '🧈', 'Butter'],
+  ['Shopping', 354, /return|order|buy|amazon|shop|deliver|courier|parcel|headphone/i, '<path d="M3 5h10l-1 8.5H4z"/><path d="M5.8 5V4a2.2 2.2 0 0 1 4.4 0v1"/>', '🍓', 'Strawberry'],
+  ['Devices', 165, /dyson|phone|mobile|laptop|wifi|router|app|tv|printer|link|account|password|email/i, '<rect x="4.5" y="1.8" width="7" height="12.4" rx="1.6"/><path d="M7.3 11.8h1.4"/>', '🍫', 'Mint choc'],
+  ['Car', 88, /car|garage|tyre|bike|scooter|driving|licen[cs]e|puc/i, '<path d="M2.5 10.5v-2l1.6-3.4h7.8l1.6 3.4v2"/><path d="M2 10.5h12V12H2z"/><circle cx="5" cy="12.5" r="1"/><circle cx="11" cy="12.5" r="1"/>', '🍌', 'Banana'],
+  ['People', 272, /call|meet|birthday|papa|daddy|mummy|mom|dad|family|friend|wedding|gift/i, '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/>', '🍒', 'Cherry'],
 ];
-const OTHER = ['Errand', 235, null, '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5V8l1.8 1.2"/>'];
+const OTHER = ['Errand', 36, null, '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5V8l1.8 1.2"/>', '🍯', 'Honey'];
 function catOf(t) { const s = t.title + ' ' + (t.notes || '').slice(0, 80); return CATS.find(c => c[2].test(s)) || OTHER; }
 const catIcon = (t, cls) => { const c = catOf(t); return '<span class="cat' + (cls || '') + '" style="--h:' + c[1] + '" title="' + c[0] + '"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + c[3] + '</svg></span>'; };
+// A task as a waffle: one square per step. Done squares fill with syrup, the next one glows, a finished waffle gets its topping.
+function waffle(t, size, cls) {
+  const all = t.steps.length ? t.steps : [{ done: !!t.done }], st = all.slice(-16), n = st.length, c = cur(t);
+  const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols), cs = 10, g = 2.6, pad = 3.2;
+  const W = pad * 2 + cols * cs + (cols - 1) * g, H = pad * 2 + rows * cs + (rows - 1) * g, nd = t.steps.filter(x => x.done).length;
+  let cells = ''; st.forEach((x, i) => { const cx = pad + (i % cols) * (cs + g), cy = pad + Math.floor(i / cols) * (cs + g); cells += '<rect class="p' + (x.done ? ' f' : x === c ? ' c' : '') + '" x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" width="' + cs + '" height="' + cs + '" rx="2.4"/>'; });
+  const top = t.done ? '<span class="wtop">' + catOf(t)[4] + '</span>' : '';
+  return '<span class="wf' + (t.done ? ' done' : '') + (cls || '') + '" style="--sz:' + size + 'px" aria-label="' + nd + ' of ' + t.steps.length + ' steps done"><svg viewBox="0 0 ' + W.toFixed(1) + ' ' + H.toFixed(1) + '" width="' + size + '" height="' + (size * H / W).toFixed(1) + '"><rect class="b" width="' + W.toFixed(1) + '" height="' + H.toFixed(1) + '" rx="5"/>' + cells + '</svg>' + top + '</span>';
+}
 // A task's progress as a ring (used in the task's details)
 function ring(nd, n, size) {
   const r = 15.5, C = 2 * Math.PI * r, f = n ? nd / n : 0;
@@ -1140,8 +1231,8 @@ function lastUpdate(t) { const l = [...t.log].reverse().find(l => l.by && l.by !
 // The chain itself: one segment per step, filled as you go (goal-gradient: progress you can see pulls you forward)
 function chainBar(t) {
   const n = t.steps.length; if (n < 2 && !t.steps.some(s => s.done)) return '';
-  const c = cur(t), nd = t.steps.filter(s => s.done).length, show = t.steps.slice(-8);
-  return '<span class="chain" aria-label="' + nd + ' of ' + n + ' steps done">' + show.map(s => '<i class="' + (s.done ? 'f' : s === c ? 'c' : '') + '"></i>').join('') + '<em>' + nd + '/' + n + '</em></span>';
+  const nd = t.steps.filter(s => s.done).length;
+  return '<span class="chain">' + waffle(t, 18, ' mini') + '<em>' + nd + '/' + n + '</em></span>';
 }
 // tiny icons for the detail chips
 const CI = {
@@ -1172,7 +1263,7 @@ function row(t, opt) {
   // the bold line is always the one thing to do next; the task it belongs to sits above it, with its chain
   const bar = chainBar(t);
   if (!t.done) eye = '<div class="eye">' + catIcon(t) + '<span>' + esc(c && c.text !== t.title ? t.title : catOf(t)[0]) + '</span>' + bar + '</div>';
-  if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title); }
+  if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title) + waffle(t, 22, ' dwf'); }
   else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
   else if (!c) {
     tick = '<span class="tick ask-on' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title);
@@ -1284,7 +1375,7 @@ function xpNow() {
   return x;
 }
 const levelOf = x => { let lv = 1, need = 100, base = 0; while (x >= base + need) { base += need; lv++; need = Math.round(need * 1.25); } return { lv, into: x - base, need }; };
-function levelChip() { const L = levelOf(xpNow()); return '<span class="lvl" title="' + L.into + ' of ' + L.need + ' XP to level ' + (L.lv + 1) + '"><b>Lv ' + L.lv + '</b><span class="xpbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></span></span>'; }
+function levelChip() { const L = levelOf(xpNow()), k = Math.min(5, L.lv); let st = ''; for (let i = 0; i < k; i++) st += '<i style="--i:' + i + '"></i>'; return '<span class="lvl" title="Stack ' + L.lv + ': ' + L.into + ' of ' + L.need + ' XP to the next waffle"><span class="stack" style="--k:' + k + '">' + st + '</span><b>' + L.lv + '</b><span class="xpbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></span></span>'; }
 
 function renderHome() {
   const T = today(), act = active();
@@ -1303,10 +1394,17 @@ function renderHome() {
   const tiles = '<div class="tiles2 rise"' + rise() + '>' + TILES.map(x => '<a class="t2" href="#' + x.k + '" style="--h:' + x.h + '"><span class="ti">' + x.icon + '</span><b>' + tileItems(x.k).length + '</b><span>' + x.short + '</span></a>').join('') + '</div>';
   // 4. habits as rings, 5. chains
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
-  const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>Chains <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + catIcon(t) + '<span class="cring">' + ring(nd, n, 34) + '<em>' + nd + '/' + n + '</em></span></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
-  return up + queue + tiles + renderHabits() + cards;
+  const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>In the oven <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + waffle(t, 46) + '<em class="cnt">' + nd + '/' + n + '</em></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
+  return up + queue + tiles + plate(rise()) + renderHabits() + cards;
 }
 
+// Today's plate: every step you finish today lands on it as a topping from that task's flavour
+function plate(r) {
+  const w = wins(today()); if (!w.length) return '';
+  const tops = w.slice(-14).map(({ t }, i) => { const a = i * 2.39996, rr = 22 + (i % 3) * 9; return '<i style="--x:' + (Math.cos(a) * rr).toFixed(1) + '%;--y:' + (Math.sin(a) * rr * .8).toFixed(1) + '%;--d:' + i * 60 + 'ms">' + catOf(t)[4] + '</i>'; }).join('');
+  const sq = Math.min(16, Math.max(4, w.length)), cells = Array.from({ length: sq }, (_, i) => '<b class="' + (i < w.length ? 'f' : '') + '"></b>').join('');
+  return '<button class="plate rise"' + r + ' data-act="wins" aria-expanded="' + showWins + '"><span class="pl"><span class="pw" style="--c:' + Math.ceil(Math.sqrt(sq)) + '">' + cells + '</span><span class="pt">' + tops + '</span></span><span class="ptx"><b>Today’s plate</b><span>' + w.length + ' square' + (w.length > 1 ? 's' : '') + ' done</span></span></button>' + (showWins ? '<div class="card wlist">' + w.slice().reverse().map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '" data-act="open"><span>' + catOf(t)[4] + '</span><s>' + esc(s.text) + '</s>' + (s.text !== t.title ? '<small>' + esc(t.title) + '</small>' : '') + '</div>').join('') + '</div>' : '');
+}
 /* ---------- Daily habits: tick once a day, see how often you showed up ---------- */
 let habits = new Map();
 const EMOJI = ['🏋️', '🏃', '🧘', '📖', '💧', '🥗', '😴', '✍️', '🎸', '🌿', '💊', '📵'];
@@ -1384,9 +1482,9 @@ function habitSubmit(f) {
 
 /* ---------- Linky: a small helper that asks the "done or next step?" questions ---------- */
 // Biscuit: a small teddy bear. Voice: dry wit with a soft, sincere cheer underneath. Short lines, never nagging.
-const PAL_NAME = 'Biscuit';
+const PAL_NAME = 'Toffee';
 const pickLine = a => a[Math.floor(Math.random() * a.length)];
-const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#d9a57a"/><stop offset="1" stop-color="#a8714a"/></radialGradient></defs><ellipse cx="32" cy="60" rx="17" ry="3" fill="#000" opacity=".08"/><path d="M14 62c1-11 8-17 18-17s17 6 18 17z" fill="url(#fur)"/><path d="M24 62c.6-6 3.6-9 8-9s7.4 3 8 9z" fill="#ecd2b6"/><g class="ears"><circle cx="15" cy="15" r="7.5" fill="url(#fur)"/><circle cx="49" cy="15" r="7.5" fill="url(#fur)"/><circle cx="15" cy="15" r="3.8" fill="#e7bfa0"/><circle cx="49" cy="15" r="3.8" fill="#e7bfa0"/></g><circle cx="32" cy="28" r="19" fill="url(#fur)"/><ellipse cx="32" cy="35" rx="9" ry="7" fill="#f1dcc6"/><g class="eyes"><ellipse cx="24.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><ellipse cx="39.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><circle cx="25.2" cy="25.6" r=".7" fill="#fff"/><circle cx="40.2" cy="25.6" r=".7" fill="#fff"/></g><path d="M29.5 32.2q2.5-1.6 5 0q-.5 2.4-2.5 2.6q-2-.2-2.5-2.6z" fill="#3a2619"/><path d="M29.5 37.2q2.5 1.8 5 0" fill="none" stroke="#3a2619" stroke-width="1.3" stroke-linecap="round"/></svg>';
+const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#dfa35f"/><stop offset="1" stop-color="#a5622b"/></radialGradient></defs><ellipse cx="32" cy="60" rx="17" ry="3" fill="#000" opacity=".08"/><path d="M14 62c1-11 8-17 18-17s17 6 18 17z" fill="url(#fur)"/><path d="M24 62c.6-6 3.6-9 8-9s7.4 3 8 9z" fill="#ecd2b6"/><g class="ears"><circle cx="15" cy="15" r="7.5" fill="url(#fur)"/><circle cx="49" cy="15" r="7.5" fill="url(#fur)"/><circle cx="15" cy="15" r="3.8" fill="#e7bfa0"/><circle cx="49" cy="15" r="3.8" fill="#e7bfa0"/></g><circle cx="32" cy="28" r="19" fill="url(#fur)"/><ellipse cx="32" cy="35" rx="9" ry="7" fill="#f1dcc6"/><g class="eyes"><ellipse cx="24.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><ellipse cx="39.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><circle cx="25.2" cy="25.6" r=".7" fill="#fff"/><circle cx="40.2" cy="25.6" r=".7" fill="#fff"/></g><path d="M29.5 32.2q2.5-1.6 5 0q-.5 2.4-2.5 2.6q-2-.2-2.5-2.6z" fill="#3a2619"/><path d="M29.5 37.2q2.5 1.8 5 0" fill="none" stroke="#3a2619" stroke-width="1.3" stroke-linecap="round"/></svg>';
 let buddyMode = null, buddyIdx = 0, buddyMsg = null;
 const bKey = id => 'chains.pal.' + today() + '.' + id;
 const bSeen = id => { try { return !!localStorage.getItem(bKey(id)); } catch { return false; } };
@@ -1411,9 +1509,9 @@ function buddySay(text) {
   clearTimeout(sayT); sayT = setTimeout(() => { if (!buddyMode) { bub.hidden = true; bub.classList.remove('quip'); $('#buddy').classList.remove('talk'); } }, 3200);
 }
 const QUIPS = {
-  step: ['One down. Look at you, being a functioning adult.', 'Done. I’d clap but, paws.', 'Lovely. The list trembles.', 'That’s one fewer thing living in your head rent-free.', 'Tidy work 🤍'],
+  step: ['Another square, syruped.', 'One down. Look at you, being a functioning adult.', 'Done. I’d clap but, paws.', 'Lovely. The list trembles.', 'That’s one fewer thing living in your head rent-free.', 'Tidy work 🤍'],
   goal: ['That’s your daily goal. Anything else is showing off. Encouraged, though.'],
-  finish: ['Whole chain, finished. I’m genuinely proud. Don’t tell anyone.', 'And that’s a wrap. Take a moment. A small one.'],
+  finish: ['Whole waffle, finished. I’m genuinely proud. Don’t tell anyone.', 'And that’s a wrap. Take a moment. A small one.'],
   wait: ['Noted. I’ll keep an eye on them. Both eyes, actually.'],
 };
 function renderBuddy() {
@@ -1431,7 +1529,7 @@ function renderBuddy() {
   } else if (buddyMode === 'menu') {
     body = '<p><b>' + PAL_NAME + ' here.</b> ' + (buddyMsg ? esc(buddyMsg) : pickLine(['What are we tackling?', 'Reporting for duty. Small duty. I’m a small bear.', 'Need a hand? I have two. They’re paws, but still.'])) + '</p><div class="bmenu">' + (ps.length ? '<button data-act="b-ask">💬 ' + ps.length + ' thing' + (ps.length > 1 ? 's' : '') + ' I’ve been meaning to ask</button>' : '') + '<button data-act="b-what">👉 What should I do now?</button><button data-act="b-add">✏️ Add a task</button><button data-act="plan">✨ Plan my day <small>uses Claude</small></button><button data-act="b-how">❓ How does this work?</button></div>';
   } else if (buddyMode === 'how') {
-    body = '<p><b>Every task is a chain of small steps.</b> You only see the next one. Tick it and I’ll ask what comes next, so nothing quietly dies at the bottom of a list.</p><p>Waiting on someone? Mark the step “waiting” and I’ll remember to be annoying about it on the follow-up day. You’re welcome.</p><div class="bbtns"><button class="pill" data-act="b-pal">Back</button></div>';
+    body = '<p><b>Every task is a waffle of small squares.</b> You only see the next one. Tick it and I’ll ask what comes next, so nothing quietly goes stale at the bottom of a list.</p><p>Finished squares fill with syrup. Finish the whole waffle and it gets a topping.</p><p>Waiting on someone? Mark the step “waiting” and I’ll remember to be annoying about it on the follow-up day. You’re welcome.</p><div class="bbtns"><button class="pill" data-act="b-pal">Back</button></div>';
   }
   bub.innerHTML = '<button class="bx" data-act="b-close" aria-label="Close">✕</button>' + body; bub.hidden = false; el.classList.add('talk');
 }
@@ -1453,7 +1551,7 @@ function buddyWake() { if (buddyMode || !buddyPrompts().length) return renderBud
 // A small, quick spark of light and a floating "+XP" when something is done
 function burst(x, y, xp) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduce) { const cols = ['#8b7bff', '#5b8cff', '#f5c46b']; for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 10 + Math.random() * .3, r = 26 + Math.random() * 22; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 700); } }
+  if (!reduce) { const cols = ['#e3a13a', '#c2502e', '#f6d58b', '#8a4f2a']; for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 10 + Math.random() * .3, r = 26 + Math.random() * 22; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 700); } }
   const f = document.createElement('span'); f.className = 'xpf'; f.textContent = '+' + (xp || 10) + ' XP'; f.style.cssText = 'left:' + x + 'px;top:' + (y - 14) + 'px'; document.body.append(f); setTimeout(() => f.remove(), 1100);
   setTimeout(() => { const lv = $('.lvl'); if (lv) lv.classList.add('gain'); }, 60);
 }
@@ -1481,7 +1579,7 @@ function calBox() {
   const tok = profile?.calendar;
   if (!tok) return '<p class="meta">Show your dated tasks and follow-up days in Google Calendar. They update on their own.</p><div class="acts"><button class="btn go sm" data-act="calmake">Connect Google Calendar</button></div>';
   const u = calUrl(tok), g = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(u.replace(/^https?:/, 'webcal:'));
-  return '<p class="meta">Your dated tasks and follow-ups show in a calendar called “Chain Tracker”. Google refreshes it every few hours.</p><div class="acts"><a class="btn go sm" href="' + esc(g) + '" target="_blank" rel="noopener">Open in Google Calendar</a><button class="btn sm" data-act="calcopy">Copy link</button><button class="btn ghost sm" data-act="calmake">Make a new link</button></div><p class="meta">Keep the link private. Making a new one stops the old one working.</p>';
+  return '<p class="meta">Your dated tasks and follow-ups show in a calendar called “Waffle”. Google refreshes it every few hours.</p><div class="acts"><a class="btn go sm" href="' + esc(g) + '" target="_blank" rel="noopener">Open in Google Calendar</a><button class="btn sm" data-act="calcopy">Copy link</button><button class="btn ghost sm" data-act="calmake">Make a new link</button></div><p class="meta">Keep the link private. Making a new one stops the old one working.</p>';
 }
 async function calMake() {
   const { data, error } = await sb.rpc('new_cal_token'); if (error) return showToast('Could not connect: ' + error.message);
@@ -1555,7 +1653,7 @@ function setWhen(t, w) {
 function hero(t) {
   const n = t.steps.length, nd = t.steps.filter(s => s.done).length, age = daysSince(t.created || now()), last = [...t.steps].filter(s => s.doneAt).sort((a, b) => b.doneAt - a.doneAt)[0];
   const ago = d => d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
-  return '<div class="hero">' + catIcon(t, ' lg') + '<div class="hring">' + ring(nd, n, 46) + '<b>' + (n ? Math.round(nd / n * 100) : 0) + '%</b></div><div class="hst"><b>' + nd + ' of ' + n + ' steps</b><span>' + catOf(t)[0] + ' · started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
+  return '<div class="hero" style="--h:' + catOf(t)[1] + '">' + waffle(t, 64, ' big') + '<div class="hst"><b>' + nd + ' of ' + n + ' squares</b><span>' + catOf(t)[5] + ' · ' + catOf(t)[0] + ' · started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
 }
 function renderSheet() {
   if (openId === '_import') return renderImport();
@@ -1567,7 +1665,7 @@ function renderSheet() {
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + whenPicker(t) + who +
     '<h2>Steps <small>' + (t.steps.filter(x => !x.done).length > 1 ? t.steps.filter(x => !x.done).length + ' to go, in order' : 'add as many as you like') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
-    '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark whole chain done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
+    '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark the whole thing done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
 }
 function sheetEdit(fn, rerender) { const t = tasks.get(openId); if (!t) return; fn(t); persist(t, true); if (rerender) renderSheet(); }
@@ -1613,7 +1711,7 @@ document.addEventListener('click', async e => {
     case 'up': case 'dn': return sheetEdit(x => { const i = x.steps.findIndex(s => s.id === sid), j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= x.steps.length) return; [x.steps[i], x.steps[j]] = [x.steps[j], x.steps[i]]; enter(cur(x)); }, true);
     case 'del': return sheetEdit(x => { snap(x, 'Step deleted'); x.steps = x.steps.filter(s => s.id !== sid); enter(cur(x)); }, true);
     case 'delete': if (!delArm) { delArm = true; return renderSheet(); } snap(t, 'Deleted ' + t.title); drop(t.id); openId = null; $('#scrim').hidden = true; return;
-    case 'share': { const f = families.find(x => x.id === b.dataset.fid); const url = inviteUrl(f); const text = 'Join our family on Chain Tracker, so we can share tasks: ' + url; if (navigator.share) { try { await navigator.share({ text }); } catch {} } else { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } return; }
+    case 'share': { const f = families.find(x => x.id === b.dataset.fid); const url = inviteUrl(f); const text = 'Join our family on Waffle, so we can share tasks: ' + url; if (navigator.share) { try { await navigator.share({ text }); } catch {} } else { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } return; }
     case 'linkcode': { const { data, error } = await sb.rpc('new_link_code'); if (error) return showToast('Could not make a code: ' + error.message); const msg = 'LINK ' + data; $('#linkbox').innerHTML = '<p>Send this message to the bot within 30 minutes:</p><div class="codebox">' + esc(msg) + '</div><p><a class="btn go sm" href="https://wa.me/' + esc(cfg.botNumber) + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">Open WhatsApp</a></p><p class="meta">Once it replies, close and reopen settings to see it linked.</p>'; return; }
     case 'unlink': await sb.rpc('unlink_whatsapp'); await loadProfile(); return renderSettings();
     case 'signout': await sb.auth.signOut(); location.href = '/'; return;
@@ -1694,7 +1792,7 @@ async function start(s) {
   sb = makeClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
   const { data: { session: s } } = await sb.auth.getSession();
   if (s) start(s); else showAuth();
-  sb.auth.onAuthStateChange((ev, s2) => { if (s2) { session = s2; if (!me) start(s2); } });
+  sb.auth.onAuthStateChange((ev, s2) => { if (s2) { session = s2; if (!me) setTimeout(() => { if (!me) start(s2); }, 0); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();
 

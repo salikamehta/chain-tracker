@@ -542,3 +542,83 @@ body[data-view=home] h1{font-size:24px}
 .hrn{max-width:76px}
 .hrn span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hr2{align-content:start}
+
+/* ===== Waffle theme =====
+   IDEA every task is a waffle: one square per step; done squares fill with syrup, a finished waffle gets its flavour's topping
+   COLOUR warm cream page, maple accent, syrup for progress, batter for empty; categories are flavours (berry, citrus, maple, butter…)
+   TYPE Fraunces for names and headings (warm, café menu), Inter for everything else
+   GAME today's plate collects toppings; habits are honey drizzles; levels are a growing stack */
+:root{--page:light-dark(#faf4ea,#15110d);--bg:light-dark(#fffdf9,#211a14);--side:light-dark(#f6eee1,#1a1510);--ink:light-dark(#2b2017,#f3e9dc);--mute:light-dark(#857463,#a8998a);--faint:light-dark(#f4ebdd,#2a2119);--line:light-dark(#eadfce,#33281e);--acc:light-dark(#b25f1c,#f0a24c);--accsoft:light-dark(#f8e6cf,#3a2a1a);--ok:light-dark(#c47a1a,#f0b252);--p2:light-dark(#d9861c,#f5b660);
+  --batter:light-dark(#e9b56c,#7a5028);--pocket:light-dark(#f7e0b6,#3d2a19);--syrup:light-dark(#c4661a,#f2a640);--honey:light-dark(#e6a21c,#f4bb3f);--shadow:0 1px 2px rgba(80,50,20,.05),0 6px 18px light-dark(rgba(110,70,30,.08),rgba(0,0,0,.35))}
+h1,.brand,.sh,.ctitle,.u2step,.ptx b,.hst b,.authbox h1{font-family:Fraunces,Georgia,serif;letter-spacing:-.01em}
+h1{font-weight:600}
+.logo{background:url(/icon.svg) center/cover;border-radius:7px}
+.logo::after{display:none}
+.authlogo{width:72px;height:72px;margin:0 auto 10px;background:url(/icon.svg) center/cover;border-radius:18px;box-shadow:0 8px 24px rgba(160,90,30,.25);animation:bob 3.2s ease-in-out infinite}
+.authbox{text-align:center}
+.addb{background:linear-gradient(135deg,#c9731f,#a4501a);box-shadow:0 4px 12px rgba(170,90,25,.3)}
+.pal{filter:drop-shadow(0 6px 10px rgba(110,60,20,.28))}
+
+/* the waffle */
+.wf{position:relative;display:inline-block;line-height:0;flex:none;vertical-align:middle}
+.wf svg{display:block;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(120,70,20,.2))}
+.wf .b{fill:var(--batter)}
+.wf .p{fill:var(--pocket);transition:fill .4s}
+.wf .p.f{fill:var(--syrup)}
+.wf .p.c{stroke:var(--syrup);stroke-width:1.5;animation:wfglow 1.8s ease-in-out infinite}
+.wf.done .p{fill:var(--syrup)}
+.wtop{position:absolute;right:calc(var(--sz) * -.18);top:calc(var(--sz) * -.22);font-size:calc(var(--sz) * .42);line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15));animation:drop .5s cubic-bezier(.3,1.5,.5,1) both}
+.wf.mini svg{filter:none}
+.wf.mini .p.c{stroke-width:2.2}
+.wf.mini .wtop{display:none}
+@keyframes wfglow{50%{stroke-opacity:.25}}
+@keyframes drop{from{transform:translateY(-70%) scale(.6);opacity:0}}
+.chain{gap:5px}
+.chain em{color:var(--mute)}
+.ctop{display:flex;align-items:flex-end;justify-content:space-between;min-height:50px}
+.ctop .cnt{font-style:normal;font-size:11.5px;color:var(--mute);font-weight:500}
+.ccard{border-top:0;box-shadow:var(--shadow),inset 0 3px 0 hsl(var(--h) 65% 62%)}
+.ctitle{font-size:15px;font-weight:500;line-height:1.3}
+.hero{background:light-dark(hsl(var(--h,36) 70% 96%),hsl(var(--h,36) 20% 15%))}
+.hero .wf{margin:4px 6px}
+.cat{background:light-dark(hsl(var(--h) 80% 94%),hsl(var(--h) 28% 20%));color:light-dark(hsl(var(--h) 55% 38%),hsl(var(--h) 70% 74%))}
+
+/* today's plate */
+.plate{display:flex;align-items:center;gap:16px;width:100%;margin-top:16px;padding:12px 16px 12px 12px;border:0;border-radius:20px;background:var(--bg);box-shadow:var(--shadow);cursor:pointer;text-align:left;color:var(--ink);transition:transform .15s}
+.plate:hover{transform:translateY(-1px)}
+.pl{position:relative;width:88px;height:88px;flex:none;border-radius:50%;background:radial-gradient(circle,light-dark(#fff,#2d241c) 58%,light-dark(#efe4d3,#3a2e23) 59%,light-dark(#f8f1e6,#2a2119) 72%);box-shadow:0 3px 10px rgba(90,60,20,.12),inset 0 0 0 1px var(--line);display:grid;place-items:center}
+.pw{display:grid;grid-template-columns:repeat(var(--c),1fr);gap:2px;padding:3px;width:48px;height:48px;border-radius:9px;background:var(--batter);transform:rotate(-8deg);box-shadow:0 2px 3px rgba(110,60,20,.25)}
+.pw b{border-radius:2px;background:var(--pocket)}
+.pw b.f{background:var(--syrup)}
+.pt{position:absolute;inset:0;pointer-events:none}
+.pt i{position:absolute;left:calc(50% + var(--x));top:calc(50% + var(--y));transform:translate(-50%,-50%);font-style:normal;font-size:15px;line-height:1;animation:pdrop .5s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d)}
+@keyframes pdrop{from{transform:translate(-50%,-180%) scale(.5);opacity:0}}
+.ptx{display:grid;gap:1px}
+.ptx b{font-weight:600;font-size:17px}
+.ptx span{color:var(--mute);font-size:13px}
+.wlist{margin-top:8px}
+.wlist .win>span{margin-right:8px}
+
+/* levels: a growing stack of waffles */
+.lvl{gap:7px}
+.stack{position:relative;width:24px;height:calc(4px + var(--k) * 4.5px);flex:none}
+.stack i{position:absolute;left:calc(var(--i) * 1px - 1px);right:calc(var(--i) * 1px - 1px);bottom:calc(var(--i) * 4.5px);height:6px;border-radius:3px;background:var(--batter);box-shadow:inset 0 -1.5px 0 rgba(120,60,10,.25)}
+.stack i:last-child{box-shadow:inset 0 2px 0 var(--syrup),inset 0 -1.5px 0 rgba(120,60,10,.25)}
+.lvl b{font-family:Fraunces,Georgia,serif;font-size:14px}
+.xpbar{background:var(--pocket)}
+.xpbar i{background:linear-gradient(90deg,var(--syrup),var(--honey))}
+.lvl.gain .xpbar{box-shadow:0 0 0 3px rgba(230,160,30,.2),0 0 14px rgba(230,160,30,.45)}
+.xpf{color:var(--syrup)}
+
+/* habits: honey drizzles */
+.hrb .trk{stroke:var(--pocket)}
+.hrb .prg{stroke:var(--honey)}
+.hr2.on .hre{background:light-dark(#fdebc4,#4a3417)}
+.hr2.full .hrb{filter:drop-shadow(0 0 8px rgba(240,170,40,.5))}
+.hr2.on .hrb::after{content:'';position:absolute;left:calc(50% - 3px);top:3px;width:6px;height:9px;border-radius:3px 3px 50% 50%;background:var(--honey);animation:drip 1.4s ease-in both}
+@keyframes drip{0%{transform:translateY(-6px) scaleY(.2);opacity:0}40%{opacity:1}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.wf .p.c,.wtop,.pt i,.authlogo,.hr2.on .hrb::after{animation:none}}
+.bigbtn{background:linear-gradient(135deg,#d0802a,#a9541b);box-shadow:0 4px 14px rgba(170,90,25,.3)}
+.up2{box-shadow:0 1px 2px rgba(80,50,20,.05),0 10px 30px light-dark(hsl(var(--h,36) 60% 45% / .12),rgba(0,0,0,.35))}
+.pw{width:52px;height:52px}
+.wf.dwf{margin-left:10px;vertical-align:-3px}.row.fin .ttl{text-decoration:none}.row.fin .ttl{color:var(--mute)}

@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chain Tracker</title>
-<meta name="description" content="Every errand is a chain of steps. Know the next one, see your progress.">
-<meta name="theme-color" content="#00463c">
+<title>Waffle</title>
+<meta name="description" content="Everything you need to do, one small square at a time.">
+<meta name="theme-color" content="#faf4ea" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#17120e" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div id="auth" class="auth" hidden>
   <div class="authbox">
-    <h1>Chain Tracker</h1>
-    <p class="lede">Every errand is a chain of steps. Tick one and it asks what’s next, so you always know where things stand, and you can see how far you’ve come.</p>
+    <div class="authlogo" aria-hidden="true"></div>
+    <h1>Waffle</h1>
+    <p class="lede">Everything you need to do, one small square at a time. Tick a square and Toffee asks what’s next, so nothing goes stale.</p>
     <button class="btn go big" id="google" type="button">Continue with Google</button>
     <div class="or"><span>or</span></div>
     <form id="emailForm" class="eform">
@@ -31,14 +32,14 @@
       <button class="btn big" type="submit">Text me a code</button>
     </form>
     <p class="meta" id="authMsg"></p>
-    <p class="meta" id="joinNote" hidden>You’ve been invited to a family on Chain Tracker. Sign in to join.</p>
+    <p class="meta" id="joinNote" hidden>You’ve been invited to a family on Waffle. Sign in to join.</p>
   </div>
 </div>
 
 <div id="app" hidden>
 <div class="shell">
   <aside class="side" aria-label="Lists">
-    <div class="brand"><span class="logo" aria-hidden="true"></span>Chains</div>
+    <div class="brand"><span class="logo" aria-hidden="true"></span>Waffle</div>
     <nav class="snav" id="tabs"></nav>
     <div class="sfoot" id="sfoot"></div>
   </aside>

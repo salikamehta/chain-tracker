@@ -190,18 +190,27 @@ const IC = {
 };
 // Each task gets a soft colour and icon from what it is about, so lists are easy to scan
 const CATS = [
-  ['Health', 152, /health|doctor|surgery|cataract|therap|dentist|clinic|hospital|medic|eye|gym|blood|test report|physio/i, '<path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3C13.5 10.2 8 13.5 8 13.5z"/>'],
-  ['Travel', 200, /visa|passport|flight|trip|travel|hotel|ticket|holiday|airport/i, '<path d="M2 9.5l12-5-3.5 9-2.2-3.6L2 9.5z"/><path d="M8.3 9.9L14 4.5"/>'],
-  ['Money', 38, /pay|bill|payment|bank|invoice|tax|loan|emi|refund|salary|insurance|fee|balance|card/i, '<rect x="2" y="4" width="12" height="8.5" rx="1.8"/><path d="M2 7h12"/><path d="M4.5 10h2.5"/>'],
-  ['Home', 18, /kitchen|home|house|plumb|repair|clean|furniture|paint|electric|rent|flat|society/i, '<path d="M2.5 7.5L8 3l5.5 4.5V13H2.5z"/><path d="M6.5 13V9.5h3V13"/>'],
-  ['Shopping', 300, /return|order|buy|amazon|shop|deliver|courier|parcel|headphone/i, '<path d="M3 5h10l-1 8.5H4z"/><path d="M5.8 5V4a2.2 2.2 0 0 1 4.4 0v1"/>'],
-  ['Devices', 262, /dyson|phone|mobile|laptop|wifi|router|app|tv|printer|link|account|password|email/i, '<rect x="4.5" y="1.8" width="7" height="12.4" rx="1.6"/><path d="M7.3 11.8h1.4"/>'],
-  ['Car', 340, /car|garage|tyre|bike|scooter|driving|licen[cs]e|puc/i, '<path d="M2.5 10.5v-2l1.6-3.4h7.8l1.6 3.4v2"/><path d="M2 10.5h12V12H2z"/><circle cx="5" cy="12.5" r="1"/><circle cx="11" cy="12.5" r="1"/>'],
-  ['People', 222, /call|meet|birthday|papa|daddy|mummy|mom|dad|family|friend|wedding|gift/i, '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/>'],
+  ['Health', 336, /health|doctor|surgery|cataract|therap|dentist|clinic|hospital|medic|eye|gym|blood|test report|physio/i, '<path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3C13.5 10.2 8 13.5 8 13.5z"/>', '🫐', 'Berry'],
+  ['Travel', 205, /visa|passport|flight|trip|travel|hotel|ticket|holiday|airport/i, '<path d="M2 9.5l12-5-3.5 9-2.2-3.6L2 9.5z"/><path d="M8.3 9.9L14 4.5"/>', '🍊', 'Citrus'],
+  ['Money', 26, /pay|bill|payment|bank|invoice|tax|loan|emi|refund|salary|insurance|fee|balance|card/i, '<rect x="2" y="4" width="12" height="8.5" rx="1.8"/><path d="M2 7h12"/><path d="M4.5 10h2.5"/>', '🍁', 'Maple'],
+  ['Home', 46, /kitchen|home|house|plumb|repair|clean|furniture|paint|electric|rent|flat|society/i, '<path d="M2.5 7.5L8 3l5.5 4.5V13H2.5z"/><path d="M6.5 13V9.5h3V13"/>', '🧈', 'Butter'],
+  ['Shopping', 354, /return|order|buy|amazon|shop|deliver|courier|parcel|headphone/i, '<path d="M3 5h10l-1 8.5H4z"/><path d="M5.8 5V4a2.2 2.2 0 0 1 4.4 0v1"/>', '🍓', 'Strawberry'],
+  ['Devices', 165, /dyson|phone|mobile|laptop|wifi|router|app|tv|printer|link|account|password|email/i, '<rect x="4.5" y="1.8" width="7" height="12.4" rx="1.6"/><path d="M7.3 11.8h1.4"/>', '🍫', 'Mint choc'],
+  ['Car', 88, /car|garage|tyre|bike|scooter|driving|licen[cs]e|puc/i, '<path d="M2.5 10.5v-2l1.6-3.4h7.8l1.6 3.4v2"/><path d="M2 10.5h12V12H2z"/><circle cx="5" cy="12.5" r="1"/><circle cx="11" cy="12.5" r="1"/>', '🍌', 'Banana'],
+  ['People', 272, /call|meet|birthday|papa|daddy|mummy|mom|dad|family|friend|wedding|gift/i, '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/>', '🍒', 'Cherry'],
 ];
-const OTHER = ['Errand', 235, null, '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5V8l1.8 1.2"/>'];
+const OTHER = ['Errand', 36, null, '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5V8l1.8 1.2"/>', '🍯', 'Honey'];
 function catOf(t) { const s = t.title + ' ' + (t.notes || '').slice(0, 80); return CATS.find(c => c[2].test(s)) || OTHER; }
 const catIcon = (t, cls) => { const c = catOf(t); return '<span class="cat' + (cls || '') + '" style="--h:' + c[1] + '" title="' + c[0] + '"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + c[3] + '</svg></span>'; };
+// A task as a waffle: one square per step. Done squares fill with syrup, the next one glows, a finished waffle gets its topping.
+function waffle(t, size, cls) {
+  const all = t.steps.length ? t.steps : [{ done: !!t.done }], st = all.slice(-16), n = st.length, c = cur(t);
+  const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols), cs = 10, g = 2.6, pad = 3.2;
+  const W = pad * 2 + cols * cs + (cols - 1) * g, H = pad * 2 + rows * cs + (rows - 1) * g, nd = t.steps.filter(x => x.done).length;
+  let cells = ''; st.forEach((x, i) => { const cx = pad + (i % cols) * (cs + g), cy = pad + Math.floor(i / cols) * (cs + g); cells += '<rect class="p' + (x.done ? ' f' : x === c ? ' c' : '') + '" x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" width="' + cs + '" height="' + cs + '" rx="2.4"/>'; });
+  const top = t.done ? '<span class="wtop">' + catOf(t)[4] + '</span>' : '';
+  return '<span class="wf' + (t.done ? ' done' : '') + (cls || '') + '" style="--sz:' + size + 'px" aria-label="' + nd + ' of ' + t.steps.length + ' steps done"><svg viewBox="0 0 ' + W.toFixed(1) + ' ' + H.toFixed(1) + '" width="' + size + '" height="' + (size * H / W).toFixed(1) + '"><rect class="b" width="' + W.toFixed(1) + '" height="' + H.toFixed(1) + '" rx="5"/>' + cells + '</svg>' + top + '</span>';
+}
 // A task's progress as a ring (used in the task's details)
 function ring(nd, n, size) {
   const r = 15.5, C = 2 * Math.PI * r, f = n ? nd / n : 0;
@@ -211,8 +220,8 @@ function lastUpdate(t) { const l = [...t.log].reverse().find(l => l.by && l.by !
 // The chain itself: one segment per step, filled as you go (goal-gradient: progress you can see pulls you forward)
 function chainBar(t) {
   const n = t.steps.length; if (n < 2 && !t.steps.some(s => s.done)) return '';
-  const c = cur(t), nd = t.steps.filter(s => s.done).length, show = t.steps.slice(-8);
-  return '<span class="chain" aria-label="' + nd + ' of ' + n + ' steps done">' + show.map(s => '<i class="' + (s.done ? 'f' : s === c ? 'c' : '') + '"></i>').join('') + '<em>' + nd + '/' + n + '</em></span>';
+  const nd = t.steps.filter(s => s.done).length;
+  return '<span class="chain">' + waffle(t, 18, ' mini') + '<em>' + nd + '/' + n + '</em></span>';
 }
 // tiny icons for the detail chips
 const CI = {
@@ -243,7 +252,7 @@ function row(t, opt) {
   // the bold line is always the one thing to do next; the task it belongs to sits above it, with its chain
   const bar = chainBar(t);
   if (!t.done) eye = '<div class="eye">' + catIcon(t) + '<span>' + esc(c && c.text !== t.title ? t.title : catOf(t)[0]) + '</span>' + bar + '</div>';
-  if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title); }
+  if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title) + waffle(t, 22, ' dwf'); }
   else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
   else if (!c) {
     tick = '<span class="tick ask-on' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title);
@@ -355,7 +364,7 @@ function xpNow() {
   return x;
 }
 const levelOf = x => { let lv = 1, need = 100, base = 0; while (x >= base + need) { base += need; lv++; need = Math.round(need * 1.25); } return { lv, into: x - base, need }; };
-function levelChip() { const L = levelOf(xpNow()); return '<span class="lvl" title="' + L.into + ' of ' + L.need + ' XP to level ' + (L.lv + 1) + '"><b>Lv ' + L.lv + '</b><span class="xpbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></span></span>'; }
+function levelChip() { const L = levelOf(xpNow()), k = Math.min(5, L.lv); let st = ''; for (let i = 0; i < k; i++) st += '<i style="--i:' + i + '"></i>'; return '<span class="lvl" title="Stack ' + L.lv + ': ' + L.into + ' of ' + L.need + ' XP to the next waffle"><span class="stack" style="--k:' + k + '">' + st + '</span><b>' + L.lv + '</b><span class="xpbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></span></span>'; }
 
 function renderHome() {
   const T = today(), act = active();
@@ -374,10 +383,17 @@ function renderHome() {
   const tiles = '<div class="tiles2 rise"' + rise() + '>' + TILES.map(x => '<a class="t2" href="#' + x.k + '" style="--h:' + x.h + '"><span class="ti">' + x.icon + '</span><b>' + tileItems(x.k).length + '</b><span>' + x.short + '</span></a>').join('') + '</div>';
   // 4. habits as rings, 5. chains
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
-  const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>Chains <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + catIcon(t) + '<span class="cring">' + ring(nd, n, 34) + '<em>' + nd + '/' + n + '</em></span></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
-  return up + queue + tiles + renderHabits() + cards;
+  const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>In the oven <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + waffle(t, 46) + '<em class="cnt">' + nd + '/' + n + '</em></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
+  return up + queue + tiles + plate(rise()) + renderHabits() + cards;
 }
 
+// Today's plate: every step you finish today lands on it as a topping from that task's flavour
+function plate(r) {
+  const w = wins(today()); if (!w.length) return '';
+  const tops = w.slice(-14).map(({ t }, i) => { const a = i * 2.39996, rr = 22 + (i % 3) * 9; return '<i style="--x:' + (Math.cos(a) * rr).toFixed(1) + '%;--y:' + (Math.sin(a) * rr * .8).toFixed(1) + '%;--d:' + i * 60 + 'ms">' + catOf(t)[4] + '</i>'; }).join('');
+  const sq = Math.min(16, Math.max(4, w.length)), cells = Array.from({ length: sq }, (_, i) => '<b class="' + (i < w.length ? 'f' : '') + '"></b>').join('');
+  return '<button class="plate rise"' + r + ' data-act="wins" aria-expanded="' + showWins + '"><span class="pl"><span class="pw" style="--c:' + Math.ceil(Math.sqrt(sq)) + '">' + cells + '</span><span class="pt">' + tops + '</span></span><span class="ptx"><b>Today’s plate</b><span>' + w.length + ' square' + (w.length > 1 ? 's' : '') + ' done</span></span></button>' + (showWins ? '<div class="card wlist">' + w.slice().reverse().map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '" data-act="open"><span>' + catOf(t)[4] + '</span><s>' + esc(s.text) + '</s>' + (s.text !== t.title ? '<small>' + esc(t.title) + '</small>' : '') + '</div>').join('') + '</div>' : '');
+}
 /* ---------- Daily habits: tick once a day, see how often you showed up ---------- */
 let habits = new Map();
 const EMOJI = ['🏋️', '🏃', '🧘', '📖', '💧', '🥗', '😴', '✍️', '🎸', '🌿', '💊', '📵'];
@@ -455,9 +471,9 @@ function habitSubmit(f) {
 
 /* ---------- Linky: a small helper that asks the "done or next step?" questions ---------- */
 // Biscuit: a small teddy bear. Voice: dry wit with a soft, sincere cheer underneath. Short lines, never nagging.
-const PAL_NAME = 'Biscuit';
+const PAL_NAME = 'Toffee';
 const pickLine = a => a[Math.floor(Math.random() * a.length)];
-const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#d9a57a"/><stop offset="1" stop-color="#a8714a"/></radialGradient></defs><ellipse cx="32" cy="60" rx="17" ry="3" fill="#000" opacity=".08"/><path d="M14 62c1-11 8-17 18-17s17 6 18 17z" fill="url(#fur)"/><path d="M24 62c.6-6 3.6-9 8-9s7.4 3 8 9z" fill="#ecd2b6"/><g class="ears"><circle cx="15" cy="15" r="7.5" fill="url(#fur)"/><circle cx="49" cy="15" r="7.5" fill="url(#fur)"/><circle cx="15" cy="15" r="3.8" fill="#e7bfa0"/><circle cx="49" cy="15" r="3.8" fill="#e7bfa0"/></g><circle cx="32" cy="28" r="19" fill="url(#fur)"/><ellipse cx="32" cy="35" rx="9" ry="7" fill="#f1dcc6"/><g class="eyes"><ellipse cx="24.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><ellipse cx="39.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><circle cx="25.2" cy="25.6" r=".7" fill="#fff"/><circle cx="40.2" cy="25.6" r=".7" fill="#fff"/></g><path d="M29.5 32.2q2.5-1.6 5 0q-.5 2.4-2.5 2.6q-2-.2-2.5-2.6z" fill="#3a2619"/><path d="M29.5 37.2q2.5 1.8 5 0" fill="none" stroke="#3a2619" stroke-width="1.3" stroke-linecap="round"/></svg>';
+const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#dfa35f"/><stop offset="1" stop-color="#a5622b"/></radialGradient></defs><ellipse cx="32" cy="60" rx="17" ry="3" fill="#000" opacity=".08"/><path d="M14 62c1-11 8-17 18-17s17 6 18 17z" fill="url(#fur)"/><path d="M24 62c.6-6 3.6-9 8-9s7.4 3 8 9z" fill="#ecd2b6"/><g class="ears"><circle cx="15" cy="15" r="7.5" fill="url(#fur)"/><circle cx="49" cy="15" r="7.5" fill="url(#fur)"/><circle cx="15" cy="15" r="3.8" fill="#e7bfa0"/><circle cx="49" cy="15" r="3.8" fill="#e7bfa0"/></g><circle cx="32" cy="28" r="19" fill="url(#fur)"/><ellipse cx="32" cy="35" rx="9" ry="7" fill="#f1dcc6"/><g class="eyes"><ellipse cx="24.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><ellipse cx="39.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><circle cx="25.2" cy="25.6" r=".7" fill="#fff"/><circle cx="40.2" cy="25.6" r=".7" fill="#fff"/></g><path d="M29.5 32.2q2.5-1.6 5 0q-.5 2.4-2.5 2.6q-2-.2-2.5-2.6z" fill="#3a2619"/><path d="M29.5 37.2q2.5 1.8 5 0" fill="none" stroke="#3a2619" stroke-width="1.3" stroke-linecap="round"/></svg>';
 let buddyMode = null, buddyIdx = 0, buddyMsg = null;
 const bKey = id => 'chains.pal.' + today() + '.' + id;
 const bSeen = id => { try { return !!localStorage.getItem(bKey(id)); } catch { return false; } };
@@ -482,9 +498,9 @@ function buddySay(text) {
   clearTimeout(sayT); sayT = setTimeout(() => { if (!buddyMode) { bub.hidden = true; bub.classList.remove('quip'); $('#buddy').classList.remove('talk'); } }, 3200);
 }
 const QUIPS = {
-  step: ['One down. Look at you, being a functioning adult.', 'Done. I’d clap but, paws.', 'Lovely. The list trembles.', 'That’s one fewer thing living in your head rent-free.', 'Tidy work 🤍'],
+  step: ['Another square, syruped.', 'One down. Look at you, being a functioning adult.', 'Done. I’d clap but, paws.', 'Lovely. The list trembles.', 'That’s one fewer thing living in your head rent-free.', 'Tidy work 🤍'],
   goal: ['That’s your daily goal. Anything else is showing off. Encouraged, though.'],
-  finish: ['Whole chain, finished. I’m genuinely proud. Don’t tell anyone.', 'And that’s a wrap. Take a moment. A small one.'],
+  finish: ['Whole waffle, finished. I’m genuinely proud. Don’t tell anyone.', 'And that’s a wrap. Take a moment. A small one.'],
   wait: ['Noted. I’ll keep an eye on them. Both eyes, actually.'],
 };
 function renderBuddy() {
@@ -502,7 +518,7 @@ function renderBuddy() {
   } else if (buddyMode === 'menu') {
     body = '<p><b>' + PAL_NAME + ' here.</b> ' + (buddyMsg ? esc(buddyMsg) : pickLine(['What are we tackling?', 'Reporting for duty. Small duty. I’m a small bear.', 'Need a hand? I have two. They’re paws, but still.'])) + '</p><div class="bmenu">' + (ps.length ? '<button data-act="b-ask">💬 ' + ps.length + ' thing' + (ps.length > 1 ? 's' : '') + ' I’ve been meaning to ask</button>' : '') + '<button data-act="b-what">👉 What should I do now?</button><button data-act="b-add">✏️ Add a task</button><button data-act="plan">✨ Plan my day <small>uses Claude</small></button><button data-act="b-how">❓ How does this work?</button></div>';
   } else if (buddyMode === 'how') {
-    body = '<p><b>Every task is a chain of small steps.</b> You only see the next one. Tick it and I’ll ask what comes next, so nothing quietly dies at the bottom of a list.</p><p>Waiting on someone? Mark the step “waiting” and I’ll remember to be annoying about it on the follow-up day. You’re welcome.</p><div class="bbtns"><button class="pill" data-act="b-pal">Back</button></div>';
+    body = '<p><b>Every task is a waffle of small squares.</b> You only see the next one. Tick it and I’ll ask what comes next, so nothing quietly goes stale at the bottom of a list.</p><p>Finished squares fill with syrup. Finish the whole waffle and it gets a topping.</p><p>Waiting on someone? Mark the step “waiting” and I’ll remember to be annoying about it on the follow-up day. You’re welcome.</p><div class="bbtns"><button class="pill" data-act="b-pal">Back</button></div>';
   }
   bub.innerHTML = '<button class="bx" data-act="b-close" aria-label="Close">✕</button>' + body; bub.hidden = false; el.classList.add('talk');
 }
@@ -524,7 +540,7 @@ function buddyWake() { if (buddyMode || !buddyPrompts().length) return renderBud
 // A small, quick spark of light and a floating "+XP" when something is done
 function burst(x, y, xp) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduce) { const cols = ['#8b7bff', '#5b8cff', '#f5c46b']; for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 10 + Math.random() * .3, r = 26 + Math.random() * 22; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 700); } }
+  if (!reduce) { const cols = ['#e3a13a', '#c2502e', '#f6d58b', '#8a4f2a']; for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 10 + Math.random() * .3, r = 26 + Math.random() * 22; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 700); } }
   const f = document.createElement('span'); f.className = 'xpf'; f.textContent = '+' + (xp || 10) + ' XP'; f.style.cssText = 'left:' + x + 'px;top:' + (y - 14) + 'px'; document.body.append(f); setTimeout(() => f.remove(), 1100);
   setTimeout(() => { const lv = $('.lvl'); if (lv) lv.classList.add('gain'); }, 60);
 }
@@ -552,7 +568,7 @@ function calBox() {
   const tok = profile?.calendar;
   if (!tok) return '<p class="meta">Show your dated tasks and follow-up days in Google Calendar. They update on their own.</p><div class="acts"><button class="btn go sm" data-act="calmake">Connect Google Calendar</button></div>';
   const u = calUrl(tok), g = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(u.replace(/^https?:/, 'webcal:'));
-  return '<p class="meta">Your dated tasks and follow-ups show in a calendar called “Chain Tracker”. Google refreshes it every few hours.</p><div class="acts"><a class="btn go sm" href="' + esc(g) + '" target="_blank" rel="noopener">Open in Google Calendar</a><button class="btn sm" data-act="calcopy">Copy link</button><button class="btn ghost sm" data-act="calmake">Make a new link</button></div><p class="meta">Keep the link private. Making a new one stops the old one working.</p>';
+  return '<p class="meta">Your dated tasks and follow-ups show in a calendar called “Waffle”. Google refreshes it every few hours.</p><div class="acts"><a class="btn go sm" href="' + esc(g) + '" target="_blank" rel="noopener">Open in Google Calendar</a><button class="btn sm" data-act="calcopy">Copy link</button><button class="btn ghost sm" data-act="calmake">Make a new link</button></div><p class="meta">Keep the link private. Making a new one stops the old one working.</p>';
 }
 async function calMake() {
   const { data, error } = await sb.rpc('new_cal_token'); if (error) return showToast('Could not connect: ' + error.message);
@@ -626,7 +642,7 @@ function setWhen(t, w) {
 function hero(t) {
   const n = t.steps.length, nd = t.steps.filter(s => s.done).length, age = daysSince(t.created || now()), last = [...t.steps].filter(s => s.doneAt).sort((a, b) => b.doneAt - a.doneAt)[0];
   const ago = d => d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
-  return '<div class="hero">' + catIcon(t, ' lg') + '<div class="hring">' + ring(nd, n, 46) + '<b>' + (n ? Math.round(nd / n * 100) : 0) + '%</b></div><div class="hst"><b>' + nd + ' of ' + n + ' steps</b><span>' + catOf(t)[0] + ' · started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
+  return '<div class="hero" style="--h:' + catOf(t)[1] + '">' + waffle(t, 64, ' big') + '<div class="hst"><b>' + nd + ' of ' + n + ' squares</b><span>' + catOf(t)[5] + ' · ' + catOf(t)[0] + ' · started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
 }
 function renderSheet() {
   if (openId === '_import') return renderImport();
@@ -638,7 +654,7 @@ function renderSheet() {
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + whenPicker(t) + who +
     '<h2>Steps <small>' + (t.steps.filter(x => !x.done).length > 1 ? t.steps.filter(x => !x.done).length + ' to go, in order' : 'add as many as you like') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
-    '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark whole chain done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
+    '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark the whole thing done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
 }
 function sheetEdit(fn, rerender) { const t = tasks.get(openId); if (!t) return; fn(t); persist(t, true); if (rerender) renderSheet(); }
@@ -684,7 +700,7 @@ document.addEventListener('click', async e => {
     case 'up': case 'dn': return sheetEdit(x => { const i = x.steps.findIndex(s => s.id === sid), j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= x.steps.length) return; [x.steps[i], x.steps[j]] = [x.steps[j], x.steps[i]]; enter(cur(x)); }, true);
     case 'del': return sheetEdit(x => { snap(x, 'Step deleted'); x.steps = x.steps.filter(s => s.id !== sid); enter(cur(x)); }, true);
     case 'delete': if (!delArm) { delArm = true; return renderSheet(); } snap(t, 'Deleted ' + t.title); drop(t.id); openId = null; $('#scrim').hidden = true; return;
-    case 'share': { const f = families.find(x => x.id === b.dataset.fid); const url = inviteUrl(f); const text = 'Join our family on Chain Tracker, so we can share tasks: ' + url; if (navigator.share) { try { await navigator.share({ text }); } catch {} } else { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } return; }
+    case 'share': { const f = families.find(x => x.id === b.dataset.fid); const url = inviteUrl(f); const text = 'Join our family on Waffle, so we can share tasks: ' + url; if (navigator.share) { try { await navigator.share({ text }); } catch {} } else { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } return; }
     case 'linkcode': { const { data, error } = await sb.rpc('new_link_code'); if (error) return showToast('Could not make a code: ' + error.message); const msg = 'LINK ' + data; $('#linkbox').innerHTML = '<p>Send this message to the bot within 30 minutes:</p><div class="codebox">' + esc(msg) + '</div><p><a class="btn go sm" href="https://wa.me/' + esc(cfg.botNumber) + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">Open WhatsApp</a></p><p class="meta">Once it replies, close and reopen settings to see it linked.</p>'; return; }
     case 'unlink': await sb.rpc('unlink_whatsapp'); await loadProfile(); return renderSettings();
     case 'signout': await sb.auth.signOut(); location.href = '/'; return;
