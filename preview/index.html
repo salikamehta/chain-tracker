@@ -722,7 +722,7 @@ body{background-color:var(--page);background-image:linear-gradient(var(--grid) 2
 .mini b{font:600 13.5px/1 Fraunces,Georgia,serif}
 .mini span{color:var(--mute)}
 .mini:hover{background:var(--accsoft)}
-@media(max-width:520px){.mini span{display:none}.mini{padding:0 8px 0 7px}.minis{gap:5px}}
+@media(max-width:520px){.mini{padding:0 8px;gap:3px;font-size:11.5px}.minis{gap:4px}}
 
 body[data-view=home] .head{margin-bottom:0}
 .plate{margin-top:0;padding:16px 18px 16px 14px;position:relative}
@@ -755,6 +755,55 @@ body[data-view=home] .head{margin-bottom:0}
 .hs.add .hsb{background:none;box-shadow:none;border:1.5px dashed var(--line)}
 .hs.add .hrn{color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.hsk i.new,.hon{animation:none}}
+
+/* ===== Plate v2: today in one card ===== */
+.plate2{margin-top:0;border-radius:22px;background:var(--bg);box-shadow:var(--shadow);border:1px solid light-dark(#f1e2c9,#3a2c1f);overflow:hidden}
+.phead{display:flex;align-items:center;gap:16px;padding:16px 16px 14px 14px;cursor:pointer}
+.phead[role=link]:hover .pgo{transform:translateX(3px)}
+.plate2 .pl{width:108px;height:108px}
+.plate2 .pw{width:64px;height:64px}
+.pw b.c{background:var(--pocket);box-shadow:inset 0 0 0 1.5px var(--syrup);animation:wfglow2 1.8s ease-in-out infinite}
+.pw b.t{background:var(--pocket)}
+@keyframes wfglow2{50%{box-shadow:inset 0 0 0 1.5px transparent}}
+.plate2 .ptx{flex:1}
+.plate2 .ptx b{font-size:20px}
+.pgo{font-size:26px;color:var(--mute);transition:transform .15s;padding-right:4px}
+.pnext{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px dashed light-dark(#eedfc6,#3a2c1f);background:light-dark(#fffaf1,#251c15)}
+.pnext .pnt{flex:1;cursor:pointer;font-weight:500;line-height:1.3}
+.pnext .pnt small{display:block;font-weight:400;font-size:11.5px;color:var(--mute)}
+.tclear,.tlist{display:none}
+/* ===== Habits as week waffles ===== */
+.hwaffles{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.hwaffles::-webkit-scrollbar{display:none}
+.hw{flex:none;width:96px;display:grid;justify-items:center;gap:6px;align-content:start}
+.hwb{border:0;padding:0;background:none;cursor:pointer;transition:transform .15s}
+.hwb:active{transform:scale(.95)}
+.hwg{display:grid;grid-template-columns:repeat(4,19px);gap:3px;padding:5px;border-radius:12px;background:var(--batter);box-shadow:0 4px 10px rgba(150,90,30,.18),inset 0 1.5px 0 rgba(255,255,255,.3),inset 0 -2.5px 0 var(--batter2)}
+.hwg b{height:19px;border-radius:4.5px;background:var(--pocket);box-shadow:inset 0 2px 3px rgba(120,60,10,.2);display:grid;place-items:center;transition:background .3s}
+.hwg b small{font-size:8.5px;font-weight:600;color:light-dark(rgba(120,70,20,.45),rgba(240,200,150,.35))}
+.hwg b.on{background:linear-gradient(160deg,#f7c64f,var(--honey));box-shadow:inset 0 -1.5px 0 rgba(150,80,0,.25),inset 0 1px 0 rgba(255,255,255,.5)}
+.hwg b.on small{color:rgba(110,60,0,.55)}
+.hwg b.now:not(.on){box-shadow:inset 0 0 0 1.5px var(--honey);animation:wfglow3 1.8s ease-in-out infinite}
+@keyframes wfglow3{50%{box-shadow:inset 0 0 0 1.5px transparent}}
+.hwg b.emo{background:var(--bg);font-size:13px;box-shadow:none}
+.hw.today .hwg b.now{animation:hfill .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes hfill{from{transform:scale(.4)}}
+.hw.full .hwg{box-shadow:0 0 0 2.5px rgba(240,170,40,.45),0 4px 10px rgba(150,90,30,.18)}
+.hw .hrn{border:0;background:none;padding:0;cursor:pointer;display:grid;justify-items:center;text-align:center;color:var(--ink);font-size:12.5px;line-height:1.25}
+.hw .hrn small{color:var(--mute);font-size:11px}
+.hw.add .hwg{background:none;box-shadow:none;border:1.5px dashed var(--line)}
+.hw.add .hwg b{background:none;box-shadow:none}
+.hw.add .hwg b.emo{background:none;color:var(--mute)}
+.hw.add .hrn{color:var(--mute)}
+/* Toffee, eating his waffle */
+.pal .hold{animation:munch 2.6s ease-in-out infinite;transform-origin:37px 44px}
+.pal .jaw{transform-origin:32px 35px;animation:chew 2.6s ease-in-out infinite}
+.pal .crumbs rect{animation:crumb 2.6s ease-in infinite;opacity:0}
+.pal .crumbs rect:nth-child(2){animation-delay:.25s}.pal .crumbs rect:nth-child(3){animation-delay:.5s}
+@keyframes munch{0%,55%,100%{transform:none}20%{transform:translate(-1.2px,-2.2px) rotate(-4deg)}35%{transform:translate(-.6px,-1px)}}
+@keyframes chew{0%,15%,60%,100%{transform:none}25%,45%{transform:scaleY(.6) translateY(.4px)}35%{transform:none}}
+@keyframes crumb{0%,25%{opacity:0;transform:none}35%{opacity:1}75%{opacity:0;transform:translateY(16px)}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.pal .hold,.pal .jaw,.pal .crumbs rect{animation:none}}
 
 .pv{background:var(--faint);color:var(--mute);font-size:13px;padding:8px max(16px,4vw);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pv button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 </style>
@@ -1144,7 +1193,7 @@ const snoozed = t => snz(t, today());
 const enter = s => enter0(s, today());
 const inToday = t => inToday0(t, today()) || (!!curPlan?.top?.includes(t.id) && !t.done && !snz(t, today()));
 const isAnytime = t => whenOf(t) === 'anytime' && !inToday(t) && cur(t)?.kind !== 'wait';
-const WHEN = [['today', '🔥', 'Today'], ['date', '📅', 'On a date'], ['anytime', '🗂️', 'Anytime']];
+const WHEN = [['today', '', 'Today'], ['date', '', 'On a date'], ['anytime', '', 'Anytime']];
 const score = t => score0(t, today());
 const log = (t, text) => log0(t, text, me);
 
@@ -1365,7 +1414,7 @@ const relDay = (d, T) => { const n = diff(d, T); return n < -1 ? fmt(d) : n === 
 function subline(t) {
   const T = today(), c = cur(t), bits = [];
   if (t.done) return '<div class="sub">' + chip('', 'cal', 'Finished ' + fmt(ds(new Date(t.doneAt || now())))) + '</div>';
-  if (whenOf(t) === 'today' && !snoozed(t)) bits.push(chip('hot', '', '🔥 Today'));
+  if (whenOf(t) === 'today' && !snoozed(t)) bits.push(chip('hot', '', 'Today'));
   if (c?.kind === 'wait' && !asked(t)) { const f = c.followUp || T; bits.push(f <= T ? chip('hot', 'clock', c.who ? 'Follow up with ' + whoLabel(c.who) : 'Follow up now') : chip('wait', 'clock', (c.who ? 'Waiting on ' + whoLabel(c.who) : 'Waiting') + ' · follow up ' + relDay(f, T))); }
   if (t.deadline) { const d = diff(t.deadline, T); bits.push(chip(d < 0 ? 'hot' : d <= 1 ? 'soon' : '', 'cal', d < 0 ? 'Overdue' : 'Due ' + relDay(t.deadline, T))); }
   if (asked(t)) bits.push(chip('', 'user', nameOf(t.to) + ' ' + lastUpdate(t)));
@@ -1390,7 +1439,7 @@ function row(t, opt) {
   }
   else { tick = '<button class="tick' + pcls(t) + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" title="' + (c.kind === 'wait' ? 'Heard back' : 'Mark this step done') + '" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>'; main = esc(c.text); }
   const cel = justDid?.id === t.id ? '<div class="celebrate">' + esc(justDid.msg) + '</div>' : '';
-  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + (pull ? '<button class="wchip pull" data-act="when" data-w="today"><i>🔥</i>Do it today</button>' : '') + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
+  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + (pull ? '<button class="wchip pull" data-act="when" data-w="today">Do it today</button>' : '') + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
 }
 const empty = (h, p) => '<div class="empty"><span class="ewf" aria-hidden="true"></span><strong>' + h + '</strong>' + p + '</div>';
 function doneToday() {
@@ -1399,12 +1448,13 @@ function doneToday() {
   return head + (showWins ? '<div class="card">' + w.slice().reverse().map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '" data-act="open"><s>' + esc(s.text) + '</s>' + (s.text !== t.title ? '<small>' + esc(t.title) + '</small>' : '') + '</div>').join('') + '</div>' : '');
 }
 function renderToday() {
-  const list = ranked(active().filter(inToday));
-  if (!list.length) { const anyAct = active().length, n = wins(today()).length; return empty(anyAct ? (n ? 'You’re done for today' : 'Nothing needs you today') : 'Start with one task', anyAct ? 'Everything else is waiting on someone or set for a later day.' : 'Type it above as one line. When you tick it, I’ll ask if there’s a next step.') + doneToday(); }
+  const list = ranked(active().filter(inToday)), pl = plate('');
+  if (!showWins) showWins = true;
+  if (!list.length) { const anyAct = active().length, n = wins(today()).length; return pl + doneToday() + empty(anyAct ? (n ? 'You’re done for today' : 'Nothing needs you today') : 'Start with one task', anyAct ? 'Everything else is waiting on someone or set for a later day.' : 'Type it above as one line. When you tick it, I’ll ask if there’s a next step.') + doneToday(); }
   const first = list.slice(0, 3), rest = list.slice(3);
   let seen = true; try { seen = !!localStorage.getItem('chains.hint'); } catch {}
   const hint = seen ? '' : '<div class="hint"><span class="tick demo"></span><span>Tap the circle when you’ve done a step. I’ll ask what comes next. Tap a task for its details.</span><button class="lnk quiet" data-act="hint" aria-label="Dismiss tip">Got it</button></div>';
-  return '<h2>Focus <small>' + (curPlan?.top?.length ? 'Claude’s pick' : 'top ' + first.length + ' of ' + list.length) + '</small><button class="lnk" data-act="plan" id="planBtn">✦ ' + (curPlan ? 'Re-plan' : 'Plan with Claude') + '</button></h2>' + hint + '<div class="list card">' + first.map(row).join('') +
+  return pl + '<h2>Focus <small>' + (curPlan?.top?.length ? 'Claude’s pick' : 'top ' + first.length + ' of ' + list.length) + '</small><button class="lnk" data-act="plan" id="planBtn">✦ ' + (curPlan ? 'Re-plan' : 'Plan with Claude') + '</button></h2>' + hint + '<div class="list card">' + first.map(row).join('') +
     (rest.length && !showMore ? '<button class="more" data-act="more">+ ' + rest.length + ' more for today</button>' : '') + '</div>' +
     (rest.length && showMore ? '<h2>Also today <small>' + rest.length + '</small><button class="lnk quiet" data-act="more">Hide</button></h2><div class="list card">' + rest.map(row).join('') + '</div>' : '') + doneToday();
 }
@@ -1500,24 +1550,24 @@ function renderHome() {
   const act = active();
   let i = 0; const rise = () => ' style="--i:' + (i++) + '"';
   // counts, small, tucked into the corner
-  const minis = '<nav class="minis" aria-label="Lists">' + TILES.map(x => '<a class="mini" href="#' + x.k + '" title="' + x.label + '" style="--h:' + x.h + '"><i>' + x.icon + '</i><b>' + tileItems(x.k).length + '</b><span>' + x.short + '</span></a>').join('') + '</nav>';
-  // 1. today's plate, 2. what's on it today (waiting-on-others lives under Waiting, not here)
-  const todayList = ranked(act.filter(t => inToday(t) && cur(t)?.kind !== 'wait'));
-  const shown = todayList.slice(0, 6);
-  const list = shown.length ? '<div class="list card tlist rise"' + rise() + '>' + shown.map(t => row(t)).join('') + (todayList.length > shown.length ? '<a class="qmore" href="#today">+' + (todayList.length - shown.length) + ' more today</a>' : '') + '</div>'
-    : '<div class="tclear rise"' + rise() + '>Nothing urgent today. <a href="#anytime">Pick something from Anytime</a></div>';
+  const minis = '<nav class="minis" aria-label="Lists">' + TILES.map(x => '<a class="mini" href="#' + x.k + '" title="' + x.label + '"><b>' + tileItems(x.k).length + '</b><span>' + x.short + '</span></a>').join('') + '</nav>';
   // 3. habits as waffle stacks, 4. what's in the oven
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
   const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>In the oven <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + waffle(t, 46) + '<em class="cnt">' + nd + '/' + n + '</em></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
-  return minis + plate(rise(), true) + '<h3 class="sh rise"' + rise() + '>Today <a href="#today">' + (todayList.length ? todayList.length + ' to do' : '') + '</a></h3>' + list + renderHabits() + cards;
+  return minis + plate(rise(), true) + renderHabits() + cards;
 }
 
-// Today's plate: every step you finish today lands on it as a topping from that task's flavour
-function plate(r, always) {
-  const w = wins(today()); if (!w.length && !always) return '';
-  const tops = w.slice(-14).map(({ t }, i) => { const a = i * 2.39996, rr = 22 + (i % 3) * 9; return '<i style="--x:' + (Math.cos(a) * rr).toFixed(1) + '%;--y:' + (Math.sin(a) * rr * .8).toFixed(1) + '%;--d:' + i * 60 + 'ms">' + catOf(t)[4] + '</i>'; }).join('');
-  const sq = Math.min(16, Math.max(4, w.length)), cells = Array.from({ length: sq }, (_, i) => '<b class="' + (i < w.length ? 'f' : '') + '"></b>').join('');
-  return '<button class="plate rise"' + r + ' data-act="wins" aria-expanded="' + showWins + '"><span class="pl"><span class="pw" style="--c:' + Math.ceil(Math.sqrt(sq)) + '">' + cells + '</span><span class="pt">' + tops + '</span></span><span class="ptx"><b>Today’s plate</b><span>' + (w.length ? w.length + ' square' + (w.length > 1 ? 's' : '') + ' done today' : 'Empty so far. Tick a step and it lands here.') + '</span></span>' + (w.length ? '<span class="pcount">' + w.length + '</span>' : '') + '</button>' + (showWins && w.length ? '<div class="card wlist">' + w.slice().reverse().map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '" data-act="open"><span>' + catOf(t)[4] + '</span><s>' + esc(s.text) + '</s>' + (s.text !== t.title ? '<small>' + esc(t.title) + '</small>' : '') + '</div>').join('') + '</div>' : '');
+// Today's plate: one waffle for the whole day. Done squares are syruped (with that task's topping on the plate),
+// empty squares are what's still to do today. Tap it to see the day in full.
+const todayTodo = () => ranked(active().filter(t => inToday(t) && cur(t)?.kind !== 'wait'));
+function plate(r, link) {
+  const w = wins(today()), todo = todayTodo(), next = todo.find(t => cur(t)), nc = next && cur(next);
+  const tops = w.slice(-14).map(({ t }, i) => { const a = i * 2.39996, rr = 24 + (i % 3) * 9; return '<i style="--x:' + (Math.cos(a) * rr).toFixed(1) + '%;--y:' + (Math.sin(a) * rr * .8).toFixed(1) + '%;--d:' + i * 60 + 'ms">' + catOf(t)[4] + '</i>'; }).join('');
+  const total = w.length + todo.length, sq = Math.min(16, Math.max(4, total)), cols = Math.ceil(Math.sqrt(sq));
+  const cells = Array.from({ length: sq }, (_, i) => '<b class="' + (i < w.length ? 'f' : i === w.length && todo.length ? 'c' : i < total ? 't' : '') + '"></b>').join('');
+  const status = !total ? 'Nothing on it yet' : !todo.length ? 'All done for today 🎉' : w.length + ' done · ' + todo.length + ' to go';
+  const nx = nc ? '<div class="pnext" data-id="' + esc(next.id) + '"><button class="tick' + pcls(next) + '" data-act="done" aria-label="Done: ' + esc(nc.text) + '"></button><span class="pnt" data-act="open"><small>Next on your plate</small>' + esc(nc.text) + '</span>' + catIcon(next) + '</div>' : '';
+  return '<section class="plate2 rise"' + r + '><div class="phead" ' + (link ? 'data-act="go-today" role="link" tabindex="0" aria-label="See everything for today"' : '') + '><span class="pl"><span class="pw" style="--c:' + cols + '">' + cells + '</span><span class="pt">' + tops + '</span></span><span class="ptx"><b>Today’s plate</b><span>' + status + '</span></span>' + (link ? '<span class="pgo" aria-hidden="true">›</span>' : '') + '</div>' + nx + '</section>';
 }
 /* ---------- Daily habits: tick once a day, see how often you showed up ---------- */
 let habits = new Map();
@@ -1544,15 +1594,14 @@ function habitRow(h, T) {
   const s = hStats(h, T), wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return '<div class="habit" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hemo" data-act="h-open" aria-label="Open ' + esc(h.title) + '">' + esc(h.emoji) + '</button><div class="hmain" data-act="h-open"><div class="htitle">' + esc(h.title) + '</div><div class="hline">' + esc(hLine(h, s)) + '</div><div class="hweek">' + s.week.map(d => '<span class="hdy' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + (d > T ? ' fut' : '') + '" title="' + d + '"><i></i>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</span>').join('') + '</div></div><button class="htick' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + (s.doneToday ? 'Undo today' : 'Done today') + ': ' + esc(h.title) + '"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button></div>';
 }
-// Habits on Home: a little stack per habit. Each day you do it this week adds a waffle; the dotted ones are your weekly goal.
-function habitStack(h, T) {
-  const s = hStats(h, T), g = Math.min(7, s.goal), n = Math.min(s.wk, 9), slots = Math.max(g, n);
-  let layers = ''; for (let k = 0; k < slots; k++) layers += '<i class="' + (k < n ? 'on' : 'goal') + (k === n - 1 && s.doneToday ? ' new' : '') + '" style="--k:' + k + '"></i>';
-  return '<div class="hs' + (s.doneToday ? ' today' : '') + (s.wk >= s.goal ? ' full' : '') + '" data-hid="' + esc(h.id) + '"><button class="hsb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '"><span class="hsk" style="--n:' + slots + '">' + layers + (s.doneToday ? '<em class="hon">🍯</em>' : '') + '</span><span class="hse">' + esc(h.emoji) + '</span></button><button class="hrn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + s.wk + '/' + s.goal + (s.doneToday ? ' · today ✓' : '') + '</small></button></div>';
+// Habits on Home: a little waffle for the last 7 days. Days you did it fill with honey; today's square glows until you tap it.
+function habitWaffle(h, T) {
+  const s = hStats(h, T), cells = s.week.map((d, i) => { const on = s.set.has(d); return '<b class="' + (on ? 'on' : '') + (d === T ? ' now' : '') + '" style="--i:' + i + '" title="' + esc(pd(d).toLocaleDateString(undefined, { weekday: 'long' })) + '"><small>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</small></b>'; }).join('');
+  return '<div class="hw' + (s.doneToday ? ' today' : '') + (s.wk >= s.goal ? ' full' : '') + '" data-hid="' + esc(h.id) + '"><button class="hwb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '"><span class="hwg">' + cells + '<b class="emo">' + esc(h.emoji) + '</b></span></button><button class="hrn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + s.wk + ' of ' + s.goal + (s.wk >= s.goal ? ' 🍯' : '') + '</small></button></div>';
 }
 function renderHabits() {
   const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">tap a stack when you’ve done it today</span></h3><div class="hstacks rise" style="--i:5">' + list.map(h => habitStack(h, T)).join('') + '<div class="hs add"><button class="hsb" data-act="h-new" aria-label="New habit"><span class="hsk"><i class="goal"></i><i class="goal" style="--k:1"></i></span><span class="hse">＋</span></button><span class="hrn">New</span></div></div>';
+  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">this week · tap when done today</span></h3><div class="hwaffles rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '<div class="hw add"><button class="hwb" data-act="h-new" aria-label="New habit"><span class="hwg">' + '<b></b>'.repeat(7) + '<b class="emo">＋</b></span></button><span class="hrn">New habit</span></div></div>';
 }
 async function saveHabit(h, isNew) {
   habits.set(h.id, h); render(); if (openId === '_h' + h.id) renderSheet();
@@ -1599,7 +1648,7 @@ function habitSubmit(f) {
 // Biscuit: a small teddy bear. Voice: dry wit with a soft, sincere cheer underneath. Short lines, never nagging.
 const PAL_NAME = 'Toffee';
 const pickLine = a => a[Math.floor(Math.random() * a.length)];
-const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#dfa35f"/><stop offset="1" stop-color="#a5622b"/></radialGradient></defs><ellipse cx="32" cy="60" rx="17" ry="3" fill="#000" opacity=".08"/><path d="M14 62c1-11 8-17 18-17s17 6 18 17z" fill="url(#fur)"/><path d="M24 62c.6-6 3.6-9 8-9s7.4 3 8 9z" fill="#ecd2b6"/><g class="ears"><circle cx="15" cy="15" r="7.5" fill="url(#fur)"/><circle cx="49" cy="15" r="7.5" fill="url(#fur)"/><circle cx="15" cy="15" r="3.8" fill="#e7bfa0"/><circle cx="49" cy="15" r="3.8" fill="#e7bfa0"/></g><circle cx="32" cy="28" r="19" fill="url(#fur)"/><ellipse cx="32" cy="35" rx="9" ry="7" fill="#f1dcc6"/><g class="eyes"><ellipse cx="24.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><ellipse cx="39.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><circle cx="25.2" cy="25.6" r=".7" fill="#fff"/><circle cx="40.2" cy="25.6" r=".7" fill="#fff"/></g><path d="M29.5 32.2q2.5-1.6 5 0q-.5 2.4-2.5 2.6q-2-.2-2.5-2.6z" fill="#3a2619"/><path d="M29.5 37.2q2.5 1.8 5 0" fill="none" stroke="#3a2619" stroke-width="1.3" stroke-linecap="round"/><g class="hold" transform="rotate(-7 32 53)"><rect x="23" y="46" width="18" height="14" rx="3.2" fill="#e5ad5f"/><rect x="25" y="48" width="4" height="4" rx="1" fill="#c4661a"/><rect x="30" y="48" width="4" height="4" rx="1" fill="#c4661a"/><rect x="35" y="48" width="4" height="4" rx="1" fill="#f6dcb0"/><rect x="25" y="53.5" width="4" height="4" rx="1" fill="#c4661a"/><rect x="30" y="53.5" width="4" height="4" rx="1" fill="#f6dcb0"/><rect x="35" y="53.5" width="4" height="4" rx="1" fill="#f6dcb0"/><circle cx="22.5" cy="53" r="3.6" fill="url(#fur)"/><circle cx="41.5" cy="53" r="3.6" fill="url(#fur)"/></g></svg>';
+const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".42" cy=".32" r=".78"><stop offset="0" stop-color="#d9a066"/><stop offset=".65" stop-color="#b37437"/><stop offset="1" stop-color="#7f4a1e"/></radialGradient><radialGradient id="snout" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#f3dcbc"/><stop offset="1" stop-color="#d7b28a"/></radialGradient><radialGradient id="inear" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#a8683a"/><stop offset="1" stop-color="#7a4520"/></radialGradient><filter id="fuzz" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.4"/></filter><mask id="bite"><rect x="0" y="0" width="64" height="64" fill="#fff"/><circle cx="31.5" cy="38.5" r="3.6" fill="#000"/><circle cx="34.5" cy="37" r="2.6" fill="#000"/></mask></defs><ellipse cx="32" cy="61.5" rx="17" ry="2.4" fill="#000" opacity=".1"/><g filter="url(#fuzz)"><ellipse cx="32" cy="51" rx="16.5" ry="11.5" fill="url(#fur)"/><ellipse cx="32" cy="53" rx="9.5" ry="7.5" fill="#d6a874" opacity=".7"/><ellipse cx="22" cy="59.5" rx="5.5" ry="3.6" fill="#9b5f2c"/><ellipse cx="42" cy="59.5" rx="5.5" ry="3.6" fill="#9b5f2c"/><g class="ears"><circle cx="16.5" cy="14.5" r="7" fill="url(#fur)"/><circle cx="47.5" cy="14.5" r="7" fill="url(#fur)"/><circle cx="16.8" cy="15" r="3.9" fill="url(#inear)"/><circle cx="47.2" cy="15" r="3.9" fill="url(#inear)"/></g><ellipse cx="32" cy="27.5" rx="18" ry="16" fill="url(#fur)"/></g><ellipse cx="22.5" cy="31.5" rx="3" ry="1.8" fill="#e08a6a" opacity=".22"/><ellipse cx="41.5" cy="31.5" rx="3" ry="1.8" fill="#e08a6a" opacity=".22"/><ellipse cx="32" cy="33" rx="8.2" ry="6.4" fill="url(#snout)"/><g class="eyes"><ellipse cx="24.8" cy="25" rx="2.3" ry="2.6" fill="#1e120b"/><ellipse cx="39.2" cy="25" rx="2.3" ry="2.6" fill="#1e120b"/><circle cx="25.6" cy="24.1" r=".85" fill="#fff"/><circle cx="40" cy="24.1" r=".85" fill="#fff"/><circle cx="24.2" cy="26" r=".4" fill="#fff" opacity=".5"/><circle cx="38.6" cy="26" r=".4" fill="#fff" opacity=".5"/></g><path d="M22.3 21.2q2.4-1.4 4.8-.2M36.9 21q2.4-1.2 4.8.2" fill="none" stroke="#6e3d17" stroke-width=".8" stroke-linecap="round" opacity=".6"/><path d="M29.4 30.2q2.6-1.5 5.2 0q-.4 2.3-2.6 2.6q-2.2-.3-2.6-2.6z" fill="#2a1a12"/><ellipse cx="31.2" cy="30.6" rx="1" ry=".45" fill="#fff" opacity=".35"/><path d="M32 32.8v1.6" stroke="#5a3520" stroke-width=".7"/><g class="jaw"><path d="M29.6 35.2q1.2 1.2 2.4 0q1.2 1.2 2.4 0" fill="none" stroke="#5a3520" stroke-width=".8" stroke-linecap="round"/></g><g class="hold"><g mask="url(#bite)" transform="rotate(-14 37 42)"><rect x="29" y="36" width="17" height="13" rx="3" fill="#e2a95a"/><g fill="#c8782c" opacity=".75"><rect x="31" y="38" width="3.6" height="3.4" rx=".9"/><rect x="35.8" y="38" width="3.6" height="3.4" rx=".9"/><rect x="40.6" y="38" width="3.6" height="3.4" rx=".9"/><rect x="31" y="43" width="3.6" height="3.4" rx=".9"/><rect x="35.8" y="43" width="3.6" height="3.4" rx=".9"/><rect x="40.6" y="43" width="3.6" height="3.4" rx=".9"/></g><path d="M36 36.5q3 2 6 .5q1 2 3 1" fill="none" stroke="#b5561a" stroke-width="1.3" stroke-linecap="round"/></g><g filter="url(#fuzz)"><ellipse cx="27" cy="45" rx="4.2" ry="3.6" fill="url(#fur)"/><ellipse cx="47" cy="42.5" rx="4.2" ry="3.6" fill="url(#fur)"/></g></g><g class="crumbs" fill="#d9993f"><rect x="30" y="41" width="1.4" height="1.4" rx=".3"/><rect x="33" y="42" width="1.1" height="1.1" rx=".3"/><rect x="28.5" y="43" width="1" height="1" rx=".3"/></g></svg>';
 let buddyMode = null, buddyIdx = 0, buddyMsg = null;
 const bKey = id => 'chains.pal.' + today() + '.' + id;
 const bSeen = id => { try { return !!localStorage.getItem(bKey(id)); } catch { return false; } };
@@ -1642,7 +1691,7 @@ function renderBuddy() {
     const p = ps[buddyIdx % ps.length];
     body = '<div ' + (p.hid ? 'data-hid="' + esc(p.hid) + '"' : 'data-id="' + esc(p.tid) + '"') + ' data-pid="' + esc(p.id) + '"><p>' + p.text + '</p><div class="bbtns">' + p.btns.map(([a, l, cls, f, d]) => '<button class="pill' + (cls ? ' ' + cls : '') + '" data-act="' + a + '"' + (f ? ' data-focus="' + f + '"' : '') + (d ? ' data-d="' + d + '"' : '') + '>' + l + '</button>').join('') + '</div>' + (ps.length > 1 ? '<div class="bfoot"><span>' + (buddyIdx % ps.length + 1) + ' of ' + ps.length + '</span><button class="lnk" data-act="b-skip">Next question ›</button></div>' : '') + '</div>';
   } else if (buddyMode === 'menu') {
-    body = '<p><b>' + PAL_NAME + ' here.</b> ' + (buddyMsg ? esc(buddyMsg) : pickLine(['What are we tackling?', 'Reporting for duty. Small duty. I’m a small bear.', 'Need a hand? I have two. They’re paws, but still.'])) + '</p><div class="bmenu">' + (ps.length ? '<button data-act="b-ask">💬 ' + ps.length + ' thing' + (ps.length > 1 ? 's' : '') + ' I’ve been meaning to ask</button>' : '') + '<button data-act="b-what">👉 What should I do now?</button><button data-act="b-add">✏️ Add a task</button><button data-act="plan">✨ Plan my day <small>uses Claude</small></button><button data-act="b-how">❓ How does this work?</button></div>';
+    body = '<p><b>' + PAL_NAME + ' here.</b> ' + (buddyMsg ? esc(buddyMsg) : pickLine(['What are we tackling?', 'Reporting for duty. Small duty. I’m a small bear.', 'Need a hand? I have two. One’s holding a waffle, but still.'])) + '</p><div class="bmenu">' + (ps.length ? '<button data-act="b-ask">💬 ' + ps.length + ' thing' + (ps.length > 1 ? 's' : '') + ' I’ve been meaning to ask</button>' : '') + '<button data-act="b-what">👉 What should I do now?</button><button data-act="b-add">✏️ Add a task</button><button data-act="plan">✨ Plan my day <small>uses Claude</small></button><button data-act="b-how">❓ How does this work?</button></div>';
   } else if (buddyMode === 'how') {
     body = '<p><b>Every task is a waffle of small squares.</b> You only see the next one. Tick it and I’ll ask what comes next, so nothing quietly goes stale at the bottom of a list.</p><p>Finished squares fill with syrup. Finish the whole waffle and it gets a topping.</p><p>Waiting on someone? Mark the step “waiting” and I’ll remember to be annoying about it on the follow-up day. You’re welcome.</p><div class="bbtns"><button class="pill" data-act="b-pal">Back</button></div>';
   }
@@ -1769,7 +1818,7 @@ function nextChoices(t) {
   return '<div class="nxq">' + (lastDone ? '🎉 <b>“' + esc(lastDone.text) + '” is done.</b> What happens next?' : '<b>What’s the first step?</b>') + '</div><div class="nxopts">' +
     '<button class="nxo ok" data-act="finish"><span class="nxi">✓</span><span class="nxt"><b>That’s it, task complete</b><small>Move “' + esc(t.title) + '” to Done</small></span><span class="nxc">›</span></button>' +
     '<form class="nxo add" data-form="next"><span class="nxi">＋</span><input name="s" placeholder="Type the next step…" aria-label="Next step" autocomplete="off"><button class="addbtn" type="submit">Add</button></form>' +
-    '<button class="nxo" data-act="nwait" data-d="3"><span class="nxi">⏳</span><span class="nxt"><b>Waiting on someone</b><small>I’ll remind you to follow up in 3 days</small></span><span class="nxc">›</span></button>' +
+    '<button class="nxo" data-act="nwait" data-d="3"><span class="nxi"></span><span class="nxt"><b>Waiting on someone</b><small>I’ll remind you to follow up in 3 days</small></span><span class="nxc">›</span></button>' +
     '<button class="nxo" data-act="sz" data-d="1"><span class="nxi">🌙</span><span class="nxt"><b>Decide tomorrow</b><small>Ask me again tomorrow</small></span><span class="nxc">›</span></button></div>';
 }
 function renderNextSheet() {
@@ -1782,7 +1831,7 @@ function whenPicker(t) {
 }
 function setWhen(t, w) {
   act(t, '', x => { if (w === 'today') { x.priority = 2; x.snoozeUntil = null; } else if (w === 'date') { x.priority = x.priority === 2 ? 0 : x.priority; if (!x.deadline) x.deadline = addDays(today(), 1); } else { x.priority = x.priority === 2 ? 0 : x.priority; x.deadline = null; } log(x, w === 'today' ? 'Set for today' : w === 'date' ? 'Set for ' + fmt(x.deadline) : 'Moved to Anytime'); });
-  showToast(w === 'today' ? '🔥 On Today: ' + t.title : w === 'date' ? '📅 ' + t.title + ': ' + fmt(t.deadline) : '🗂️ Moved to Anytime', true);
+  showToast(w === 'today' ? 'On Today: ' + t.title : w === 'date' ? t.title + ': ' + fmt(t.deadline) : 'Moved to Anytime', true);
   if (openId === t.id) { renderSheet(); if (w === 'date') setTimeout(() => $('#sheet .wdate')?.showPicker?.(), 50); }
 }
 function hero(t) {
@@ -1834,6 +1883,7 @@ document.addEventListener('click', async e => {
     case 'import': return openImport();
     case 'more': showMore = !showMore; return render();
     case 'wins': showWins = !showWins; return render();
+    case 'go-today': location.hash = 'today'; return;
     case 'hint': try { localStorage.setItem('chains.hint', '1'); } catch {} return render();
     case 'later': menuId = menuId === t.id ? null : t.id; return renderSheet();
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);
@@ -1870,7 +1920,7 @@ document.addEventListener('submit', async e => {
     const q = quickWhen(p), pr = q.w === 'today' ? 2 : p.priority === 2 ? 0 : p.priority, dl = q.w === 'date' ? q.date || addDays(today(), 1) : q.w === 'today' ? p.deadline : null;
     const t = newTask({ title: p.title, from: me, to, deadline: dl, priority: pr, steps: p.steps }, today(), me);
     $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = null; addOpen = false; persist(t); renderParse(); $('#qbtn').hidden = true; ironPop('Fresh waffle', t.title);
-    if (to === me) { showToast(q.w === 'today' ? '🔥 Added to Today' : q.w === 'date' ? '📅 Added for ' + fmt(dl) : '🗂️ Added to Anytime', true); return; }
+    if (to === me) { showToast(q.w === 'today' ? 'Added to Today' : q.w === 'date' ? 'Added for ' + fmt(dl) : 'Added to Anytime', true); return; }
     showToast(to !== me ? 'Asked ' + nameOf(to) + '. Follow it under Family.' : 'Added ' + t.title);
     if (!['home', 'today', 'all'].includes(view)) location.hash = 'home';
     return;

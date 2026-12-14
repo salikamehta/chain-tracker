@@ -708,7 +708,7 @@ body{background-color:var(--page);background-image:linear-gradient(var(--grid) 2
 .mini b{font:600 13.5px/1 Fraunces,Georgia,serif}
 .mini span{color:var(--mute)}
 .mini:hover{background:var(--accsoft)}
-@media(max-width:520px){.mini span{display:none}.mini{padding:0 8px 0 7px}.minis{gap:5px}}
+@media(max-width:520px){.mini{padding:0 8px;gap:3px;font-size:11.5px}.minis{gap:4px}}
 
 body[data-view=home] .head{margin-bottom:0}
 .plate{margin-top:0;padding:16px 18px 16px 14px;position:relative}
@@ -741,3 +741,52 @@ body[data-view=home] .head{margin-bottom:0}
 .hs.add .hsb{background:none;box-shadow:none;border:1.5px dashed var(--line)}
 .hs.add .hrn{color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.hsk i.new,.hon{animation:none}}
+
+/* ===== Plate v2: today in one card ===== */
+.plate2{margin-top:0;border-radius:22px;background:var(--bg);box-shadow:var(--shadow);border:1px solid light-dark(#f1e2c9,#3a2c1f);overflow:hidden}
+.phead{display:flex;align-items:center;gap:16px;padding:16px 16px 14px 14px;cursor:pointer}
+.phead[role=link]:hover .pgo{transform:translateX(3px)}
+.plate2 .pl{width:108px;height:108px}
+.plate2 .pw{width:64px;height:64px}
+.pw b.c{background:var(--pocket);box-shadow:inset 0 0 0 1.5px var(--syrup);animation:wfglow2 1.8s ease-in-out infinite}
+.pw b.t{background:var(--pocket)}
+@keyframes wfglow2{50%{box-shadow:inset 0 0 0 1.5px transparent}}
+.plate2 .ptx{flex:1}
+.plate2 .ptx b{font-size:20px}
+.pgo{font-size:26px;color:var(--mute);transition:transform .15s;padding-right:4px}
+.pnext{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px dashed light-dark(#eedfc6,#3a2c1f);background:light-dark(#fffaf1,#251c15)}
+.pnext .pnt{flex:1;cursor:pointer;font-weight:500;line-height:1.3}
+.pnext .pnt small{display:block;font-weight:400;font-size:11.5px;color:var(--mute)}
+.tclear,.tlist{display:none}
+/* ===== Habits as week waffles ===== */
+.hwaffles{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.hwaffles::-webkit-scrollbar{display:none}
+.hw{flex:none;width:96px;display:grid;justify-items:center;gap:6px;align-content:start}
+.hwb{border:0;padding:0;background:none;cursor:pointer;transition:transform .15s}
+.hwb:active{transform:scale(.95)}
+.hwg{display:grid;grid-template-columns:repeat(4,19px);gap:3px;padding:5px;border-radius:12px;background:var(--batter);box-shadow:0 4px 10px rgba(150,90,30,.18),inset 0 1.5px 0 rgba(255,255,255,.3),inset 0 -2.5px 0 var(--batter2)}
+.hwg b{height:19px;border-radius:4.5px;background:var(--pocket);box-shadow:inset 0 2px 3px rgba(120,60,10,.2);display:grid;place-items:center;transition:background .3s}
+.hwg b small{font-size:8.5px;font-weight:600;color:light-dark(rgba(120,70,20,.45),rgba(240,200,150,.35))}
+.hwg b.on{background:linear-gradient(160deg,#f7c64f,var(--honey));box-shadow:inset 0 -1.5px 0 rgba(150,80,0,.25),inset 0 1px 0 rgba(255,255,255,.5)}
+.hwg b.on small{color:rgba(110,60,0,.55)}
+.hwg b.now:not(.on){box-shadow:inset 0 0 0 1.5px var(--honey);animation:wfglow3 1.8s ease-in-out infinite}
+@keyframes wfglow3{50%{box-shadow:inset 0 0 0 1.5px transparent}}
+.hwg b.emo{background:var(--bg);font-size:13px;box-shadow:none}
+.hw.today .hwg b.now{animation:hfill .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes hfill{from{transform:scale(.4)}}
+.hw.full .hwg{box-shadow:0 0 0 2.5px rgba(240,170,40,.45),0 4px 10px rgba(150,90,30,.18)}
+.hw .hrn{border:0;background:none;padding:0;cursor:pointer;display:grid;justify-items:center;text-align:center;color:var(--ink);font-size:12.5px;line-height:1.25}
+.hw .hrn small{color:var(--mute);font-size:11px}
+.hw.add .hwg{background:none;box-shadow:none;border:1.5px dashed var(--line)}
+.hw.add .hwg b{background:none;box-shadow:none}
+.hw.add .hwg b.emo{background:none;color:var(--mute)}
+.hw.add .hrn{color:var(--mute)}
+/* Toffee, eating his waffle */
+.pal .hold{animation:munch 2.6s ease-in-out infinite;transform-origin:37px 44px}
+.pal .jaw{transform-origin:32px 35px;animation:chew 2.6s ease-in-out infinite}
+.pal .crumbs rect{animation:crumb 2.6s ease-in infinite;opacity:0}
+.pal .crumbs rect:nth-child(2){animation-delay:.25s}.pal .crumbs rect:nth-child(3){animation-delay:.5s}
+@keyframes munch{0%,55%,100%{transform:none}20%{transform:translate(-1.2px,-2.2px) rotate(-4deg)}35%{transform:translate(-.6px,-1px)}}
+@keyframes chew{0%,15%,60%,100%{transform:none}25%,45%{transform:scaleY(.6) translateY(.4px)}35%{transform:none}}
+@keyframes crumb{0%,25%{opacity:0;transform:none}35%{opacity:1}75%{opacity:0;transform:translateY(16px)}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.pal .hold,.pal .jaw,.pal .crumbs rect{animation:none}}
