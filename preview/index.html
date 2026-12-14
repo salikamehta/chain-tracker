@@ -1487,6 +1487,22 @@ async function calMake() {
   const { data, error } = await sb.rpc('new_cal_token'); if (error) return showToast('Could not connect: ' + error.message);
   profile = { ...(profile || {}), calendar: data }; renderSheet(); showToast('Calendar link ready. Tap “Open in Google Calendar”.');
 }
+// One-off move from the first (Claude artifact) tracker: same task shape, new ids, skips samples and repeats
+async function importOld(file) {
+  let list; try { list = JSON.parse(await file.text()); } catch { return showToast('That file isn’t a tracker export'); }
+  if (!Array.isArray(list)) list = list.tasks || [];
+  const have = new Set([...tasks.values()].map(t => t.src)); let n = 0;
+  for (const o of list) {
+    if (!o || o.example || !o.title || have.has('old:' + o.id)) continue;
+    const t = newTask({ title: o.title, from: me, to: me, deadline: o.deadline, priority: o.priority, steps: o.steps, notes: o.notes || '', src: 'old:' + o.id }, today(), me);
+    t.steps = (o.steps || []).map(normStep); if (!t.steps.length) t.steps = [normStep({ text: o.title })];
+    t.done = !!o.done; t.doneAt = o.doneAt || null; t.snoozeUntil = o.snoozeUntil || null; t.created = o.created || now();
+    t.log = Array.isArray(o.log) ? o.log.slice(-30).map(l => ({ ts: l.ts, text: l.text, by: me })) : t.log;
+    persist(t, true); n++;
+  }
+  render(); showToast(n ? 'Brought in ' + n + ' task' + (n > 1 ? 's' : '') : 'Nothing new to bring in');
+}
+document.addEventListener('change', e => { if (e.target.id === 'oldImp' && e.target.files[0]) importOld(e.target.files[0]); });
 function renderSettings() {
   const wa = profile?.whatsapp;
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">Settings</span><button class="btn sm ghost" data-act="close">Close</button></div>' +
@@ -1494,6 +1510,7 @@ function renderSettings() {
     (!cfg.botNumber ? '' : '<h2>WhatsApp</h2>') + (!cfg.botNumber ? '' : wa ? '<p>Linked to <b>' + esc(wa) + '</b>. Message <a href="https://wa.me/' + esc(cfg.botNumber) + '" target="_blank" rel="noopener">+' + esc(cfg.botNumber) + '</a> things like “renew car insurance by 20th” or “called the agent, waiting for a quote”.</p><label class="setrow"><input type="checkbox" data-act="brief" ' + (profile.brief ? 'checked' : '') + '> Send me a morning brief at 8 AM</label><button class="btn sm ghost danger" data-act="unlink">Unlink WhatsApp</button>' :
       '<p>Send tasks and updates from WhatsApp. Tap below to get a code, then send it to the bot.</p><div id="linkbox"><button class="btn go sm" data-act="linkcode">Link my WhatsApp</button></div>') +
     '<h2>Google Calendar</h2>' + calBox() +
+    '<h2>Bring in your old tracker</h2><p class="meta">Pick the file Claude made from your earlier tracker (old-tracker.json). Each task comes in once.</p><label class="btn sm file">Choose file<input type="file" accept=".json,application/json" id="oldImp" hidden></label>' +
     '<h2>Install on your phone</h2><p class="meta">iPhone: open this page in Safari, tap Share, then “Add to Home Screen”. Android: open the Chrome menu and tap “Install app”.</p>' +
     '<div class="acts"><button class="btn" data-act="signout">Sign out</button></div>';
 }
@@ -1652,6 +1669,7 @@ function showAuth() {
   $('#app').hidden = true; $('#auth').hidden = false;
   const join = new URLSearchParams(location.search).get('join'); if (join) { localStorage.setItem('chains.join', join); $('#joinNote').hidden = false; }
   $('#phoneForm').hidden = !cfg.phoneAuth;
+  $('#google').hidden = !cfg.googleAuth; $('.or').hidden = !cfg.googleAuth;
   const redirectTo = location.origin + '/';
   $('#google').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
   $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim(); const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } }); $('#authMsg').textContent = error ? error.message : 'Check your email for a sign-in link.'; };

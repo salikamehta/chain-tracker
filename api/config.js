@@ -7,5 +7,6 @@ export function GET() {
     supabaseAnonKey: process.env.SUPABASE_ANON_KEY || null,
     botNumber: (process.env.WHATSAPP_BOT_NUMBER || '').replace(/\D/g, '') || null,
     phoneAuth: process.env.PHONE_AUTH === '1',
+    googleAuth: process.env.GOOGLE_AUTH === '1',
   });
 }
