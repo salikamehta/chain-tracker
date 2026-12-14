@@ -393,7 +393,11 @@ function render() {
   const typing = !!$('#qin').value.trim(); qf.hidden = true; $('#qbtn').hidden = !typing;
   const lists = { home: ['Home', ''], today: ['Today', td.length], anytime: ['Anytime', act.filter(isAnytime).length], waiting: ['Waiting', wt.length], upcoming: ['Coming up', ''], menu: ['Menu', ''], cafe: ['Café', ''], family: ['Groups', famN], all: ['All tasks', act.length], done: ['Done', ''] };
   $('#tabs').innerHTML = Object.entries(lists).map(([k, [v, n]]) => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"' + (k === view ? ' aria-current="page"' : '') + '><i>' + IC[k] + '</i>' + v + (n ? '<span>' + n + '</span>' : '') + '</a>').join('');
-  $('#btabs').innerHTML = ['home', 'menu', 'cafe', 'all', 'family'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'anytime', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
+  // Phones: four tabs plus More, which holds everything the laptop sidebar has
+  const moreOn = ['today', 'anytime', 'waiting', 'upcoming', 'all', 'done'].includes(view);
+  $('#btabs').innerHTML = ['home', 'menu', 'cafe', 'family'].map(k => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"><i>' + IC[k] + '</i>' + lists[k][0] + (lists[k][1] ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('') +
+    '<button type="button" class="' + (moreOn ? 'on' : '') + '" data-act="mtab"><i>' + MOREI + '</i>More</button>';
+  moreLists = lists;
   $('#sfoot').innerHTML = '<button class="lnk" data-act="import">Bring in bills</button><span class="lnk" id="sync2">' + esc(syncText) + '</span>';
   $('.foot').innerHTML = '<a class="lnk" href="#done">Done</a><button class="lnk" data-act="import">Bring in bills</button><span id="sync">' + esc(syncText) + '</span>';
   $('#vt').textContent = view === 'home' ? new Date().toLocaleDateString(undefined, { weekday: 'long' }) : VIEWS[view];
@@ -1289,6 +1293,7 @@ async function remindSave(t, fd) {
 function renderSheet() {
   if (openId === '_import') return renderImport();
   if (openId === '_settings') return renderSettings();
+  if (openId === '_more') return renderMoreSheet();
   if (openId === '_areas') return renderAreasSheet();
   if (openId.startsWith('_cast')) return castSheet(openId.slice(5));
   if (openId.startsWith('_h')) return renderHabitSheet();
@@ -1367,6 +1372,8 @@ document.addEventListener('click', async e => {
     case 'nxopen': return openSheet('_n' + t.id);
     case 'calmake': return calMake();
     case 'tour': closeSheet(); return tourStart();
+    case 'mtab': return openSheet('_more');
+    case 'msettings': await loadProfile(); return openSheet('_settings');
     case 'pwlater': try { localStorage.setItem('waffle.pwnudge', '1'); } catch {} return render();
     case 'gcheck': return gcalSync(true);
     case 'gcancel': gcalPick = null; return renderSheet();
@@ -1457,6 +1464,15 @@ $('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeS
 $('#gear').onclick = async () => { await loadProfile(); openSheet('_settings'); };
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { view = h; menuId = null; render(); scrollTo(0, 0); } });
 let lastDay = today(); setInterval(() => { if (today() !== lastDay) { lastDay = today(); curPlan = null; render(); } }, 60000);
+
+// "More" on phones: every list, plus bills and settings
+let moreLists = {};
+const MOREI = '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="12.5" cy="8" r="1.4"/></svg>';
+function renderMoreSheet() {
+  const L = moreLists, row = (k) => '<a class="mrow" href="#' + k + '" data-act="close"><i>' + IC[k] + '</i><span>' + L[k][0] + '</span>' + (L[k][1] ? '<b>' + L[k][1] + '</b>' : '') + '<em>›</em></a>';
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">More</span><button class="btn sm ghost" data-act="close">Close</button></div><div class="mlist">' + ['today', 'anytime', 'waiting', 'upcoming', 'all', 'done'].map(row).join('') + '</div><div class="mlist">' +
+    '<button class="mrow" data-act="import"><i>' + IC.done + '</i><span>Bring in bills</span><em>›</em></button><button class="mrow" data-act="msettings"><i>' + MOREI + '</i><span>Settings</span><em>›</em></button></div>';
+}
 
 /* ---------- password, so a second device doesn't need the email link ---------- */
 const hasPw = () => !!session?.user?.user_metadata?.has_pw;
