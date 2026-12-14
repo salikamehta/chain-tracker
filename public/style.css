@@ -622,3 +622,80 @@ h1{font-weight:600}
 .up2{box-shadow:0 1px 2px rgba(80,50,20,.05),0 10px 30px light-dark(hsl(var(--h,36) 60% 45% / .12),rgba(0,0,0,.35))}
 .pw{width:52px;height:52px}
 .wf.dwf{margin-left:10px;vertical-align:-3px}.row.fin .ttl{text-decoration:none}.row.fin .ttl{color:var(--mute)}
+
+/* ===== Waffle all the way through ===== */
+:root{--grid:light-dark(rgba(196,120,40,.06),rgba(240,170,80,.035));--pocketbg:light-dark(#fff8ec,#2a1d12);--batter2:light-dark(#dfa458,#6a4421)}
+body{background-color:var(--page);background-image:linear-gradient(var(--grid) 2px,transparent 2px),linear-gradient(90deg,var(--grid) 2px,transparent 2px);background-size:30px 30px;background-attachment:fixed}
+.side{background:color-mix(in srgb,var(--side) 88%,transparent);backdrop-filter:blur(2px)}
+/* the four counts sit in the pockets of one big waffle */
+.tiles2{background:var(--batter);padding:8px;border-radius:22px;gap:8px;box-shadow:0 8px 20px rgba(150,90,30,.18),inset 0 2px 0 rgba(255,255,255,.28),inset 0 -3px 0 var(--batter2)}
+.t2{background:var(--pocketbg);border-radius:13px;box-shadow:inset 0 3px 6px rgba(120,60,10,.2),inset 0 -1px 0 rgba(255,255,255,.4)}
+.t2:hover{transform:none;background:light-dark(#fffcf5,#33241656)}
+.t2 b{font-family:Fraunces,Georgia,serif;font-size:24px}
+/* ticks are waffle pockets that fill with syrup */
+.tick{border-radius:7px;box-shadow:inset 0 2px 3px rgba(120,60,10,.12)}
+.tick.done,.tick.ask-on{background:linear-gradient(160deg,color-mix(in srgb,var(--syrup) 80%,#fff),var(--syrup));border-color:var(--syrup);box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+.tick.done::before,.tick.ask-on::before{border-color:#fff}
+/* section headings carry a tiny waffle square */
+.sh::before{content:'';flex:none;width:13px;height:13px;margin-right:8px;align-self:center;border-radius:3.5px;background:linear-gradient(var(--batter) 0 0) padding-box,var(--batter);background-image:linear-gradient(90deg,transparent 5px,var(--batter2) 5px 7px,transparent 7px),linear-gradient(transparent 5px,var(--batter2) 5px 7px,transparent 7px);background-color:var(--batter)}
+.sh a{margin-left:auto}
+/* syrup drips over the Up next card */
+.up2{padding-top:24px}
+.up2::before{height:15px;background:var(--syrup);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 15'%3E%3Cpath d='M0 0h160v5c-4 0-5 2-6 5-1 4-5 4-6 0-1-3-3-5-8-5-6 0-8 1-10 2-2 1-3 7-6 7s-4-6-6-7c-4-2-9-2-14-2s-9 1-11 3c-1 2-2 3-4 3s-3-2-4-3c-3-2-7-3-12-3s-10 2-12 4c-1 1-1 5-4 5s-3-5-5-6C48 6 44 5 38 5c-7 0-10 2-12 5-1 2-2 4-4 4s-3-3-4-5c-2-3-5-4-9-4S2 5 0 5z'/%3E%3C/svg%3E") 0 0/160px 15px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 15'%3E%3Cpath d='M0 0h160v5c-4 0-5 2-6 5-1 4-5 4-6 0-1-3-3-5-8-5-6 0-8 1-10 2-2 1-3 7-6 7s-4-6-6-7c-4-2-9-2-14-2s-9 1-11 3c-1 2-2 3-4 3s-3-2-4-3c-3-2-7-3-12-3s-10 2-12 4c-1 1-1 5-4 5s-3-5-5-6C48 6 44 5 38 5c-7 0-10 2-12 5-1 2-2 4-4 4s-3-3-4-5c-2-3-5-4-9-4S2 5 0 5z'/%3E%3C/svg%3E") 0 0/160px 15px repeat-x}
+.bigbtn{box-shadow:0 4px 14px rgba(170,90,25,.3),inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.12)}
+/* nav: the current list is a pressed-in pocket */
+.snav a.on{background:var(--pocketbg);box-shadow:inset 0 2px 5px rgba(120,60,10,.16)}
+@media(max-width:860px){.bnav a.on i{background:var(--pocketbg);box-shadow:0 0 0 6px var(--pocketbg),inset 0 2px 4px rgba(120,60,10,.15)}}
+/* cards get a soft golden edge, like a waffle's crisp rim */
+.card,.ccard,.plate,.up2,.queue{border:1px solid light-dark(#f1e2c9,#3a2c1f)}
+/* toppings fly up from the square you tick */
+.tpop{position:fixed;z-index:41;font-style:normal;font-size:18px;line-height:1;pointer-events:none;transform:translate(-50%,-50%);animation:tpop .9s cubic-bezier(.2,.8,.3,1) both}
+@keyframes tpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% - 54px)) rotate(var(--r)) scale(1);opacity:0}}
+/* Toffee and his waffle */
+.pal .hold{transform-origin:32px 53px;animation:holdbob 3.2s ease-in-out infinite}
+@keyframes holdbob{50%{transform:rotate(-7deg) translateY(-.6px)}}
+/* sign-in: a little stack with syrup and berries */
+.authstack{display:block;width:132px;height:auto;margin:0 auto 6px;animation:bob 3.6s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(160,90,30,.22))}
+/* empty states show a plain waffle waiting */
+.ewf{display:block;width:46px;height:46px;margin:0 auto 10px;background:url(/icon.svg) center/cover;border-radius:12px;opacity:.85;filter:saturate(.8)}
+@media(prefers-reduced-motion:reduce){.tpop,.pal .hold,.authstack{animation:none}}
+/* task finished: the waffle is served */
+.serve{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:light-dark(rgba(250,244,234,.72),rgba(21,17,13,.72));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:svin .25s ease both;cursor:pointer}
+.serve.out{animation:svout .4s ease forwards}
+.sv{display:grid;justify-items:center;gap:4px;text-align:center;padding:24px 28px 20px;border-radius:26px;background:var(--bg);box-shadow:0 20px 50px rgba(110,60,20,.25);border:1px solid light-dark(#f1e2c9,#3a2c1f);animation:svpop .45s cubic-bezier(.3,1.5,.5,1) both}
+.sv b{font:600 22px/1.2 Fraunces,Georgia,serif;margin-top:6px}
+.sv>span{color:var(--mute);font-size:13.5px;max-width:240px}
+.svplate{position:relative;width:170px;height:150px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,light-dark(#fff,#2d241c) 56%,light-dark(#efe4d3,#3a2e23) 57%,light-dark(#f8f1e6,#2a2119) 70%,transparent 71%)}
+.svw{transform:rotate(-6deg)}
+.svw .p{animation:svfill .5s ease both}
+.svw .p:nth-child(2){animation-delay:.15s}.svw .p:nth-child(3){animation-delay:.22s}.svw .p:nth-child(4){animation-delay:.29s}.svw .p:nth-child(5){animation-delay:.36s}.svw .p:nth-child(6){animation-delay:.43s}.svw .p:nth-child(7){animation-delay:.5s}.svw .p:nth-child(8){animation-delay:.57s}.svw .p:nth-child(9){animation-delay:.64s}.svw .p:nth-child(n+10){animation-delay:.7s}
+@keyframes svfill{from{fill:var(--pocket)}to{fill:var(--syrup)}}
+.svsyrup{position:absolute;left:25px;top:38px;width:120px;height:40px;overflow:visible}
+.svsyrup path{fill:none;stroke:var(--syrup);stroke-width:5;stroke-linecap:round;stroke-dasharray:140;stroke-dashoffset:140;animation:pour .7s .1s ease-out forwards;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
+@keyframes pour{to{stroke-dashoffset:0}}
+.svtop{position:absolute;left:50%;top:44%;font-size:34px;line-height:1;transform:translate(-50%,-50%);animation:tdrop .55s .75s cubic-bezier(.3,1.6,.5,1) both}
+.svtop i{position:absolute;font-style:normal;font-size:22px;animation:tdrop .5s .95s cubic-bezier(.3,1.6,.5,1) both}
+.svtop i:first-child{left:-30px;top:18px}.svtop i:last-child{left:34px;top:10px;animation-delay:1.05s}
+@keyframes tdrop{from{translate:0 -60px;scale:.4;opacity:0}}
+.svtop i{transform:none}
+@keyframes svin{from{opacity:0}}
+@keyframes svout{to{opacity:0}}
+@keyframes svpop{from{transform:scale(.85) translateY(10px);opacity:0}}
+/* clearer topping pop on each step */
+.tpop{font-size:22px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+@keyframes tpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{opacity:1;transform:translate(-50%,-80%) scale(1.15)}100%{transform:translate(calc(-50% + var(--x)),calc(-50% - 70px)) rotate(var(--r)) scale(.9);opacity:0}}
+/* adding: the waffle iron */
+.iron{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));z-index:55;display:grid;justify-items:center;gap:1px;padding:10px 18px 12px;border-radius:20px;background:var(--bg);border:1px solid light-dark(#f1e2c9,#3a2c1f);box-shadow:0 14px 36px rgba(110,60,20,.22);pointer-events:none;transform:translateX(-50%);animation:irin .3s cubic-bezier(.3,1.4,.5,1) both,irout .35s 1.5s ease forwards;max-width:min(300px,86vw);text-align:center}
+@media(min-width:861px){.iron{bottom:40px}}
+.iron svg{width:84px;height:68px;overflow:visible}
+.iron b{font:600 15px/1.2 Fraunces,Georgia,serif}
+.iron span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.iron .lid{transform-origin:69px 43px;animation:lid 1.2s .15s ease-in-out both}
+.iron .hop{transform-origin:40px 30px;animation:hop2 1s .45s cubic-bezier(.3,1.3,.5,1) both}
+.iron .steam path{fill:none;stroke:light-dark(#d8c7b2,#6b5a4a);stroke-width:2;stroke-linecap:round;opacity:0;animation:steam 1.1s .5s ease-out both}
+.iron .steam path:nth-child(2){animation-delay:.6s}.iron .steam path:nth-child(3){animation-delay:.7s}
+@keyframes lid{0%{transform:none}30%,75%{transform:rotate(48deg)}100%{transform:none}}
+@keyframes hop2{0%{transform:translateY(30px) scale(.6);opacity:0}55%{transform:translateY(-6px) scale(1.05);opacity:1}100%{transform:none;opacity:1}}
+@keyframes steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-8px)}}
+@keyframes irin{from{transform:translateX(-50%) translateY(16px) scale(.9);opacity:0}}
+@keyframes irout{to{transform:translateX(-50%) translateY(10px);opacity:0}}

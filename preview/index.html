@@ -637,13 +637,90 @@ h1{font-weight:600}
 .pw{width:52px;height:52px}
 .wf.dwf{margin-left:10px;vertical-align:-3px}.row.fin .ttl{text-decoration:none}.row.fin .ttl{color:var(--mute)}
 
+/* ===== Waffle all the way through ===== */
+:root{--grid:light-dark(rgba(196,120,40,.06),rgba(240,170,80,.035));--pocketbg:light-dark(#fff8ec,#2a1d12);--batter2:light-dark(#dfa458,#6a4421)}
+body{background-color:var(--page);background-image:linear-gradient(var(--grid) 2px,transparent 2px),linear-gradient(90deg,var(--grid) 2px,transparent 2px);background-size:30px 30px;background-attachment:fixed}
+.side{background:color-mix(in srgb,var(--side) 88%,transparent);backdrop-filter:blur(2px)}
+/* the four counts sit in the pockets of one big waffle */
+.tiles2{background:var(--batter);padding:8px;border-radius:22px;gap:8px;box-shadow:0 8px 20px rgba(150,90,30,.18),inset 0 2px 0 rgba(255,255,255,.28),inset 0 -3px 0 var(--batter2)}
+.t2{background:var(--pocketbg);border-radius:13px;box-shadow:inset 0 3px 6px rgba(120,60,10,.2),inset 0 -1px 0 rgba(255,255,255,.4)}
+.t2:hover{transform:none;background:light-dark(#fffcf5,#33241656)}
+.t2 b{font-family:Fraunces,Georgia,serif;font-size:24px}
+/* ticks are waffle pockets that fill with syrup */
+.tick{border-radius:7px;box-shadow:inset 0 2px 3px rgba(120,60,10,.12)}
+.tick.done,.tick.ask-on{background:linear-gradient(160deg,color-mix(in srgb,var(--syrup) 80%,#fff),var(--syrup));border-color:var(--syrup);box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+.tick.done::before,.tick.ask-on::before{border-color:#fff}
+/* section headings carry a tiny waffle square */
+.sh::before{content:'';flex:none;width:13px;height:13px;margin-right:8px;align-self:center;border-radius:3.5px;background:linear-gradient(var(--batter) 0 0) padding-box,var(--batter);background-image:linear-gradient(90deg,transparent 5px,var(--batter2) 5px 7px,transparent 7px),linear-gradient(transparent 5px,var(--batter2) 5px 7px,transparent 7px);background-color:var(--batter)}
+.sh a{margin-left:auto}
+/* syrup drips over the Up next card */
+.up2{padding-top:24px}
+.up2::before{height:15px;background:var(--syrup);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 15'%3E%3Cpath d='M0 0h160v5c-4 0-5 2-6 5-1 4-5 4-6 0-1-3-3-5-8-5-6 0-8 1-10 2-2 1-3 7-6 7s-4-6-6-7c-4-2-9-2-14-2s-9 1-11 3c-1 2-2 3-4 3s-3-2-4-3c-3-2-7-3-12-3s-10 2-12 4c-1 1-1 5-4 5s-3-5-5-6C48 6 44 5 38 5c-7 0-10 2-12 5-1 2-2 4-4 4s-3-3-4-5c-2-3-5-4-9-4S2 5 0 5z'/%3E%3C/svg%3E") 0 0/160px 15px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 15'%3E%3Cpath d='M0 0h160v5c-4 0-5 2-6 5-1 4-5 4-6 0-1-3-3-5-8-5-6 0-8 1-10 2-2 1-3 7-6 7s-4-6-6-7c-4-2-9-2-14-2s-9 1-11 3c-1 2-2 3-4 3s-3-2-4-3c-3-2-7-3-12-3s-10 2-12 4c-1 1-1 5-4 5s-3-5-5-6C48 6 44 5 38 5c-7 0-10 2-12 5-1 2-2 4-4 4s-3-3-4-5c-2-3-5-4-9-4S2 5 0 5z'/%3E%3C/svg%3E") 0 0/160px 15px repeat-x}
+.bigbtn{box-shadow:0 4px 14px rgba(170,90,25,.3),inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.12)}
+/* nav: the current list is a pressed-in pocket */
+.snav a.on{background:var(--pocketbg);box-shadow:inset 0 2px 5px rgba(120,60,10,.16)}
+@media(max-width:860px){.bnav a.on i{background:var(--pocketbg);box-shadow:0 0 0 6px var(--pocketbg),inset 0 2px 4px rgba(120,60,10,.15)}}
+/* cards get a soft golden edge, like a waffle's crisp rim */
+.card,.ccard,.plate,.up2,.queue{border:1px solid light-dark(#f1e2c9,#3a2c1f)}
+/* toppings fly up from the square you tick */
+.tpop{position:fixed;z-index:41;font-style:normal;font-size:18px;line-height:1;pointer-events:none;transform:translate(-50%,-50%);animation:tpop .9s cubic-bezier(.2,.8,.3,1) both}
+@keyframes tpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% - 54px)) rotate(var(--r)) scale(1);opacity:0}}
+/* Toffee and his waffle */
+.pal .hold{transform-origin:32px 53px;animation:holdbob 3.2s ease-in-out infinite}
+@keyframes holdbob{50%{transform:rotate(-7deg) translateY(-.6px)}}
+/* sign-in: a little stack with syrup and berries */
+.authstack{display:block;width:132px;height:auto;margin:0 auto 6px;animation:bob 3.6s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(160,90,30,.22))}
+/* empty states show a plain waffle waiting */
+.ewf{display:block;width:46px;height:46px;margin:0 auto 10px;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iI2ZhZjRlYSIvPjxyZWN0IHg9IjcyIiB5PSI3MiIgd2lkdGg9IjM2OCIgaGVpZ2h0PSIzNjgiIHJ4PSI3MiIgZmlsbD0iI2Q5ODkzYSIvPjxyZWN0IHg9IjEwNCIgeT0iMTA0IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjIwNiIgeT0iMTA0IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjMwOCIgeT0iMTA0IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxyZWN0IHg9IjEwNCIgeT0iMjA2IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjIwNiIgeT0iMjA2IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjMwOCIgeT0iMjA2IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxyZWN0IHg9IjEwNCIgeT0iMzA4IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2YzYjU0YSIvPjxyZWN0IHg9IjIwNiIgeT0iMzA4IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxyZWN0IHg9IjMwOCIgeT0iMzA4IiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHJ4PSIxNiIgZmlsbD0iI2I4NmEyYyIvPjxwYXRoIGQ9Ik0xNTAgMTIwYzQwLTMwIDEyMC0zNiAyMDAtOCIgc3Ryb2tlPSIjZmZmNmUwIiBzdHJva2Utd2lkdGg9IjE4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiIG9wYWNpdHk9Ii41NSIvPjwvc3ZnPg==) center/cover;border-radius:12px;opacity:.85;filter:saturate(.8)}
+@media(prefers-reduced-motion:reduce){.tpop,.pal .hold,.authstack{animation:none}}
+/* task finished: the waffle is served */
+.serve{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:light-dark(rgba(250,244,234,.72),rgba(21,17,13,.72));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:svin .25s ease both;cursor:pointer}
+.serve.out{animation:svout .4s ease forwards}
+.sv{display:grid;justify-items:center;gap:4px;text-align:center;padding:24px 28px 20px;border-radius:26px;background:var(--bg);box-shadow:0 20px 50px rgba(110,60,20,.25);border:1px solid light-dark(#f1e2c9,#3a2c1f);animation:svpop .45s cubic-bezier(.3,1.5,.5,1) both}
+.sv b{font:600 22px/1.2 Fraunces,Georgia,serif;margin-top:6px}
+.sv>span{color:var(--mute);font-size:13.5px;max-width:240px}
+.svplate{position:relative;width:170px;height:150px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,light-dark(#fff,#2d241c) 56%,light-dark(#efe4d3,#3a2e23) 57%,light-dark(#f8f1e6,#2a2119) 70%,transparent 71%)}
+.svw{transform:rotate(-6deg)}
+.svw .p{animation:svfill .5s ease both}
+.svw .p:nth-child(2){animation-delay:.15s}.svw .p:nth-child(3){animation-delay:.22s}.svw .p:nth-child(4){animation-delay:.29s}.svw .p:nth-child(5){animation-delay:.36s}.svw .p:nth-child(6){animation-delay:.43s}.svw .p:nth-child(7){animation-delay:.5s}.svw .p:nth-child(8){animation-delay:.57s}.svw .p:nth-child(9){animation-delay:.64s}.svw .p:nth-child(n+10){animation-delay:.7s}
+@keyframes svfill{from{fill:var(--pocket)}to{fill:var(--syrup)}}
+.svsyrup{position:absolute;left:25px;top:38px;width:120px;height:40px;overflow:visible}
+.svsyrup path{fill:none;stroke:var(--syrup);stroke-width:5;stroke-linecap:round;stroke-dasharray:140;stroke-dashoffset:140;animation:pour .7s .1s ease-out forwards;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4))}
+@keyframes pour{to{stroke-dashoffset:0}}
+.svtop{position:absolute;left:50%;top:44%;font-size:34px;line-height:1;transform:translate(-50%,-50%);animation:tdrop .55s .75s cubic-bezier(.3,1.6,.5,1) both}
+.svtop i{position:absolute;font-style:normal;font-size:22px;animation:tdrop .5s .95s cubic-bezier(.3,1.6,.5,1) both}
+.svtop i:first-child{left:-30px;top:18px}.svtop i:last-child{left:34px;top:10px;animation-delay:1.05s}
+@keyframes tdrop{from{translate:0 -60px;scale:.4;opacity:0}}
+.svtop i{transform:none}
+@keyframes svin{from{opacity:0}}
+@keyframes svout{to{opacity:0}}
+@keyframes svpop{from{transform:scale(.85) translateY(10px);opacity:0}}
+/* clearer topping pop on each step */
+.tpop{font-size:22px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+@keyframes tpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{opacity:1;transform:translate(-50%,-80%) scale(1.15)}100%{transform:translate(calc(-50% + var(--x)),calc(-50% - 70px)) rotate(var(--r)) scale(.9);opacity:0}}
+/* adding: the waffle iron */
+.iron{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));z-index:55;display:grid;justify-items:center;gap:1px;padding:10px 18px 12px;border-radius:20px;background:var(--bg);border:1px solid light-dark(#f1e2c9,#3a2c1f);box-shadow:0 14px 36px rgba(110,60,20,.22);pointer-events:none;transform:translateX(-50%);animation:irin .3s cubic-bezier(.3,1.4,.5,1) both,irout .35s 1.5s ease forwards;max-width:min(300px,86vw);text-align:center}
+@media(min-width:861px){.iron{bottom:40px}}
+.iron svg{width:84px;height:68px;overflow:visible}
+.iron b{font:600 15px/1.2 Fraunces,Georgia,serif}
+.iron span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.iron .lid{transform-origin:69px 43px;animation:lid 1.2s .15s ease-in-out both}
+.iron .hop{transform-origin:40px 30px;animation:hop2 1s .45s cubic-bezier(.3,1.3,.5,1) both}
+.iron .steam path{fill:none;stroke:light-dark(#d8c7b2,#6b5a4a);stroke-width:2;stroke-linecap:round;opacity:0;animation:steam 1.1s .5s ease-out both}
+.iron .steam path:nth-child(2){animation-delay:.6s}.iron .steam path:nth-child(3){animation-delay:.7s}
+@keyframes lid{0%{transform:none}30%,75%{transform:rotate(48deg)}100%{transform:none}}
+@keyframes hop2{0%{transform:translateY(30px) scale(.6);opacity:0}55%{transform:translateY(-6px) scale(1.05);opacity:1}100%{transform:none;opacity:1}}
+@keyframes steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-8px)}}
+@keyframes irin{from{transform:translateX(-50%) translateY(16px) scale(.9);opacity:0}}
+@keyframes irout{to{transform:translateX(-50%) translateY(10px);opacity:0}}
+
 .pv{background:var(--faint);color:var(--mute);font-size:13px;padding:8px max(16px,4vw);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pv button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 </style>
 </head>
 <body>
 <div id="auth" class="auth" hidden>
   <div class="authbox">
-    <div class="authlogo" aria-hidden="true"></div>
+    <svg class="authstack" viewBox="0 0 120 96" aria-hidden="true"><ellipse cx="60" cy="90" rx="46" ry="5" fill="#000" opacity=".07"/><g><rect x="20" y="62" width="80" height="20" rx="7" fill="#d9963f"/><rect x="16" y="46" width="88" height="20" rx="7" fill="#e9b56c"/><rect x="22" y="30" width="76" height="20" rx="7" fill="#f0c27e"/><g fill="#c97d2c" opacity=".55"><rect x="30" y="34" width="10" height="5" rx="1.5"/><rect x="45" y="34" width="10" height="5" rx="1.5"/><rect x="60" y="34" width="10" height="5" rx="1.5"/><rect x="75" y="34" width="10" height="5" rx="1.5"/></g></g><path d="M30 30c6-6 18-9 30-9s24 3 30 9c-2 3-4 3-6 1-1 7-5 9-6 2-6-2-12-3-18-3s-12 1-18 3c-1 8-5 8-6 1-3 2-5 1-6-4z" fill="#c4661a"/><rect x="52" y="14" width="16" height="10" rx="2.5" fill="#fff3c4"/><circle cx="40" cy="20" r="4.5" fill="#4b5fc9"/><circle cx="83" cy="22" r="4" fill="#c2304a"/><circle cx="76" cy="17" r="3.4" fill="#4b5fc9"/></svg>
     <h1>Waffle</h1>
     <p class="lede">Everything you need to do, one small square at a time. Tick a square and Toffee asks what’s next, so nothing goes stale.</p>
     <button class="btn go big" id="google" type="button">Continue with Google</button>
@@ -1125,7 +1202,7 @@ function completeStep(t, verb) {
 }
 function nudge(t) { act(t, 'Follow-up logged. Reminding you again in 3 days.', x => { const c = cur(x); c.nudges++; c.followUp = addDays(today(), 3); log(x, 'Followed up on: ' + c.text); }); }
 function snoozeTo(t, d) { menuId = null; act(t, 'Snoozed until ' + fmt(d), x => { x.snoozeUntil = d; log(x, 'Snoozed until ' + d); }); }
-function finish(t) { setTimeout(() => buddySay(pickLine(QUIPS.finish)), 400); act(t, 'Finished “' + t.title + '” in ' + t.steps.length + ' step' + (t.steps.length === 1 ? '' : 's'), x => { x.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = now(); } }); x.done = true; x.doneAt = now(); log(x, 'Completed'); }); }
+function finish(t) { serve(t); setTimeout(() => buddySay(pickLine(QUIPS.finish)), 2300); act(t, 'Finished “' + t.title + '” in ' + t.steps.length + ' step' + (t.steps.length === 1 ? '' : 's'), x => { x.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = now(); } }); x.done = true; x.doneAt = now(); log(x, 'Completed'); }); }
 function addNext(t, text) { const parts = splitSteps(text); if (!parts.length) return; act(t, '', x => { parts.forEach((p, i) => { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); x.steps.push(s); if (i === 0) enter(s); log(x, 'Added step: ' + s.text); }); }); showToast(parts.length > 1 ? parts.length + ' steps added. Next up: ' + parts[0] : 'Next up: ' + parts[0], true); pulse(t.id); }
 function poke(t) { act(t, 'Nudged ' + nameOf(t.to) + '. It shows on their Today list.', x => { x.nudgedAt = now(); x.nudgedBy = me; log(x, 'Sent a nudge'); }); }
 function pulse(id) { requestAnimationFrame(() => { const el = document.querySelector('[data-card="' + CSS.escape(id) + '"]'); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }); }
@@ -1273,7 +1350,7 @@ function row(t, opt) {
   const cel = justDid?.id === t.id ? '<div class="celebrate">' + esc(justDid.msg) + '</div>' : '';
   return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + (pull ? '<button class="wchip pull" data-act="when" data-w="today"><i>🔥</i>Do it today</button>' : '') + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
 }
-const empty = (h, p) => '<div class="empty"><strong>' + h + '</strong>' + p + '</div>';
+const empty = (h, p) => '<div class="empty"><span class="ewf" aria-hidden="true"></span><strong>' + h + '</strong>' + p + '</div>';
 function doneToday() {
   const w = wins(today()); if (!w.length) return '';
   const head = '<button class="wins" data-act="wins" aria-expanded="' + showWins + '"><span class="wck">✓</span><b>' + w.length + ' step' + (w.length > 1 ? 's' : '') + ' done today</b><span class="wmore">' + (showWins ? 'Hide' : 'See them') + '</span></button>';
@@ -1484,7 +1561,7 @@ function habitSubmit(f) {
 // Biscuit: a small teddy bear. Voice: dry wit with a soft, sincere cheer underneath. Short lines, never nagging.
 const PAL_NAME = 'Toffee';
 const pickLine = a => a[Math.floor(Math.random() * a.length)];
-const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#dfa35f"/><stop offset="1" stop-color="#a5622b"/></radialGradient></defs><ellipse cx="32" cy="60" rx="17" ry="3" fill="#000" opacity=".08"/><path d="M14 62c1-11 8-17 18-17s17 6 18 17z" fill="url(#fur)"/><path d="M24 62c.6-6 3.6-9 8-9s7.4 3 8 9z" fill="#ecd2b6"/><g class="ears"><circle cx="15" cy="15" r="7.5" fill="url(#fur)"/><circle cx="49" cy="15" r="7.5" fill="url(#fur)"/><circle cx="15" cy="15" r="3.8" fill="#e7bfa0"/><circle cx="49" cy="15" r="3.8" fill="#e7bfa0"/></g><circle cx="32" cy="28" r="19" fill="url(#fur)"/><ellipse cx="32" cy="35" rx="9" ry="7" fill="#f1dcc6"/><g class="eyes"><ellipse cx="24.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><ellipse cx="39.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><circle cx="25.2" cy="25.6" r=".7" fill="#fff"/><circle cx="40.2" cy="25.6" r=".7" fill="#fff"/></g><path d="M29.5 32.2q2.5-1.6 5 0q-.5 2.4-2.5 2.6q-2-.2-2.5-2.6z" fill="#3a2619"/><path d="M29.5 37.2q2.5 1.8 5 0" fill="none" stroke="#3a2619" stroke-width="1.3" stroke-linecap="round"/></svg>';
+const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#dfa35f"/><stop offset="1" stop-color="#a5622b"/></radialGradient></defs><ellipse cx="32" cy="60" rx="17" ry="3" fill="#000" opacity=".08"/><path d="M14 62c1-11 8-17 18-17s17 6 18 17z" fill="url(#fur)"/><path d="M24 62c.6-6 3.6-9 8-9s7.4 3 8 9z" fill="#ecd2b6"/><g class="ears"><circle cx="15" cy="15" r="7.5" fill="url(#fur)"/><circle cx="49" cy="15" r="7.5" fill="url(#fur)"/><circle cx="15" cy="15" r="3.8" fill="#e7bfa0"/><circle cx="49" cy="15" r="3.8" fill="#e7bfa0"/></g><circle cx="32" cy="28" r="19" fill="url(#fur)"/><ellipse cx="32" cy="35" rx="9" ry="7" fill="#f1dcc6"/><g class="eyes"><ellipse cx="24.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><ellipse cx="39.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><circle cx="25.2" cy="25.6" r=".7" fill="#fff"/><circle cx="40.2" cy="25.6" r=".7" fill="#fff"/></g><path d="M29.5 32.2q2.5-1.6 5 0q-.5 2.4-2.5 2.6q-2-.2-2.5-2.6z" fill="#3a2619"/><path d="M29.5 37.2q2.5 1.8 5 0" fill="none" stroke="#3a2619" stroke-width="1.3" stroke-linecap="round"/><g class="hold" transform="rotate(-7 32 53)"><rect x="23" y="46" width="18" height="14" rx="3.2" fill="#e5ad5f"/><rect x="25" y="48" width="4" height="4" rx="1" fill="#c4661a"/><rect x="30" y="48" width="4" height="4" rx="1" fill="#c4661a"/><rect x="35" y="48" width="4" height="4" rx="1" fill="#f6dcb0"/><rect x="25" y="53.5" width="4" height="4" rx="1" fill="#c4661a"/><rect x="30" y="53.5" width="4" height="4" rx="1" fill="#f6dcb0"/><rect x="35" y="53.5" width="4" height="4" rx="1" fill="#f6dcb0"/><circle cx="22.5" cy="53" r="3.6" fill="url(#fur)"/><circle cx="41.5" cy="53" r="3.6" fill="url(#fur)"/></g></svg>';
 let buddyMode = null, buddyIdx = 0, buddyMsg = null;
 const bKey = id => 'chains.pal.' + today() + '.' + id;
 const bSeen = id => { try { return !!localStorage.getItem(bKey(id)); } catch { return false; } };
@@ -1547,11 +1624,30 @@ function buddyAct(a, b) {
 function buddyAnswered(b) { const pid = b.closest('[data-pid]')?.dataset.pid; if (!pid) return; bMark(pid); setTimeout(() => { buddyMode = buddyPrompts().length ? 'ask' : null; renderBuddy(); }, 350); }
 function buddyWake() { if (buddyMode || !buddyPrompts().length) return renderBuddy(); setTimeout(() => { if (!buddyMode && buddyPrompts().length && !openId) { buddyMode = 'ask'; buddyIdx = 0; renderBuddy(); } }, 1400); }
 
+// Adding a task or step: a little waffle iron opens and a fresh waffle hops out
+function ironPop(head, sub) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelector('.iron')?.remove();
+  const el = document.createElement('div'); el.className = 'iron'; el.setAttribute('aria-hidden', 'true');
+  let grid = ''; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) grid += '<rect x="' + (25 + c * 9) + '" y="' + (8 + r * 7) + '" width="7" height="5" rx="1.3" fill="#c97d2c" opacity=".6"/>';
+  el.innerHTML = '<svg viewBox="0 0 80 64"><g class="steam"><path d="M30 14c-3-4 3-6 0-10"/><path d="M40 12c-3-4 3-6 0-10"/><path d="M50 14c-3-4 3-6 0-10"/></g><g class="hop"><rect x="23" y="6" width="34" height="25" rx="5" fill="#e9b56c"/>' + grid + '</g><path d="M10 44h60a3 3 0 0 1 3 3v5a7 7 0 0 1-7 7H14a7 7 0 0 1-7-7v-5a3 3 0 0 1 3-3z" fill="#4a3a30"/><ellipse cx="40" cy="44" rx="27" ry="3.2" fill="#e9b56c" opacity=".9"/><rect x="73" y="47" width="6" height="4" rx="2" fill="#2f241d"/><circle cx="16" cy="51.5" r="1.8" fill="#f2a640"/><g class="lid"><path d="M11 43Q40 20 69 43z" fill="#5c4a3e"/><path d="M20 38Q40 26 60 38" fill="none" stroke="#7a6658" stroke-width="2" stroke-linecap="round"/><rect x="2" y="39" width="11" height="4" rx="2" fill="#2f241d"/></g></svg><b>' + esc(head) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '');
+  document.body.append(el); setTimeout(() => el.remove(), 1900);
+}
+// Finishing a task: the waffle is served. Syrup pours over it and its flavour's topping drops on top.
+function serve(t) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return showToast(catOf(t)[4] + ' ' + t.title + ': served', true);
+  document.querySelector('.serve')?.remove();
+  const c = catOf(t), done = { ...t, done: true, steps: t.steps.map(s => ({ ...s, done: true })) };
+  const el = document.createElement('div'); el.className = 'serve'; el.setAttribute('role', 'status');
+  el.innerHTML = '<div class="sv"><div class="svplate"><span class="svw">' + waffle({ ...done, done: false }, 110) + '</span><svg class="svsyrup" viewBox="0 0 120 40"><path d="M14 8c14 10 26-6 40 4s22-8 36 2 16 0 18 2"/></svg><span class="svtop">' + c[4] + '<i>' + c[4] + '</i><i>' + c[4] + '</i></span></div><b>Waffle served</b><span>' + esc(t.title) + ' · topped with ' + c[5].toLowerCase() + '</span></div>';
+  el.onclick = () => el.remove(); document.body.append(el); setTimeout(() => el.classList.add('out'), 2000); setTimeout(() => el.remove(), 2400);
+}
 // a small burst of colour when a step is done
 // A small, quick spark of light and a floating "+XP" when something is done
-function burst(x, y, xp) {
+function burst(x, y, xp, top) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reduce) { const cols = ['#e3a13a', '#c2502e', '#f6d58b', '#8a4f2a']; for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 10 + Math.random() * .3, r = 26 + Math.random() * 22; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 700); } }
+  if (top && !reduce) for (let i = 0; i < 3; i++) { const e = document.createElement('i'); e.className = 'tpop'; e.textContent = top; e.style.cssText = 'left:' + x + 'px;top:' + y + 'px;--x:' + ((i - 1) * 34 + Math.random() * 8) + 'px;--r:' + ((i - 1) * 30) + 'deg;animation-delay:' + i * 60 + 'ms'; document.body.append(e); setTimeout(() => e.remove(), 1200); }
   const f = document.createElement('span'); f.className = 'xpf'; f.textContent = '+' + (xp || 10) + ' XP'; f.style.cssText = 'left:' + x + 'px;top:' + (y - 14) + 'px'; document.body.append(f); setTimeout(() => f.remove(), 1100);
   setTimeout(() => { const lv = $('.lvl'); if (lv) lv.classList.add('gain'); }, 60);
 }
@@ -1679,7 +1775,7 @@ document.addEventListener('click', async e => {
   if (a.startsWith('b-')) return buddyAct(a, b);
   if (a.startsWith('h-')) { if (b.closest('#bub')) buddyAnswered(b); return habitAct(a, b); }
   if (b.closest('#bub')) buddyAnswered(b);
-  if (a === 'done') { const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); } }
+  if (a === 'done') { const r = b.getBoundingClientRect(), tt = tasks.get(b.closest('[data-id]')?.dataset.id); burst(r.left + r.width / 2, r.top + r.height / 2, 10, tt ? catOf(tt)[4] : '🍯'); const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); } }
   switch (a) {
     case 'done': return completeStep(t, cur(t)?.kind === 'wait' ? 'Reply received' : 'Done');
     case 'nudge': return nudge(t);
@@ -1734,7 +1830,7 @@ document.addEventListener('submit', async e => {
     const v = $('#qin').value.trim(); if (!v) return; const p = parseQuick(v, today()); const to = $('#qfor').value || me;
     const q = quickWhen(p), pr = q.w === 'today' ? 2 : p.priority === 2 ? 0 : p.priority, dl = q.w === 'date' ? q.date || addDays(today(), 1) : q.w === 'today' ? p.deadline : null;
     const t = newTask({ title: p.title, from: me, to, deadline: dl, priority: pr, steps: p.steps }, today(), me);
-    $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = null; addOpen = false; persist(t); renderParse(); $('#qbtn').hidden = true;
+    $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = null; addOpen = false; persist(t); renderParse(); $('#qbtn').hidden = true; ironPop('Fresh waffle', t.title);
     if (to === me) { showToast(q.w === 'today' ? '🔥 Added to Today' : q.w === 'date' ? '📅 Added for ' + fmt(dl) : '🗂️ Added to Anytime', true); return; }
     showToast(to !== me ? 'Asked ' + nameOf(to) + '. Follow it under Family.' : 'Added ' + t.title);
     if (!['home', 'today', 'all'].includes(view)) location.hash = 'home';
@@ -1745,8 +1841,8 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'habit') return habitSubmit(f);
   if (f.dataset.form === 'fam') { const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create family: ' + error.message); await loadFamilies(); render(); return; }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
-  if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); if (!v.trim()) return f.s.focus(); addNext(t, v); if (openId?.startsWith('_n')) closeSheet(); }
-  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
+  if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); if (!v.trim()) return f.s.focus(); addNext(t, v); ironPop('New square', t.title); if (openId?.startsWith('_n')) closeSheet(); }
+  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); ironPop(splitSteps(v).length > 1 ? splitSteps(v).length + ' new squares' : 'New square', tasks.get(openId)?.title || ''); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
 });
 $('#qin').addEventListener('focus', renderParse);
 $('#addBtn').onclick = () => toggleAdd();
