@@ -2461,7 +2461,7 @@ function burst(x, y, xp, top) {
 // While typing, show what the quick-add understood (deadline, priority, steps)
 // While typing, the add box guesses when the task belongs (Today, a date, Anytime) and shows it as chips you can change with one tap
 let qWhen = null, qDate = null, qArea = null, qWho = null, qOther = null, qFu = null, addOpen = false;
-function toggleAdd(on) { addOpen = on ?? !addOpen; render(); if (addOpen) .focus(); }
+function toggleAdd(on) { addOpen = on ?? !addOpen; render(); if (addOpen) $('#qin').focus(); }
 // "@Shreyas send the quote" or "waiting on Shreyas for the quote" → Waiting, with Shreyas as the person
 function waitWho(v) {
   const m = v.match(/(?:^|\s)@([\p{L}][\p{L}\p{N}._-]{0,30})/u) || v.match(/^\s*wait(?:ing)?\s+(?:on|for)\s+([\p{L}][\p{L}\p{N}._-]{0,30})\b/iu);
