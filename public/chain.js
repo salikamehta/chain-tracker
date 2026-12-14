@@ -50,14 +50,20 @@ export function log(t, text, by) {
   if (t.log.length > 30) t.log = t.log.slice(-30);
 }
 
+// Three kinds of timing: Today (urgent, priority 2), On a date (deadline), Anytime (neither)
+export const whenOf = t => t.priority === 2 ? 'today' : t.deadline ? 'date' : 'anytime';
+
+// Today holds what must happen today: urgent tasks, anything due today or overdue,
+// waits whose follow-up day has come, and chains waiting for a "what's next?" answer.
+// Anytime tasks stay in their list until you pull one in.
 export function inToday(t, T) {
   if (t.done) return false;
   const c = cur(t);
-  const dueSoon = t.deadline && t.deadline <= addDays(T, 1);
-  if (snoozed(t, T)) return !!(t.deadline && t.deadline <= T);
+  const due = !!(t.deadline && t.deadline <= T);
+  if (snoozed(t, T)) return due;
   if (!c) return true;
-  if (c.kind === 'do') return true;
-  return (c.followUp || T) <= T || !!dueSoon;
+  if (c.kind === 'wait') return (c.followUp || T) <= T || due;
+  return t.priority === 2 || due;
 }
 
 export function score(t, T) {
@@ -135,9 +141,11 @@ export function parseDate(x, T) {
 
 export function parseQuick(raw, T) {
   let s = ' ' + raw.trim() + ' ', pr = 0;
-  s = s.replace(/\s(!{1,2})(?=\s)/g, (m, b) => { pr = b.length; return ' '; });
+  s = s.replace(/\s(!{1,2})(?=\s)/g, () => { pr = 2; return ' '; }); // "!" = needs doing today
   let dl = null;
-  const m = s.match(/\s(?:by|due|before)\s+([^>:]+?)\s*$/i);
+  const u = s.match(/\s(today|tonight|asap|urgent|urgently|right away)\s*$/i);
+  if (u) { pr = 2; s = s.slice(0, u.index) + ' '; }
+  const m = s.match(/\s(?:by|due|before|on)\s+([^>:]+?)\s*$/i) || s.match(/\s(tomorrow|tmrw|tmr|next week)\s*$/i);
   if (m) { const d = parseDate(m[1], T); if (d) { dl = d; s = s.slice(0, m.index); } }
   s = s.trim();
   let title = s, steps = [];

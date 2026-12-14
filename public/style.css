@@ -430,3 +430,43 @@ body[data-view=home] .qa{margin-top:14px}
 .seg label span{flex:1;display:grid;place-items:center;font-size:14px;color:var(--mute);background:var(--bg)}
 .seg input:checked+span{background:var(--accsoft);color:var(--acc);font-weight:500}
 .fld span small{font-weight:400;color:var(--mute)}
+
+/* ---------- when: Today / On a date / Anytime ---------- */
+.tl small{display:block;font-size:11.5px;font-weight:400;opacity:.65}
+.parse{align-items:center}
+.wl{font-size:12.5px;color:var(--mute);margin-right:2px}
+.wchip{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+.wchip i{font-style:normal}
+.wchip:hover{border-color:var(--mute)}
+.wchip:active{transform:scale(.96)}
+.wchip.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500;box-shadow:0 3px 10px color-mix(in srgb,var(--acc) 35%,transparent)}
+#qdate{height:32px;border:1.5px solid var(--acc);border-radius:10px;padding:0 8px;background:var(--bg);font-size:14px}
+.whenp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.whenp button{display:grid;justify-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-size:13.5px;color:var(--ink)}
+.whenp button i{font-style:normal;font-size:20px}
+.whenp button.on{border-color:var(--acc);background:var(--accsoft);color:var(--acc);font-weight:600}
+.wdate{margin-top:8px}
+.whelp{margin:6px 0 0;font-size:12.5px}
+
+/* ---------- "what's next?" choices ---------- */
+.nxq{font-size:15px;line-height:1.45;margin-bottom:12px}
+.nxopts{display:grid;gap:8px}
+.nxo{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(20,24,40,.05);transition:transform .12s,border-color .15s,box-shadow .15s}
+.nxo:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:0 4px 14px rgba(20,24,40,.08)}
+.nxo:active{transform:scale(.98)}
+.nxi{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:var(--faint)}
+.nxt{flex:1;display:grid;gap:1px}
+.nxt b{font-size:14.5px;font-weight:600}
+.nxt small{font-size:12.5px;color:var(--mute)}
+.nxc{color:var(--mute);font-size:22px;line-height:1}
+.nxo.ok{background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 16%,var(--bg)),color-mix(in srgb,var(--ok) 8%,var(--bg)));border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.nxo.ok .nxi{background:var(--ok);color:#fff;font-weight:700}
+.nxo.ok b{color:light-dark(#15734b,var(--ok))}
+.nxo.add{cursor:text;padding-right:8px}
+.nxo.add .nxi{background:var(--accsoft);color:var(--acc);font-weight:700}
+.nxo.add input{flex:1;border:0;background:none;outline:0;font-size:16px;height:40px;padding:0}
+.nxo.add:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--accsoft)}
+.nxhead{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
+.nxhead .meta{font-size:14px;color:var(--ink);font-weight:600;margin-bottom:4px}
+.ask .nxq{font-size:14px}
+.wchip.pull{height:28px;margin-top:8px;font-size:12.5px;padding:0 10px}

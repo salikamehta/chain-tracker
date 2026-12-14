@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   ds, pd, okDate, addDays, diff, now, daysSince, normStep, cur, snoozed as snz, enter as enter0, log as log0,
-  inToday as inToday0, score as score0, parseQuick, fromRow, toRow, newTask,
+  inToday as inToday0, score as score0, parseQuick, fromRow, toRow, newTask, whenOf,
 } from './chain.js';
 
 const $ = s => document.querySelector(s);
@@ -12,14 +12,16 @@ const fmt = s => { if (!okDate(s)) return ''; const n = diff(s, today()); if (n 
 const ago = n => n <= 0 ? 'today' : n === 1 ? '1 day' : n + ' days';
 const snoozed = t => snz(t, today());
 const enter = s => enter0(s, today());
-const inToday = t => inToday0(t, today());
+const inToday = t => inToday0(t, today()) || (!!curPlan?.top?.includes(t.id) && !t.done && !snz(t, today()));
+const isAnytime = t => whenOf(t) === 'anytime' && !inToday(t) && cur(t)?.kind !== 'wait';
+const WHEN = [['today', '🔥', 'Today'], ['date', '📅', 'On a date'], ['anytime', '🗂️', 'Anytime']];
 const score = t => score0(t, today());
 const log = (t, text) => log0(t, text, me);
 
 let sb, cfg, me = null, session = null, profile = null;
 let tasks = new Map(), saved = new Set(), families = [], people = new Map();
 let expanded = new Set(), openId = null, menuId = null, undo = null, delArm = false, mode = 'loading';
-const VIEWS = { home: 'Home', today: 'Today', waiting: 'Waiting', upcoming: 'Upcoming', family: 'Family', all: 'All', done: 'Done' };
+const VIEWS = { home: 'Home', today: 'Today', anytime: 'Anytime', waiting: 'Waiting', upcoming: 'Coming up', family: 'Family', all: 'All', done: 'Done' };
 let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
 let curPlan = (() => { try { const p = JSON.parse(localStorage.getItem('chains.plan') || 'null'); return p && p.date === today() ? p : null; } catch { return null; } })();
 
@@ -108,6 +110,7 @@ function completeStep(t, verb) {
   if (n) { justDid = { id: t.id, msg: nd + ' of ' + t.steps.length + ' steps done' + (left === 1 ? '. One to go.' : '. Next: ' + n.text) }; setTimeout(() => { if (justDid?.id === t.id) { justDid = null; render(); } }, 6000); render(); }
   const g = goalN(), w = wins(today()).length;
   showToast(w === g ? 'Daily goal met: ' + g + ' steps today' : n ? 'Step done' : 'Step done', true); pulse(t.id);
+  if (!n && !t.done) setTimeout(() => openSheet('_n' + t.id), 450);
 }
 function nudge(t) { act(t, 'Follow-up logged. Reminding you again in 3 days.', x => { const c = cur(x); c.nudges++; c.followUp = addDays(today(), 3); log(x, 'Followed up on: ' + c.text); }); }
 function snoozeTo(t, d) { menuId = null; act(t, 'Snoozed until ' + fmt(d), x => { x.snoozeUntil = d; log(x, 'Snoozed until ' + d); }); }
@@ -176,6 +179,7 @@ let showMore = false, showWins = false, justDid = null;
 const goalN = () => { try { return Math.max(1, Math.min(20, +localStorage.getItem('chains.goal') || 5)); } catch { return 5; } };
 // Small line icons for the lists
 const IC = {
+  anytime: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5.5h12v7.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><path d="M3.5 5.5 5 2.5h6l1.5 3"/><path d="M6.5 8.5h3"/></svg>',
   home: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="5" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="9" width="5" height="5" rx="1.4"/></svg>',
   today: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 1.8v2.4M11 1.8v2.4"/><circle cx="8" cy="10" r="1.3" fill="currentColor" stroke="none"/></svg>',
   waiting: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
@@ -222,6 +226,7 @@ const relDay = (d, T) => { const n = diff(d, T); return n < -1 ? fmt(d) : n === 
 function subline(t) {
   const T = today(), c = cur(t), bits = [];
   if (t.done) return '<div class="sub">' + chip('', 'cal', 'Finished ' + fmt(ds(new Date(t.doneAt || now())))) + '</div>';
+  if (whenOf(t) === 'today' && !snoozed(t)) bits.push(chip('hot', '', '🔥 Today'));
   if (c?.kind === 'wait' && !asked(t)) { const f = c.followUp || T; bits.push(f <= T ? chip('hot', 'clock', c.who ? 'Follow up with ' + whoLabel(c.who) : 'Follow up now') : chip('wait', 'clock', (c.who ? 'Waiting on ' + whoLabel(c.who) : 'Waiting') + ' · follow up ' + relDay(f, T))); }
   if (t.deadline) { const d = diff(t.deadline, T); bits.push(chip(d < 0 ? 'hot' : d <= 1 ? 'soon' : '', 'cal', d < 0 ? 'Overdue' : 'Due ' + relDay(t.deadline, T))); }
   if (asked(t)) bits.push(chip('', 'user', nameOf(t.to) + ' ' + lastUpdate(t)));
@@ -230,7 +235,8 @@ function subline(t) {
   return bits.length ? '<div class="sub">' + bits.join('') + '</div>' : '';
 }
 const pcls = t => t.priority === 2 ? ' p1' : t.priority === 1 ? ' p2' : '';
-function row(t) {
+function row(t, opt) {
+  const pull = opt && opt.pull;
   const c = cur(t), id = esc(t.id), lastDone = [...t.steps].reverse().find(s => s.done);
   const tip = curPlan?.tips?.[t.id] && !t.done ? '<div class="why">' + esc(curPlan.tips[t.id]) + '</div>' : '';
   let tick, main, extra = '', eye = '';
@@ -241,11 +247,11 @@ function row(t) {
   else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
   else if (!c) {
     tick = '<span class="tick ask-on' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title);
-    extra = '<div class="ask"><p>' + (lastDone ? '<b>Nice, that’s done.</b> What’s the next step?' : '<b>What’s the first step?</b>') + '</p><form data-form="next"><input name="s" placeholder="Type the next step" aria-label="Next step"><button class="addbtn" type="submit">Add</button></form><div class="links"><button class="pill ok" data-act="finish">✓ No, it’s all done</button><button class="pill" data-act="nwait" data-d="3">Waiting on someone</button><button class="pill" data-act="sz" data-d="1">Decide tomorrow</button></div><p class="ahelp">Know several steps already? Type them with &gt; between, or <button class="lnk" data-act="open" data-focus="steps">plan them in the task</button>.</p></div>';
+    extra = '<div class="ask">' + nextChoices(t) + '</div>';
   }
   else { tick = '<button class="tick' + pcls(t) + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" title="' + (c.kind === 'wait' ? 'Heard back' : 'Mark this step done') + '" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>'; main = esc(c.text); }
   const cel = justDid?.id === t.id ? '<div class="celebrate">' + esc(justDid.msg) + '</div>' : '';
-  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
+  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + (pull ? '<button class="wchip pull" data-act="when" data-w="today"><i>🔥</i>Do it today</button>' : '') + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
 }
 const empty = (h, p) => '<div class="empty"><strong>' + h + '</strong>' + p + '</div>';
 function doneToday() {
@@ -262,6 +268,10 @@ function renderToday() {
   return '<h2>Focus <small>' + (curPlan?.top?.length ? 'Claude’s pick' : 'top ' + first.length + ' of ' + list.length) + '</small><button class="lnk" data-act="plan" id="planBtn">✦ ' + (curPlan ? 'Re-plan' : 'Plan with Claude') + '</button></h2>' + hint + '<div class="list card">' + first.map(row).join('') +
     (rest.length && !showMore ? '<button class="more" data-act="more">+ ' + rest.length + ' more for today</button>' : '') + '</div>' +
     (rest.length && showMore ? '<h2>Also today <small>' + rest.length + '</small><button class="lnk quiet" data-act="more">Hide</button></h2><div class="list card">' + rest.map(row).join('') + '</div>' : '') + doneToday();
+}
+function renderAnytime() {
+  const list = active().filter(isAnytime).sort((a, b) => score(b) - score(a));
+  return list.length ? '<h2>Anytime <small>no date, no rush. Pull one into today when you have a moment</small></h2><div class="list card">' + list.map(t => row(t, { pull: true })).join('') + '</div>' : empty('Your anytime list is empty', 'Tasks without a date land here, so Today only shows what really needs today.');
 }
 function renderWaiting() { const list = active().filter(t => cur(t)?.kind === 'wait').sort((a, b) => (cur(a).followUp || '').localeCompare(cur(b).followUp || '')); return list.length ? '<h2>Waiting on others <small>by follow-up date</small></h2><div class="list card">' + list.map(row).join('') + '</div>' : empty('Nobody to chase', 'When a step is waiting on someone, it rests here until its follow-up day.'); }
 function renderUpcoming() {
@@ -299,9 +309,9 @@ function render() {
   const qf = $('#qfor'), op = others(), qv = qf.value;
   qf.innerHTML = '<option value="">For me</option>' + op.map(i => '<option value="' + esc(i) + '">Ask ' + esc(nameOf(i)) + '</option>').join(''); qf.value = op.includes(qv) ? qv : '';
   const typing = !!$('#qin').value.trim(); qf.hidden = !op.length || !typing; $('#qbtn').hidden = !typing;
-  const lists = { home: ['Home', ''], today: ['Today', td.length], waiting: ['Waiting', wt.length], upcoming: ['Upcoming', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
+  const lists = { home: ['Home', ''], today: ['Today', td.length], anytime: ['Anytime', act.filter(isAnytime).length], waiting: ['Waiting', wt.length], upcoming: ['Coming up', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
   $('#tabs').innerHTML = Object.entries(lists).map(([k, [v, n]]) => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"' + (k === view ? ' aria-current="page"' : '') + '><i>' + IC[k] + '</i>' + v + (n ? '<span>' + n + '</span>' : '') + '</a>').join('');
-  $('#btabs').innerHTML = ['home', 'all', 'family', 'done'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
+  $('#btabs').innerHTML = ['home', 'all', 'family', 'done'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'anytime', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
   $('#sfoot').innerHTML = '<button class="lnk" data-act="import">Bring in bills</button><span class="lnk" id="sync2">' + esc(syncText) + '</span>';
   $('.foot').innerHTML = '<a class="lnk" href="#done">Done</a><button class="lnk" data-act="import">Bring in bills</button><span id="sync">' + esc(syncText) + '</span>';
   $('#vt').textContent = VIEWS[view];
@@ -320,34 +330,36 @@ function render() {
   wk.innerHTML = '<span class="days">' + days.map(x => '<span class="d' + (x.on ? ' on' : '') + (x.d === T ? ' now' : '') + '" title="' + x.d + '"><i></i>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span>').join('') + '</span><span>' + (active7 ? 'Active ' + active7 + ' of the last 7 days' : 'One step today starts your week') + '</span>';
   const p = $('#plan'); if (curPlan?.brief && view === 'today') { p.hidden = false; p.innerHTML = '<b>Today’s plan.</b> ' + esc(curPlan.brief); } else p.hidden = true;
   const qa = $('#qa'), pz = $('#parse'), hadF = document.activeElement === $('#qin'); if (qa.parentNode !== $('.wrap')) { $('.wrap').insertBefore(qa, $('#plan')); $('.wrap').insertBefore(pz, $('#plan')); }
-  $('#view').innerHTML = { home: renderHome, today: renderToday, waiting: renderWaiting, upcoming: renderUpcoming, family: renderFamily, all: renderAll, done: renderDone }[view]();
+  $('#view').innerHTML = { home: renderHome, today: renderToday, anytime: renderAnytime, waiting: renderWaiting, upcoming: renderUpcoming, family: renderFamily, all: renderAll, done: renderDone }[view]();
   if (view === 'home' && $('#view .hero2')) { $('#view .hero2').after(qa, pz); if (hadF) $('#qin').focus(); }
 }
 /* ---------- Home: one glance at everything, tap through ---------- */
 const TILES = [
-  { k: 'today', label: 'To do today', h: 12, icon: IC.today },
-  { k: 'waiting', label: 'Waiting on others', h: 38, icon: IC.waiting },
-  { k: 'upcoming', label: 'Due this week', h: 205, icon: IC.upcoming },
-  { k: 'family', label: 'Family', h: 265, icon: IC.family },
+  { k: 'today', label: 'Today', sub: 'urgent or due', h: 12, icon: IC.today },
+  { k: 'upcoming', label: 'Coming up', sub: 'on a date', h: 205, icon: IC.upcoming },
+  { k: 'anytime', label: 'Anytime', sub: 'no rush', h: 152, icon: IC.anytime },
+  { k: 'waiting', label: 'Waiting on others', sub: '', h: 38, icon: IC.waiting },
 ];
 function tileItems(k) {
   const T = today(), act = active();
   if (k === 'today') return ranked(act.filter(inToday)).map(t => cur(t)?.text || t.title);
+  if (k === 'anytime') return act.filter(isAnytime).sort((a, b) => score(b) - score(a)).map(t => t.title);
   if (k === 'waiting') return act.filter(t => cur(t)?.kind === 'wait').map(t => cur(t).who ? whoLabel(cur(t).who) + ': ' + t.title : t.title);
-  if (k === 'upcoming') return act.filter(t => t.deadline && t.deadline > T && t.deadline <= addDays(T, 7)).sort((a, b) => a.deadline.localeCompare(b.deadline)).map(t => t.title + ' · ' + relDay(t.deadline, T));
-  return [...tasks.values()].filter(t => !t.done && t.from !== t.to && (t.to === me || t.from === me)).map(t => (t.to === me ? 'From ' + nameOf(t.from) : nameOf(t.to)) + ': ' + t.title);
+  return act.filter(t => t.deadline && t.deadline > T).sort((a, b) => a.deadline.localeCompare(b.deadline)).map(t => relDay(t.deadline, T).replace(/^./, c => c.toUpperCase()) + ' · ' + t.title);
 }
 function renderHome() {
   const T = today(), act = active(), w = wins(T).length, g = goalN(), left = Math.max(0, g - w);
   const hr = new Date().getHours(), fn = /^you$/i.test(profile?.name || '') ? '' : (profile?.name || '').split(' ')[0];
   const days = []; for (let i = 6; i >= 0; i--) { const d = addDays(T, -i); days.push({ d, n: wins(d).length }); }
   const on7 = days.filter(x => x.n).length, max = Math.max(3, ...days.map(x => x.n));
-  const next = ranked(act.filter(inToday)).find(t => cur(t)) || null, c = next && cur(next);
+  let next = ranked(act.filter(inToday)).find(t => cur(t)) || null, spare = false;
+  if (!next) { next = act.filter(isAnytime).sort((a, b) => score(b) - score(a))[0] || null; spare = !!next; }
+  const c = next && cur(next);
   let i = 0; const rise = () => ' style="--i:' + (i++) + '"';
   const hero = '<section class="hero2 rise"' + rise() + '><div class="hgt"><div class="hello2">' + (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + (fn ? ', ' + esc(fn) : '') + '</div><div class="big">' + (w >= g ? 'Daily goal met 🎉' : left === g ? 'Let’s get one step done' : left + ' more step' + (left > 1 ? 's' : '') + ' to your goal') + '</div><div class="hsub">' + w + ' done today · active ' + on7 + ' of the last 7 days</div></div><div class="gring">' + goalRing(w, g) + '<b>' + w + '<small>/' + g + '</small></b></div></section>';
-  const up = next ? '<section class="upnext rise"' + rise() + ' data-id="' + esc(next.id) + '" style="--h:' + catOf(next)[1] + ';--i:' + (i - 1) + '"><div class="ulabel">Up next</div><div class="ubody" data-act="open">' + catIcon(next, ' md') + '<div><div class="utask">' + esc(next.title) + (chainBar(next) ? ' ' + chainBar(next) : '') + '</div><div class="ustep">' + esc(c.text) + '</div></div></div><div class="ubtns"><button class="bigbtn" data-act="done">' + (c.kind === 'wait' ? '✓ Heard back' : '✓ Done') + '</button><button class="pill" data-act="sz" data-d="1">Not today</button><button class="pill" data-act="open">Details</button></div></section>'
+  const up = next ? '<section class="upnext rise"' + rise() + ' data-id="' + esc(next.id) + '" style="--h:' + catOf(next)[1] + ';--i:' + (i - 1) + '"><div class="ulabel">' + (spare ? 'Nothing urgent today · got a few minutes?' : 'Up next') + '</div><div class="ubody" data-act="open">' + catIcon(next, ' md') + '<div><div class="utask">' + esc(next.title) + (chainBar(next) ? ' ' + chainBar(next) : '') + '</div><div class="ustep">' + esc(c.text) + '</div></div></div><div class="ubtns"><button class="bigbtn" data-act="done">' + (c.kind === 'wait' ? '✓ Heard back' : '✓ Done') + '</button>' + (spare ? '<button class="pill" data-act="when" data-w="today">🔥 Do it today</button>' : '<button class="pill" data-act="sz" data-d="1">Not today</button>') + '<button class="pill" data-act="open">Details</button></div></section>'
     : '<section class="upnext rise calm"' + rise() + '><div class="ulabel">Up next</div><div class="ustep">Nothing needs you right now. Enjoy it.</div></section>';
-  const tiles = '<div class="tiles">' + TILES.map(x => { const it = tileItems(x.k); return '<a class="tile rise" href="#' + x.k + '" style="--h:' + x.h + ';--i:' + (i++) + '"><span class="ti">' + x.icon + '</span><b>' + it.length + '</b><span class="tl">' + x.label + '</span><span class="tp">' + (it.length ? it.slice(0, 2).map(esc).join('<br>') : 'All clear') + '</span></a>'; }).join('') + '</div>';
+  const tiles = '<div class="tiles">' + TILES.map(x => { const it = tileItems(x.k); return '<a class="tile rise" href="#' + x.k + '" style="--h:' + x.h + ';--i:' + (i++) + '"><span class="ti">' + x.icon + '</span><b>' + it.length + '</b><span class="tl">' + x.label + (x.sub ? ' <small>' + x.sub + '</small>' : '') + '</span><span class="tp">' + (it.length ? it.slice(0, 2).map(esc).join('<br>') : 'All clear') + '</span></a>'; }).join('') + '</div>';
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
   const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>Your chains <a href="#all">See all ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(s => s.done).length, cc = cur(t); return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + catIcon(t) + '<span class="cring">' + ring(nd, n, 34) + '<em>' + nd + '/' + n + '</em></span></span><span class="ctitle">' + esc(t.title) + '</span><span class="cnext">' + (cc ? (cc.kind === 'wait' ? '⏳ ' : '→ ') + esc(cc.text) : 'Done or next step?') + '</span></button>'; }).join('') + '</div>' : '';
   const chart = '<section class="wk2 rise"' + rise() + '><div class="wkh"><b>This week</b><span>' + days.reduce((s, x) => s + x.n, 0) + ' steps</span></div><div class="bars">' + days.map(x => '<div class="bar' + (x.d === T ? ' now' : '') + '" title="' + x.n + ' steps"><i style="height:' + Math.max(4, Math.round(x.n / max * 100)) + '%"></i><span>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span></div>').join('') + '</div></section>';
@@ -436,7 +448,7 @@ function buddyPrompts() {
   const T = today(), out = [];
   for (const t of active()) {
     const c = cur(t);
-    if (!c) out.push({ id: 'nx' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b>: that was the last step. Is it all done, or is there a next step?', btns: [['finish', '✓ All done', 'ok'], ['open', 'Add a next step', '', 'steps'], ['sz', 'Ask me tomorrow', '', '', 1]] });
+    if (!c) out.push({ id: 'nx' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b>: that was the last step. Is it all done, or is there a next step?', btns: [['finish', '✓ All done', 'ok'], ['nxopen', '＋ Add a next step'], ['sz', 'Ask me tomorrow', '', '', 1]] });
     else if (c.kind === 'wait' && (c.followUp || T) <= T && !snoozed(t, T)) out.push({ id: 'w' + t.id + c.followUp, tid: t.id, text: 'Has ' + esc(c.who ? whoLabel(c.who) : 'anyone') + ' got back to you about <b>' + esc(t.title) + '</b>?', btns: [['done', '✓ Yes, heard back', 'ok'], ['nudge', 'Not yet, I chased them'], ['sz', 'Later', '', '', 2]] });
     else if (t.deadline && diff(t.deadline, T) <= 1) out.push({ id: 'd' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> is due ' + (diff(t.deadline, T) < 0 ? 'already' : relDay(t.deadline, T)) + '. Next up: ' + esc(c.text) + '.', btns: [['done', '✓ Did it', 'ok'], ['open', 'Open it']] });
     else if (daysSince(t.touched) >= 7 && !snoozed(t, T)) out.push({ id: 's' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> hasn’t moved in ' + daysSince(t.touched) + ' days. Still on your list?', btns: [['open', 'Take a look', 'ok'], ['sz', 'Next week', '', '', 7]] });
@@ -484,14 +496,16 @@ function burst(x, y) {
 }
 
 // While typing, show what the quick-add understood (deadline, priority, steps)
+// While typing, the add box guesses when the task belongs (Today, a date, Anytime) and shows it as chips you can change with one tap
+let qWhen = null, qDate = null;
+function quickWhen(p) { const w = qWhen || (p.priority === 2 ? 'today' : p.deadline ? 'date' : 'anytime'); return { w, date: qDate || p.deadline }; }
 function renderParse() {
   const v = $('#qin').value.trim(), el = $('#parse');
-  if (!v) { const f = document.activeElement === $('#qin'); el.hidden = !f; el.innerHTML = '<span class="help">Try <b>Pay kitchen balance by fri !</b> · “by fri” sets a date · ! important, !! urgent · use &gt; between steps</span>'; return; }
-  const p = parseQuick(v, today()), tags = [];
-  if (p.deadline) tags.push('<span class="tag d">Due ' + esc(fmt(p.deadline)) + '</span>');
-  if (p.priority) tags.push('<span class="tag ' + (p.priority === 2 ? 'p1' : 'p2') + '">' + (p.priority === 2 ? 'Urgent' : 'Important') + '</span>');
-  if (p.steps.length > 1) tags.push('<span class="tag">' + p.steps.length + ' steps</span>');
-  el.hidden = !tags.length; el.innerHTML = tags.join('');
+  if (!v) { qWhen = qDate = null; const f = document.activeElement === $('#qin'); el.hidden = !f; el.innerHTML = '<span class="help">Add <b>today</b> or <b>!</b> if it’s urgent, a date like <b>on fri</b> or <b>by 20 dec</b>, or nothing for Anytime. Use &gt; between steps.</span>'; return; }
+  const p = parseQuick(v, today()), q = quickWhen(p);
+  el.hidden = false;
+  el.innerHTML = '<span class="wl">When?</span>' + WHEN.map(([k, e, l]) => '<button type="button" class="wchip' + (q.w === k ? ' on' : '') + '" data-act="qw" data-w="' + k + '"><i>' + e + '</i>' + (k === 'date' && q.date ? esc(fmt(q.date).replace(/^./, c => c.toUpperCase())) : l) + '</button>').join('') +
+    (q.w === 'date' && !q.date ? '<input type="date" id="qdate" min="' + today() + '" aria-label="Pick a date">' : '') + (p.steps.length > 1 ? '<span class="tag">' + p.steps.length + ' steps</span>' : '');
 }
 
 /* ---------- sheets ---------- */
@@ -521,6 +535,29 @@ function quick(t) {
   return '<div class="links">' + b.join('') + '</div>' + menu;
 }
 // Top of a task's details: its icon, a progress ring and how long the chain has been going
+// When: Today (urgent), On a date, or Anytime. One tap to switch.
+// "What's next?" after the last step: big, clearly tappable choices instead of small links
+function nextChoices(t) {
+  const lastDone = [...t.steps].reverse().find(s => s.done);
+  return '<div class="nxq">' + (lastDone ? '🎉 <b>“' + esc(lastDone.text) + '” is done.</b> What happens next?' : '<b>What’s the first step?</b>') + '</div><div class="nxopts">' +
+    '<button class="nxo ok" data-act="finish"><span class="nxi">✓</span><span class="nxt"><b>That’s it, task complete</b><small>Move “' + esc(t.title) + '” to Done</small></span><span class="nxc">›</span></button>' +
+    '<form class="nxo add" data-form="next"><span class="nxi">＋</span><input name="s" placeholder="Type the next step…" aria-label="Next step" autocomplete="off"><button class="addbtn" type="submit">Add</button></form>' +
+    '<button class="nxo" data-act="nwait" data-d="3"><span class="nxi">⏳</span><span class="nxt"><b>Waiting on someone</b><small>I’ll remind you to follow up in 3 days</small></span><span class="nxc">›</span></button>' +
+    '<button class="nxo" data-act="sz" data-d="1"><span class="nxi">🌙</span><span class="nxt"><b>Decide tomorrow</b><small>Ask me again tomorrow</small></span><span class="nxc">›</span></button></div>';
+}
+function renderNextSheet() {
+  const t = tasks.get(openId.slice(2)); if (!t || cur(t) || t.done) { closeSheet(); return; }
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">Step done</span><button class="btn sm ghost" data-act="close">Close</button></div><div class="nxsheet" data-id="' + esc(t.id) + '"><div class="nxhead">' + catIcon(t, ' md') + '<div><div class="meta">' + esc(t.title) + '</div>' + chainBar(t) + '</div></div>' + nextChoices(t) + '</div>';
+}
+function whenPicker(t) {
+  const w = whenOf(t);
+  return '<div class="fld"><span>When</span><div class="whenp">' + WHEN.map(([k, e, l]) => '<button data-act="when" data-w="' + k + '" class="' + (w === k ? 'on' : '') + '"><i>' + e + '</i>' + l + '</button>').join('') + '</div>' + (w === 'date' ? '<input type="date" class="wdate" data-f="deadline" value="' + esc(t.deadline || '') + '" min="' + today() + '" aria-label="Date">' : '') + '<p class="meta whelp">' + (w === 'today' ? 'Stays on Today until it’s done.' : w === 'date' ? 'Moves to Today ' + (t.deadline && diff(t.deadline, today()) <= 1 ? esc(fmt(t.deadline)) : 'on ' + esc(fmt(t.deadline) || 'that day')) + '.' : 'Lives in your Anytime list, off Today, until you pull it in.') + '</p></div>';
+}
+function setWhen(t, w) {
+  act(t, '', x => { if (w === 'today') { x.priority = 2; x.snoozeUntil = null; } else if (w === 'date') { x.priority = x.priority === 2 ? 0 : x.priority; if (!x.deadline) x.deadline = addDays(today(), 1); } else { x.priority = x.priority === 2 ? 0 : x.priority; x.deadline = null; } log(x, w === 'today' ? 'Set for today' : w === 'date' ? 'Set for ' + fmt(x.deadline) : 'Moved to Anytime'); });
+  showToast(w === 'today' ? '🔥 On Today: ' + t.title : w === 'date' ? '📅 ' + t.title + ': ' + fmt(t.deadline) : '🗂️ Moved to Anytime', true);
+  if (openId === t.id) { renderSheet(); if (w === 'date') setTimeout(() => $('#sheet .wdate')?.showPicker?.(), 50); }
+}
 function hero(t) {
   const n = t.steps.length, nd = t.steps.filter(s => s.done).length, age = daysSince(t.created || now()), last = [...t.steps].filter(s => s.doneAt).sort((a, b) => b.doneAt - a.doneAt)[0];
   const ago = d => d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
@@ -530,10 +567,11 @@ function renderSheet() {
   if (openId === '_import') return renderImport();
   if (openId === '_settings') return renderSettings();
   if (openId.startsWith('_h')) return renderHabitSheet();
+  if (openId.startsWith('_n')) return renderNextSheet();
   const t = tasks.get(openId); if (!t) { closeSheet(); return; }
   const op = others(), c = cur(t), canEdit = t.from === me;
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
-  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + '<div class="row2"><label class="fld"><span>Deadline</span><input type="date" data-f="deadline" value="' + esc(t.deadline || '') + '"></label><div class="fld"><span>Priority</span><div class="seg">' + ['Normal', 'Important', 'Urgent'].map((n, i) => '<button data-act="pr" data-v="' + i + '" class="' + (t.priority === i ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div></div>' + who +
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + whenPicker(t) + who +
     '<h2>Steps <small>' + (t.steps.filter(x => !x.done).length > 1 ? t.steps.filter(x => !x.done).length + ' to go, in order' : 'add as many as you like') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
     '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark whole chain done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
@@ -544,6 +582,8 @@ function sheetEdit(fn, rerender) { const t = tasks.get(openId); if (!t) return; 
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act; if (a === 'szd' || a === 'brief') return;
   const host = b.closest('[data-id]'); const t = host ? tasks.get(host.dataset.id) : (openId && b.closest('#sheet') ? tasks.get(openId) : null); const sid = b.closest('[data-sid]')?.dataset.sid;
+  if (openId?.startsWith('_n') && ['nwait', 'sz'].includes(a)) setTimeout(closeSheet, 0);
+  if (a === 'qw') { qWhen = b.dataset.w; if (qWhen !== 'date') qDate = null; renderParse(); if (qWhen === 'date' && $('#qdate')) { $('#qdate').focus(); try { $('#qdate').showPicker(); } catch {} } else $('#qin').focus(); return; }
   if (a.startsWith('b-')) return buddyAct(a, b);
   if (a.startsWith('h-')) { if (b.closest('#bub')) buddyAnswered(b); return habitAct(a, b); }
   if (b.closest('#bub')) buddyAnswered(b);
@@ -570,6 +610,8 @@ document.addEventListener('click', async e => {
     case 'hint': try { localStorage.setItem('chains.hint', '1'); } catch {} return render();
     case 'later': menuId = menuId === t.id ? null : t.id; return renderSheet();
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);
+    case 'when': return setWhen(t, b.dataset.w);
+    case 'nxopen': return openSheet('_n' + t.id);
     case 'chk': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); const was = cur(x); s.done = b.checked; s.doneAt = b.checked ? now() : null; log(x, (b.checked ? 'Done: ' : 'Undone: ') + s.text); const c = cur(x); if (c && c !== was) enter(c); }, true);
     case 'kind': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); s.kind = s.kind === 'wait' ? 'do' : 'wait'; if (s.kind === 'wait' && s === cur(x)) enter(s); }, true);
     case 'up': case 'dn': return sheetEdit(x => { const i = x.steps.findIndex(s => s.id === sid), j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= x.steps.length) return; [x.steps[i], x.steps[j]] = [x.steps[j], x.steps[i]]; enter(cur(x)); }, true);
@@ -589,15 +631,17 @@ document.addEventListener('change', async e => {
   if (el.dataset.act === 'szd' && el.value) { const t = tasks.get(el.closest('[data-id]')?.dataset.id || openId); return snoozeTo(t, el.value); }
   if (!openId || openId[0] === '_') return;
   if (el.dataset.f === 'to') { sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
-  if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') x.deadline = okDate(el.value) ? el.value : null; else if (f === 'title') x.title = el.value.trim() || x.title; else x[f] = el.value; }); }
+  if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') { x.deadline = okDate(el.value) ? el.value : null; setTimeout(renderSheet, 0); } else if (f === 'title') x.title = el.value.trim() || x.title; else x[f] = el.value; }); }
   else if (el.dataset.sf) { const sid = el.closest('[data-sid]').dataset.sid, f = el.dataset.sf; sheetEdit(x => { const s = x.steps.find(s => s.id === sid); if (f === 'followUp') s.followUp = okDate(el.value) ? el.value : null; else if (f === 'who') { const v = el.value.trim(), m = [...people.keys()].find(i => i === me ? /^(me|you)$/i.test(v) || v.toLowerCase() === (people.get(me) || '').toLowerCase() : (people.get(i) || '').toLowerCase() === v.toLowerCase()); const nw = !v ? null : m || v; if (nw !== s.who) { s.who = nw; log(x, nw ? whoLabel(nw) + ' is responsible for: ' + s.text : 'Cleared who is responsible for: ' + s.text); } } else s.text = el.value.trim() || s.text; }); if (f === 'who') renderSheet(); }
 });
 document.addEventListener('submit', async e => {
   const f = e.target; e.preventDefault();
   if (f.id === 'qa') {
     const v = $('#qin').value.trim(); if (!v) return; const p = parseQuick(v, today()); const to = $('#qfor').value || me;
-    const t = newTask({ title: p.title, from: me, to, deadline: p.deadline, priority: p.priority, steps: p.steps }, today(), me);
-    persist(t); $('#qin').value = ''; $('#qfor').value = ''; renderParse(); $('#qbtn').hidden = true;
+    const q = quickWhen(p), pr = q.w === 'today' ? 2 : p.priority === 2 ? 0 : p.priority, dl = q.w === 'date' ? q.date || addDays(today(), 1) : q.w === 'today' ? p.deadline : null;
+    const t = newTask({ title: p.title, from: me, to, deadline: dl, priority: pr, steps: p.steps }, today(), me);
+    persist(t); $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = null; renderParse(); $('#qbtn').hidden = true;
+    if (to === me) { showToast(q.w === 'today' ? '🔥 Added to Today' : q.w === 'date' ? '📅 Added for ' + fmt(dl) : '🗂️ Added to Anytime', true); return; }
     showToast(to !== me ? 'Asked ' + nameOf(to) + '. Follow it under Family.' : 'Added ' + t.title);
     if (!['home', 'today', 'all'].includes(view)) location.hash = 'home';
     return;
@@ -607,11 +651,13 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'habit') return habitSubmit(f);
   if (f.dataset.form === 'fam') { const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create family: ' + error.message); await loadFamilies(); render(); return; }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
-  if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); addNext(t, v); }
+  if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); if (!v.trim()) return f.s.focus(); addNext(t, v); if (openId?.startsWith('_n')) closeSheet(); }
   else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
 });
 $('#qin').addEventListener('focus', renderParse);
-$('#qin').addEventListener('blur', () => setTimeout(renderParse, 150));
+$('#parse').addEventListener('mousedown', e => { if (e.target.closest('[data-act=qw]')) e.preventDefault(); });
+$('#parse').addEventListener('change', e => { if (e.target.id === 'qdate' && okDate(e.target.value)) { qDate = e.target.value; qWhen = 'date'; renderParse(); $('#qin').focus(); } });
+$('#qin').addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.id !== 'qdate') renderParse(); }, 150));
 $('#qin').addEventListener('input', () => { const ty = !!$('#qin').value.trim(); $('#qfor').hidden = !others().length || !ty; $('#qbtn').hidden = !ty; renderParse(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (openId) closeSheet(); else if (menuId) { menuId = null; render(); } } else if ((e.key === 'n' || e.key === '/') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !openId && me) { e.preventDefault(); $('#qin').focus(); } else if (e.key === 'Enter' && e.target.matches('.ev')) { e.target.click(); } });
 $('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeSheet(); });

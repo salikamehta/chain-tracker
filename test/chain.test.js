@@ -1,14 +1,23 @@
 import assert from 'node:assert/strict';
-import { parseQuick, newTask, completeStep, addStep, finishTask, cur, inToday, toRow, fromRow, followedUp, todayIn } from '../public/chain.js';
+import { parseQuick, newTask, completeStep, addStep, finishTask, cur, inToday, toRow, fromRow, followedUp, todayIn, whenOf } from '../public/chain.js';
 
 const T = '2026-12-04'; // a Friday
 let q = parseQuick('Renew health insurance by dec 20 !', T);
-assert.equal(q.title, 'Renew health insurance'); assert.equal(q.deadline, '2026-12-20'); assert.equal(q.priority, 1);
+assert.equal(q.title, 'Renew health insurance'); assert.equal(q.deadline, '2026-12-20'); assert.equal(q.priority, 2);
 q = parseQuick('Passport: book slot > gather docs > wait for police check by fri', T);
 assert.equal(q.title, 'Passport'); assert.equal(q.steps.length, 3); assert.equal(q.steps[2].kind, 'wait'); assert.equal(q.deadline, '2026-12-11');
 assert.equal(parseQuick('pay bill by 20th dec', T).deadline, '2026-12-20');
 
-const t = newTask({ title: 'Renew car insurance', from: 'a', to: 'a' }, T, 'a');
+assert.equal(parseQuick('Call plumber today', T).priority, 2); assert.equal(parseQuick('Call plumber today', T).title, 'Call plumber');
+assert.equal(parseQuick('Dentist on 18 dec', T).deadline, '2026-12-18'); assert.equal(parseQuick('Dentist on 18 dec', T).title, 'Dentist');
+assert.equal(parseQuick('Buy gift tomorrow', T).deadline, '2026-12-05');
+assert.equal(parseQuick('Read about mutual funds', T).deadline, null); assert.equal(parseQuick('Read about mutual funds', T).priority, 0);
+assert.equal(whenOf(newTask({ title: 'x', from: 'a', to: 'a' }, T, 'a')), 'anytime');
+assert.ok(!inToday(newTask({ title: 'Someday', from: 'a', to: 'a' }, T, 'a'), T), 'anytime tasks stay off Today');
+assert.ok(inToday(newTask({ title: 'Dated', from: 'a', to: 'a', deadline: T }, T, 'a'), T), 'due today shows on Today');
+assert.ok(!inToday(newTask({ title: 'Later', from: 'a', to: 'a', deadline: '2026-12-10' }, T, 'a'), T), 'future dates wait');
+
+const t = newTask({ title: 'Renew car insurance', from: 'a', to: 'a', priority: 2 }, T, 'a');
 assert.equal(cur(t).text, 'Renew car insurance'); assert.ok(inToday(t, T));
 completeStep(t, T, 'a');
 assert.equal(cur(t), undefined); assert.ok(inToday(t, T), 'a chain with no next step asks what is next');
