@@ -227,3 +227,6 @@ alter default privileges in schema public grant select, insert, update, delete o
 
 -- Life area chosen by the person (null = guessed from the task's words)
 alter table public.tasks add column if not exists area text;
+
+-- The person's own task categories: [{n: name, h: hue}]
+alter table public.profiles add column if not exists areas jsonb not null default '[]'::jsonb;

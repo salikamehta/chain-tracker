@@ -201,8 +201,26 @@ const CATS = [
   ['People', 272, /call|meet|birthday|papa|daddy|mummy|mom|dad|family|friend|wedding|gift/i, '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/>', '🍒', 'Cherry'],
 ];
 const OTHER = ['Errand', 36, null, '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5V8l1.8 1.2"/>', '🍯', 'Honey'];
-const AREAS = [...CATS, OTHER];
-function catOf(t) { if (t.area) { const a = AREAS.find(c => c[0] === t.area); if (a) return a; } const s = t.title + ' ' + (t.notes || '').slice(0, 80); return CATS.find(c => c[2].test(s)) || OTHER; }
+// Categories are the person's own: they create them, pick one when adding (optional), and filter by them. Nothing is guessed.
+let myAreas = [];   // [{n: 'Health', h: 336}]
+const AREA_HUES = [336, 205, 26, 152, 272, 46, 354, 88, 190, 300];
+const NOCAT = ['No category', 30, null, '<rect x="3" y="3" width="10" height="10" rx="2.5"/><path d="M6.5 3v10M9.5 3v10M3 6.5h10M3 9.5h10"/>', '🍯', 'Plain'];
+// a category looks like its closest preset (icon + topping) when the name matches one, else a letter tile
+function areaTuple(a) {
+  const pre = CATS.find(c => c[0].toLowerCase() === a.n.toLowerCase()) || CATS.find(c => c[2].test(a.n));
+  const tops = ['🫐', '🍊', '🍁', '🍓', '🍒', '🧈', '🍌', '🍫'];
+  return [a.n, a.h, null, pre ? pre[3] : '<text x="8" y="11.6" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">' + esc(a.n.trim().charAt(0).toUpperCase()) + '</text>', pre ? pre[4] : tops[AREA_HUES.indexOf(a.h) % tops.length] || '🍯', pre ? pre[5] : a.n];
+}
+const areasT = () => myAreas.map(areaTuple);
+function catOf(t) { if (t.area) { const a = myAreas.find(x => x.n === t.area); if (a) return areaTuple(a); } return NOCAT; }
+async function loadAreas() { try { const { data } = await sb.from('profiles').select('areas').eq('id', me); const v = data?.[0]?.areas; if (Array.isArray(v)) myAreas = v.filter(a => a && a.n); } catch {} }
+async function saveAreas() { const { error } = await sb.from('profiles').update({ areas: myAreas }).eq('id', me); if (error) showToast('Could not save categories: ' + error.message); }
+function addArea(name) {
+  const n = String(name || '').trim().replace(/^#/, '').slice(0, 24); if (!n) return null;
+  const ex = myAreas.find(a => a.n.toLowerCase() === n.toLowerCase()); if (ex) return ex.n;
+  const used = new Set(myAreas.map(a => a.h)), h = AREA_HUES.find(x => !used.has(x)) ?? AREA_HUES[myAreas.length % AREA_HUES.length];
+  myAreas.push({ n: n.charAt(0).toUpperCase() + n.slice(1), h }); saveAreas(); return myAreas[myAreas.length - 1].n;
+}
 const catIcon = (t, cls) => { const c = catOf(t); return '<span class="cat' + (cls || '') + '" style="--h:' + c[1] + '" title="' + c[0] + '"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + c[3] + '</svg></span>'; };
 // A task as a waffle: one square per step. Done squares fill with syrup, the next one glows, a finished waffle gets its topping.
 function waffle(t, size, cls) {
@@ -253,7 +271,7 @@ function row(t, opt) {
   let tick, main, extra = '', eye = '';
   // the bold line is always the one thing to do next; the task it belongs to sits above it, with its chain
   const bar = chainBar(t);
-  if (!t.done) eye = '<div class="eye">' + catIcon(t) + '<span>' + esc(c && c.text !== t.title ? t.title : catOf(t)[0]) + '</span>' + bar + '</div>';
+  if (!t.done) eye = '<div class="eye">' + catIcon(t) + '<span>' + esc(c && c.text !== t.title ? t.title : t.area ? catOf(t)[0] : '') + '</span>' + bar + '</div>';
   if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title) + waffle(t, 22, ' dwf'); }
   else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
   else if (!c) {
@@ -367,7 +385,8 @@ function xpNow() {
   return x;
 }
 const levelOf = x => { let lv = 1, need = 100, base = 0; while (x >= base + need) { base += need; lv++; need = Math.round(need * 1.25); } return { lv, into: x - base, need }; };
-function levelChip() { const L = levelOf(xpNow()), k = Math.min(5, L.lv); let st = ''; for (let i = 0; i < k; i++) st += '<i style="--i:' + i + '"></i>'; return '<span class="lvl" title="Stack ' + L.lv + ': ' + L.into + ' of ' + L.need + ' XP to the next waffle"><span class="stack" style="--k:' + k + '">' + st + '</span><b>' + L.lv + '</b><span class="xpbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></span></span>'; }
+// Level badge: "Level 3" and how far to the next. Tap it and Toffee explains.
+function levelChip() { const L = levelOf(xpNow()); return '<button class="lvl" data-act="lvl" title="Level ' + L.lv + ': ' + L.into + ' of ' + L.need + ' points to level ' + (L.lv + 1) + '. Tap to see how it works."><span class="lvn">Level <b>' + L.lv + '</b></span><span class="xpbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></span><span class="lvx">' + (L.need - L.into) + ' to go</span></button>'; }
 
 function renderHome() {
   const act = active();
@@ -388,9 +407,10 @@ function plate(r, link) {
   const tops = w.slice(-14).map(({ t }, i) => { const a = i * 2.39996, rr = 24 + (i % 3) * 9; return '<i style="--x:' + (Math.cos(a) * rr).toFixed(1) + '%;--y:' + (Math.sin(a) * rr * .8).toFixed(1) + '%;--d:' + i * 60 + 'ms">' + catOf(t)[4] + '</i>'; }).join('');
   const total = w.length + todo.length, sq = Math.min(16, Math.max(4, total)), cols = Math.ceil(Math.sqrt(sq));
   const cells = Array.from({ length: sq }, (_, i) => '<b class="' + (i < w.length ? 'f' : i === w.length && todo.length ? 'c' : i < total ? 't' : '') + '"></b>').join('');
-  const status = !total ? 'Nothing on it yet' : !todo.length ? 'All done for today 🎉' : w.length + ' done · ' + todo.length + ' to go';
-  const nx = nc ? '<div class="pnext" data-id="' + esc(next.id) + '"><button class="tick' + pcls(next) + '" data-act="done" aria-label="Done: ' + esc(nc.text) + '"></button><span class="pnt" data-act="open"><small>Next on your plate</small>' + esc(nc.text) + '</span>' + catIcon(next) + '</div>' : '';
-  return '<section class="plate2 rise"' + r + '><div class="phead" ' + (link ? 'data-act="go-today" role="link" tabindex="0" aria-label="See everything for today"' : '') + '><span class="pl"><span class="pw" style="--c:' + cols + '">' + cells + '</span><span class="pt">' + tops + '</span></span><span class="ptx"><b>Today’s plate</b><span>' + status + '</span></span>' + (link ? '<span class="pgo" aria-hidden="true">›</span>' : '') + '</div>' + nx + '</section>';
+  const status = !total ? 'Nothing on it yet' : !todo.length ? 'All done for today' : w.length + ' done · ' + todo.length + ' to go';
+  const go = link ? ' data-act="go-today" role="link" tabindex="0" aria-label="See everything for today"' : '';
+  const nx3 = nc ? '<div class="pnext" data-id="' + esc(next.id) + '"><button class="tick' + pcls(next) + '" data-act="done" aria-label="Done: ' + esc(nc.text) + '"></button><span class="pnt" data-act="open"><small>Next' + (todo.length > 1 ? ' · then ' + (todo.length - 1) + ' more' : '') + '</small><span>' + esc(nc.text) + '</span></span></div>' : '<div class="pnext none">' + (total ? 'Plate’s clear. Nice.' : 'Mark a task for Today and it lands here.') + '</div>';
+  return '<section class="plate3 rise"' + r + '><span class="pl"' + go + '><span class="pw" style="--c:' + cols + '">' + cells + '</span><span class="pt">' + tops + '</span></span><div class="pbody"><div class="ptop"' + go + '><b>Today’s plate</b><span>' + status + '</span>' + (link ? '<span class="pgo" aria-hidden="true">›</span>' : '') + '</div>' + nx3 + '</div></section>';
 }
 /* ---------- Daily habits: tick once a day, see how often you showed up ---------- */
 let habits = new Map();
@@ -417,14 +437,17 @@ function habitRow(h, T) {
   const s = hStats(h, T), wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return '<div class="habit" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hemo" data-act="h-open" aria-label="Open ' + esc(h.title) + '">' + esc(h.emoji) + '</button><div class="hmain" data-act="h-open"><div class="htitle">' + esc(h.title) + '</div><div class="hline">' + esc(hLine(h, s)) + '</div><div class="hweek">' + s.week.map(d => '<span class="hdy' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + (d > T ? ' fut' : '') + '" title="' + d + '"><i></i>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</span>').join('') + '</div></div><button class="htick' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + (s.doneToday ? 'Undo today' : 'Done today') + ': ' + esc(h.title) + '"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button></div>';
 }
-// Habits on Home: a little waffle for the last 7 days. Days you did it fill with honey; today's square glows until you tap it.
+// Habits on Home: one tidy row each. Name and weekly count on the left, a row of 7 waffle squares (last 7 days, weekday initials) on the right.
+// Days you did it fill with honey; today's square is outlined until you tap the row.
 function habitWaffle(h, T) {
-  const s = hStats(h, T), cells = s.week.map((d, i) => { const on = s.set.has(d); return '<b class="' + (on ? 'on' : '') + (d === T ? ' now' : '') + '" style="--i:' + i + '" title="' + esc(pd(d).toLocaleDateString(undefined, { weekday: 'long' })) + '"><small>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</small></b>'; }).join('');
-  return '<div class="hw' + (s.doneToday ? ' today' : '') + (s.wk >= s.goal ? ' full' : '') + '" data-hid="' + esc(h.id) + '"><button class="hwb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '"><span class="hwg">' + cells + '<b class="emo">' + esc(h.emoji) + '</b></span></button><button class="hrn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + s.wk + ' of ' + s.goal + (s.wk >= s.goal ? ' 🍯' : '') + '</small></button></div>';
+  const s = hStats(h, T), full = s.wk >= s.goal;
+  const cells = s.week.map((d, i) => { const on = s.set.has(d); return '<b class="' + (on ? 'on' : '') + (d === T ? ' now' : '') + '" style="--i:' + i + '" title="' + esc(pd(d).toLocaleDateString(undefined, { weekday: 'long' })) + (on ? ': done' : '') + '">' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</b>'; }).join('');
+  const pips = Array.from({ length: Math.min(7, s.goal) }, (_, i) => '<i class="' + (i < s.wk ? 'on' : '') + '"></i>').join('');
+  return '<div class="hab' + (s.doneToday ? ' today' : '') + (full ? ' full' : '') + '" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hcn" data-act="h-open"><span>' + esc(h.title) + '</span><small><span class="pips">' + pips + '</span>' + (full ? 'Goal hit' : s.wk + ' of ' + s.goal) + '</small></button><button class="hdays" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '">' + cells + '</button></div>';
 }
 function renderHabits() {
   const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">this week · tap when done today</span></h3><div class="hwaffles rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '<div class="hw add"><button class="hwb" data-act="h-new" aria-label="New habit"><span class="hwg">' + '<b></b>'.repeat(7) + '<b class="emo">＋</b></span></button><span class="hrn">New habit</span></div></div>';
+  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">tap a row when done today</span><button class="hadd" data-act="h-new">＋ New</button></h3>' + (list.length ? '<div class="hcards card rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:5" data-act="h-new">Add a habit you want to keep, like a walk or reading. Tick it each day you do it.</button>');
 }
 async function saveHabit(h, isNew) {
   habits.set(h.id, h); render(); if (openId === '_h' + h.id) renderSheet();
@@ -471,7 +494,7 @@ function habitSubmit(f) {
 // Biscuit: a small teddy bear. Voice: dry wit with a soft, sincere cheer underneath. Short lines, never nagging.
 const PAL_NAME = 'Toffee';
 const pickLine = a => a[Math.floor(Math.random() * a.length)];
-const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".42" cy=".32" r=".78"><stop offset="0" stop-color="#d9a066"/><stop offset=".65" stop-color="#b37437"/><stop offset="1" stop-color="#7f4a1e"/></radialGradient><radialGradient id="snout" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#f3dcbc"/><stop offset="1" stop-color="#d7b28a"/></radialGradient><radialGradient id="inear" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#a8683a"/><stop offset="1" stop-color="#7a4520"/></radialGradient><filter id="fuzz" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.4"/></filter><mask id="bite"><rect x="0" y="0" width="64" height="64" fill="#fff"/><circle cx="31.5" cy="38.5" r="3.6" fill="#000"/><circle cx="34.5" cy="37" r="2.6" fill="#000"/></mask></defs><ellipse cx="32" cy="61.5" rx="17" ry="2.4" fill="#000" opacity=".1"/><g filter="url(#fuzz)"><ellipse cx="32" cy="51" rx="16.5" ry="11.5" fill="url(#fur)"/><ellipse cx="32" cy="53" rx="9.5" ry="7.5" fill="#d6a874" opacity=".7"/><ellipse cx="22" cy="59.5" rx="5.5" ry="3.6" fill="#9b5f2c"/><ellipse cx="42" cy="59.5" rx="5.5" ry="3.6" fill="#9b5f2c"/><g class="ears"><circle cx="16.5" cy="14.5" r="7" fill="url(#fur)"/><circle cx="47.5" cy="14.5" r="7" fill="url(#fur)"/><circle cx="16.8" cy="15" r="3.9" fill="url(#inear)"/><circle cx="47.2" cy="15" r="3.9" fill="url(#inear)"/></g><ellipse cx="32" cy="27.5" rx="18" ry="16" fill="url(#fur)"/></g><ellipse cx="22.5" cy="31.5" rx="3" ry="1.8" fill="#e08a6a" opacity=".22"/><ellipse cx="41.5" cy="31.5" rx="3" ry="1.8" fill="#e08a6a" opacity=".22"/><ellipse cx="32" cy="33" rx="8.2" ry="6.4" fill="url(#snout)"/><g class="eyes"><ellipse cx="24.8" cy="25" rx="2.3" ry="2.6" fill="#1e120b"/><ellipse cx="39.2" cy="25" rx="2.3" ry="2.6" fill="#1e120b"/><circle cx="25.6" cy="24.1" r=".85" fill="#fff"/><circle cx="40" cy="24.1" r=".85" fill="#fff"/><circle cx="24.2" cy="26" r=".4" fill="#fff" opacity=".5"/><circle cx="38.6" cy="26" r=".4" fill="#fff" opacity=".5"/></g><path d="M22.3 21.2q2.4-1.4 4.8-.2M36.9 21q2.4-1.2 4.8.2" fill="none" stroke="#6e3d17" stroke-width=".8" stroke-linecap="round" opacity=".6"/><path d="M29.4 30.2q2.6-1.5 5.2 0q-.4 2.3-2.6 2.6q-2.2-.3-2.6-2.6z" fill="#2a1a12"/><ellipse cx="31.2" cy="30.6" rx="1" ry=".45" fill="#fff" opacity=".35"/><path d="M32 32.8v1.6" stroke="#5a3520" stroke-width=".7"/><g class="jaw"><path d="M29.6 35.2q1.2 1.2 2.4 0q1.2 1.2 2.4 0" fill="none" stroke="#5a3520" stroke-width=".8" stroke-linecap="round"/></g><g class="hold"><g mask="url(#bite)" transform="rotate(-14 37 42)"><rect x="29" y="36" width="17" height="13" rx="3" fill="#e2a95a"/><g fill="#c8782c" opacity=".75"><rect x="31" y="38" width="3.6" height="3.4" rx=".9"/><rect x="35.8" y="38" width="3.6" height="3.4" rx=".9"/><rect x="40.6" y="38" width="3.6" height="3.4" rx=".9"/><rect x="31" y="43" width="3.6" height="3.4" rx=".9"/><rect x="35.8" y="43" width="3.6" height="3.4" rx=".9"/><rect x="40.6" y="43" width="3.6" height="3.4" rx=".9"/></g><path d="M36 36.5q3 2 6 .5q1 2 3 1" fill="none" stroke="#b5561a" stroke-width="1.3" stroke-linecap="round"/></g><g filter="url(#fuzz)"><ellipse cx="27" cy="45" rx="4.2" ry="3.6" fill="url(#fur)"/><ellipse cx="47" cy="42.5" rx="4.2" ry="3.6" fill="url(#fur)"/></g></g><g class="crumbs" fill="#d9993f"><rect x="30" y="41" width="1.4" height="1.4" rx=".3"/><rect x="33" y="42" width="1.1" height="1.1" rx=".3"/><rect x="28.5" y="43" width="1" height="1" rx=".3"/></g></svg>';
+const PAL = '<svg viewBox="0 0 80 80" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#dca66b"/><stop offset=".6" stop-color="#b5763a"/><stop offset="1" stop-color="#7c461b"/></radialGradient><radialGradient id="snout" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#f6e3c6"/><stop offset="1" stop-color="#d8b085"/></radialGradient><radialGradient id="inear" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#e7b38f"/><stop offset="1" stop-color="#9a5a2e"/></radialGradient><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c172"/><stop offset="1" stop-color="#d48b33"/></linearGradient><filter id="fuzz" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/></filter><mask id="bite"><rect width="80" height="80" fill="#fff"/><circle cx="38.5" cy="42.2" r="4.4" fill="#000"/><circle cx="43.6" cy="41.4" r="3.6" fill="#000"/><circle cx="34.4" cy="42.8" r="2.4" fill="#000"/></mask></defs><ellipse cx="40" cy="77.2" rx="22" ry="2.6" fill="#000" opacity=".12"/><g filter="url(#fuzz)"><ellipse cx="40" cy="61" rx="21" ry="15.5" fill="url(#fur)"/><g class="ears"><circle cx="21" cy="14.5" r="8.4" fill="url(#fur)"/><circle cx="59" cy="14.5" r="8.4" fill="url(#fur)"/></g><ellipse cx="40" cy="30" rx="21.5" ry="18.5" fill="url(#fur)"/><ellipse cx="26.5" cy="73.5" rx="7.6" ry="4.6" fill="#a7652f"/><ellipse cx="53.5" cy="73.5" rx="7.6" ry="4.6" fill="#a7652f"/></g><circle cx="21.4" cy="15.2" r="4.6" fill="url(#inear)"/><circle cx="58.6" cy="15.2" r="4.6" fill="url(#inear)"/><ellipse cx="40" cy="64" rx="12" ry="9.5" fill="#e4bd8c" opacity=".55"/><g fill="#f2d3ad"><ellipse cx="26.5" cy="74.2" rx="3.4" ry="2.4"/><ellipse cx="53.5" cy="74.2" rx="3.4" ry="2.4"/><circle cx="22.4" cy="71.6" r="1.1"/><circle cx="25.4" cy="70.6" r="1.1"/><circle cx="28.6" cy="70.8" r="1.1"/><circle cx="51.4" cy="70.8" r="1.1"/><circle cx="54.6" cy="70.6" r="1.1"/><circle cx="57.6" cy="71.6" r="1.1"/></g><g fill="none" stroke="#7a4419" stroke-width=".7" stroke-linecap="round" opacity=".45"><path d="M33 13.5q1.4-1.6 2.6-.2M39 12.2q1.4-1.6 2.6-.2M45 13.4q1.4-1.6 2.6-.2M23.5 31q-1 1.5.2 2.8M56.5 31q1 1.5-.2 2.8M21 57q-1 1.8.4 3.2M59 57q1 1.8-.4 3.2"/></g><ellipse cx="28.6" cy="36.4" rx="3.4" ry="2" fill="#ec8f73" opacity=".3"/><ellipse cx="51.4" cy="36.4" rx="3.4" ry="2" fill="#ec8f73" opacity=".3"/><ellipse cx="40" cy="36.6" rx="9.6" ry="7.4" fill="url(#snout)"/><g class="eyes"><ellipse cx="31" cy="28" rx="2.7" ry="3.1" fill="#1c110a"/><ellipse cx="49" cy="28" rx="2.7" ry="3.1" fill="#1c110a"/><circle cx="32" cy="26.8" r="1.05" fill="#fff"/><circle cx="50" cy="26.8" r="1.05" fill="#fff"/><circle cx="30.3" cy="29.3" r=".5" fill="#fff" opacity=".55"/><circle cx="48.3" cy="29.3" r=".5" fill="#fff" opacity=".55"/></g><path d="M27.6 23.4q3-1.7 6-.3M46.4 23.1q3-1.4 6 .3" fill="none" stroke="#5e3213" stroke-width="1" stroke-linecap="round" opacity=".7"/><path d="M36.6 33q3.4-1.9 6.8 0q-.5 2.9-3.4 3.3q-2.9-.4-3.4-3.3z" fill="#2a1912"/><ellipse cx="38.7" cy="33.4" rx="1.3" ry=".55" fill="#fff" opacity=".4"/><path d="M40 36.3v2" stroke="#5a3520" stroke-width=".8" stroke-linecap="round"/><g class="jaw"><path d="M36.4 39.4q1.8 1.2 3.6-.2q1.8 1.4 3.6.2" fill="none" stroke="#5a3520" stroke-width=".85" stroke-linecap="round"/><ellipse cx="40" cy="41.1" rx="2.6" ry="1.6" fill="#5b2a1a"/><ellipse cx="40" cy="41.7" rx="1.4" ry=".7" fill="#d9776a"/></g><g class="hold"><g transform="rotate(-7 40 52)"><g mask="url(#bite)"><rect x="26.5" y="41" width="27" height="21" rx="4" fill="url(#wg)" stroke="#b96d22" stroke-width=".8"/><g fill="#c97a2a"><rect x="29.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="44" width="3.6" height="4.2" rx="1.1"/><rect x="29.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="49.6" width="3.6" height="4.2" rx="1.1"/><rect x="29.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="55.2" width="3.6" height="4.2" rx="1.1"/></g><g fill="#ffe2a8" opacity=".55"><rect x="29.3" y="44" width="4.6" height="1" rx=".5"/><rect x="35.3" y="49.6" width="4.6" height="1" rx=".5"/><rect x="41.3" y="55.2" width="4.6" height="1" rx=".5"/></g><path d="M27.5 44.5q4 .8 7-.6q2 4.5.2 7.5q1.6-4-1.8-5q-1.5 5.5-1.8 1q-1.2-1.6-3.6-.8z" fill="#9b4a14" opacity=".85"/><rect x="46.4" y="42.6" width="6" height="4.6" rx="1.2" fill="#fff3b8" stroke="#e8cc6a" stroke-width=".5"/></g><path d="M34.6 42.2q1.6 1.6 3.4 1.7q2 .2 3.2-1.4q1.8 1.4 3.6.2" fill="none" stroke="#a8641f" stroke-width=".7" stroke-linecap="round" opacity=".8"/></g><g filter="url(#fuzz)"><ellipse cx="26.2" cy="53" rx="5.4" ry="4.8" fill="url(#fur)"/><ellipse cx="53.8" cy="51.5" rx="5.4" ry="4.8" fill="url(#fur)"/></g><path d="M28.6 50.6q1 1.6.4 3.6M51.4 49q-1 1.6-.4 3.6" fill="none" stroke="#7a4419" stroke-width=".7" stroke-linecap="round" opacity=".6"/></g><g class="crumbs" fill="#d9993f"><rect x="35" y="45" width="1.6" height="1.6" rx=".4"/><rect x="42.5" y="46" width="1.3" height="1.3" rx=".4"/><rect x="38.5" y="47" width="1.1" height="1.1" rx=".3"/><rect x="45" y="45.5" width="1" height="1" rx=".3"/></g></svg>';
 let buddyMode = null, buddyIdx = 0, buddyMsg = null;
 const bKey = id => 'chains.pal.' + today() + '.' + id;
 const bSeen = id => { try { return !!localStorage.getItem(bKey(id)); } catch { return false; } };
@@ -565,16 +588,17 @@ function burst(x, y, xp, top) {
 
 // While typing, show what the quick-add understood (deadline, priority, steps)
 // While typing, the add box guesses when the task belongs (Today, a date, Anytime) and shows it as chips you can change with one tap
-let qWhen = null, qDate = null, addOpen = false;
+let qWhen = null, qDate = null, qArea = null, addOpen = false;
 function toggleAdd(on) { addOpen = on ?? !addOpen; render(); if (addOpen) setTimeout(() => $('#qin').focus(), 30); }
 function quickWhen(p) { const w = qWhen || (p.priority === 2 ? 'today' : p.deadline ? 'date' : 'anytime'); return { w, date: qDate || p.deadline }; }
 function renderParse() {
   const v = $('#qin').value.trim(), el = $('#parse');
-  if (!v) { qWhen = qDate = null; const f = document.activeElement === $('#qin'); el.hidden = !f; el.innerHTML = '<span class="help">Add <b>today</b> or <b>!</b> if it’s urgent, a date like <b>on fri</b> or <b>by 20 dec</b>, or nothing for Anytime. Use &gt; between steps.</span>'; return; }
+  if (!v) { qWhen = qDate = qArea = null; if (newAreaAt === 'q') newAreaAt = null; const f = document.activeElement === $('#qin'); el.hidden = !f; el.innerHTML = '<span class="help">Add <b>today</b> or <b>!</b> if it’s urgent, a date like <b>on fri</b> or <b>by 20 dec</b>, or nothing for Anytime. Use &gt; between steps.</span>'; return; }
   const p = parseQuick(v, today()), q = quickWhen(p);
   el.hidden = false;
   el.innerHTML = '<span class="wl">When?</span>' + WHEN.map(([k, e, l]) => '<button type="button" class="wchip' + (q.w === k ? ' on' : '') + '" data-act="qw" data-w="' + k + '"><i>' + e + '</i>' + (k === 'date' && q.date ? esc(fmt(q.date).replace(/^./, c => c.toUpperCase())) : l) + '</button>').join('') +
-    (q.w === 'date' && !q.date ? '<input type="date" id="qdate" min="' + today() + '" aria-label="Pick a date">' : '') + (p.steps.length > 1 ? '<span class="tag">' + p.steps.length + ' steps</span>' : '');
+    (q.w === 'date' && !q.date ? '<input type="date" id="qdate" min="' + today() + '" aria-label="Pick a date">' : '') + (p.steps.length > 1 ? '<span class="tag">' + p.steps.length + ' steps</span>' : '') +
+    '<span class="pbr"></span><span class="wl">Category</span>' + areasT().map(a => '<button type="button" class="wchip ac' + (qArea === a[0] ? ' on' : '') + '" style="--h:' + a[1] + '" data-act="qarea" data-a="' + esc(a[0]) + '">' + areaIcon(a) + esc(a[0]) + '</button>').join('') + (newAreaAt === 'q' ? '<input class="newarea" id="qnewarea" placeholder="Name, then Enter" maxlength="24" aria-label="New category name">' : '<button type="button" class="wchip anew" data-act="newarea" data-at="q">＋ New</button>');
 }
 
 /* ---------- sheets ---------- */
@@ -648,22 +672,29 @@ function renderNextSheet() {
   const t = tasks.get(openId.slice(2)); if (!t || cur(t) || t.done) { closeSheet(); return; }
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">Step done</span><button class="btn sm ghost" data-act="close">Close</button></div><div class="nxsheet" data-id="' + esc(t.id) + '"><div class="nxhead">' + catIcon(t, ' md') + '<div><div class="meta">' + esc(t.title) + '</div>' + chainBar(t) + '</div></div>' + nextChoices(t) + '</div>';
 }
-// Life area: guessed from the words, changed with one tap here. Never asked when adding.
+// Category in the task sheet: the person's own list, one tap to pick, "+ New" to make one
 function areaPicker(t) {
-  const c = catOf(t);
-  return '<div class="fld"><span>Life area' + (t.area ? '' : ' <em class="meta">guessed</em>') + '</span><div class="areap">' + AREAS.map(a => '<button data-act="area" data-a="' + a[0] + '" style="--h:' + a[1] + '" class="' + (a === c ? 'on' : '') + '">' + areaIcon(a) + a[0] + '</button>').join('') + '</div></div>';
+  return '<div class="fld"><span>Category</span><div class="areap">' + areasT().map(a => '<button data-act="area" data-a="' + esc(a[0]) + '" style="--h:' + a[1] + '" class="' + (t.area === a[0] ? 'on' : '') + '">' + areaIcon(a) + esc(a[0]) + '</button>').join('') + (newAreaAt === 'sheet' ? '<input class="newarea" id="snewarea" placeholder="Name, then Enter" maxlength="24" aria-label="New category name">' : '<button class="anew" data-act="newarea" data-at="sheet">＋ New</button>') + '</div></div>';
 }
+let newAreaAt = null;
 const areaIcon = a => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + a[3] + '</svg>';
 let menuArea = null;
-// Menu: every open task, grouped by life area. Tap an area to see just that one.
+// Menu: filter your open tasks by category. Categories are yours; manage them from here.
 function renderMenu() {
-  const act = active(), by = new Map(AREAS.map(a => [a[0], []]));
+  const act = active(), A = areasT(), by = new Map([...A, NOCAT].map(a => [a[0], []]));
   for (const t of act) by.get(catOf(t)[0]).push(t);
-  const used = AREAS.filter(a => by.get(a[0]).length);
-  if (!used.length) return empty('Nothing on the menu', 'Add a task above. Waffle sorts it into a life area for you.');
-  const cards = '<div class="menug">' + used.map((a, i) => { const L = by.get(a[0]), sq = L.slice(0, 8).map(t => '<i class="' + (cur(t)?.kind === 'wait' ? 'w' : inToday(t) ? 't' : '') + '"></i>').join(''); return '<button class="marea' + (menuArea === a[0] ? ' on' : '') + '" data-act="marea" data-a="' + a[0] + '" style="--h:' + a[1] + ';--i:' + i + '"><span class="mi">' + areaIcon(a) + '</span><b>' + a[0] + '</b><small>' + L.length + ' open · ' + a[5] + '</small><span class="msq">' + sq + '</span></button>'; }).join('') + '</div>';
-  const show = menuArea && by.get(menuArea)?.length ? [AREAS.find(a => a[0] === menuArea)] : used;
-  return cards + show.map(a => '<h2 class="mh" style="--h:' + a[1] + '"><span class="mdot"></span>' + a[0] + ' <small>' + by.get(a[0]).length + '</small></h2><div class="list card">' + by.get(a[0]).sort((x, y) => score(y) - score(x)).map(row).join('') + '</div>').join('') + '<p class="meta mhelp">Waffle guesses the area from the words. Open a task to change it.</p>';
+  if (menuArea && !by.has(menuArea)) menuArea = null;
+  const chip = (k, label, n, h, icon) => '<button class="fchip' + ((menuArea || '') === k ? ' on' : '') + '" data-act="marea" data-a="' + esc(k) + '"' + (h != null ? ' style="--h:' + h + '"' : '') + '>' + (icon || '') + esc(label) + '<b>' + n + '</b></button>';
+  const chips = '<div class="fchips">' + chip('', 'All', act.length) + A.map(a => chip(a[0], a[0], by.get(a[0]).length, a[1], areaIcon(a))).join('') + (by.get(NOCAT[0]).length && A.length ? chip(NOCAT[0], 'No category', by.get(NOCAT[0]).length, null) : '') + '<button class="fchip edit" data-act="areas">' + (A.length ? 'Edit' : '＋ Make categories') + '</button></div>';
+  const intro = A.length ? '' : '<div class="mintro"><b>Sort tasks your way.</b><span>Make a few categories, then pick one when you add a task. It’s optional.</span><div class="msug">' + ['Health', 'Money', 'Home', 'Family', 'Work', 'Travel'].map(n => '<button data-act="sugarea" data-a="' + n + '">＋ ' + n + '</button>').join('') + '</div></div>';
+  const list = (menuArea ? by.get(menuArea) : act).sort((x, y) => score(y) - score(x));
+  const groups = !menuArea && A.length ? [...A, NOCAT].filter(a => by.get(a[0]).length).map(a => '<h2 class="mh" style="--h:' + a[1] + '"><span class="mdot"></span>' + esc(a[0]) + ' <small>' + by.get(a[0]).length + '</small></h2><div class="list card">' + by.get(a[0]).sort((x, y) => score(y) - score(x)).map(row).join('') + '</div>').join('') : (list.length ? '<div class="list card">' + list.map(row).join('') + '</div>' : empty('Nothing here', 'Open a task and pick this category, or choose it when you add one.'));
+  return chips + intro + groups;
+}
+// Manage categories: rename, recolour, delete, add
+function renderAreasSheet() {
+  const cnt = n => [...tasks.values()].filter(t => t.area === n && !t.done).length;
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">Categories</span><button class="btn sm ghost" data-act="close">Close</button></div><p class="meta">Yours to name. Tap a colour dot to change it. Deleting one leaves its tasks with no category.</p><div class="alist">' + myAreas.map((a, i) => { const T = areaTuple(a); return '<div class="arow" data-ai="' + i + '" style="--h:' + a.h + '"><button class="adot" data-act="acol" aria-label="Change colour">' + areaIcon(T) + '</button><input data-af="n" value="' + esc(a.n) + '" maxlength="24" aria-label="Category name"><span class="meta">' + cnt(a.n) + ' open</span><button class="adel" data-act="adel" aria-label="Delete ' + esc(a.n) + '">✕</button></div>'; }).join('') + '</div><form class="addst" data-form="area"><input name="s" placeholder="New category, e.g. Work" maxlength="24" aria-label="New category"><button class="btn" type="submit">Add</button></form>';
 }
 function whenPicker(t) {
   const w = whenOf(t);
@@ -677,11 +708,12 @@ function setWhen(t, w) {
 function hero(t) {
   const n = t.steps.length, nd = t.steps.filter(s => s.done).length, age = daysSince(t.created || now()), last = [...t.steps].filter(s => s.doneAt).sort((a, b) => b.doneAt - a.doneAt)[0];
   const ago = d => d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
-  return '<div class="hero" style="--h:' + catOf(t)[1] + '">' + waffle(t, 64, ' big') + '<div class="hst"><b>' + nd + ' of ' + n + ' squares</b><span>' + catOf(t)[5] + ' · ' + catOf(t)[0] + ' · started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
+  return '<div class="hero" style="--h:' + catOf(t)[1] + '">' + waffle(t, 64, ' big') + '<div class="hst"><b>' + nd + ' of ' + n + ' squares</b><span>' + (t.area ? esc(catOf(t)[0]) + ' · ' : '') + 'started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
 }
 function renderSheet() {
   if (openId === '_import') return renderImport();
   if (openId === '_settings') return renderSettings();
+  if (openId === '_areas') return renderAreasSheet();
   if (openId.startsWith('_h')) return renderHabitSheet();
   if (openId.startsWith('_n')) return renderNextSheet();
   const t = tasks.get(openId); if (!t) { closeSheet(); return; }
@@ -699,8 +731,10 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act; if (a === 'szd' || a === 'brief') return;
   const host = b.closest('[data-id]'); const t = host ? tasks.get(host.dataset.id) : (openId && b.closest('#sheet') ? tasks.get(openId) : null); const sid = b.closest('[data-sid]')?.dataset.sid;
   if (openId?.startsWith('_n') && ['nwait', 'sz'].includes(a)) setTimeout(closeSheet, 0);
+  if (a === 'qarea' || a === 'newarea' && b.dataset.at === 'q') { if (a === 'qarea') { qArea = qArea === b.dataset.a ? null : b.dataset.a; renderParse(); $('#qin').focus(); } else { newAreaAt = 'q'; renderParse(); setTimeout(() => $('#qnewarea')?.focus(), 20); } return; }
   if (a === 'qw') { qWhen = b.dataset.w; if (qWhen !== 'date') qDate = null; renderParse(); if (qWhen === 'date' && $('#qdate')) { $('#qdate').focus(); try { $('#qdate').showPicker(); } catch {} } else $('#qin').focus(); return; }
   if (a.startsWith('b-')) return buddyAct(a, b);
+  if (a === 'lvl') { const L = levelOf(xpNow()); buddySay('That’s your level. Every step you tick is 10 points and every habit tick is 5. You’re level ' + L.lv + ', ' + (L.need - L.into) + ' points from level ' + (L.lv + 1) + '. It never goes down.'); return; }
   if (a.startsWith('h-')) { if (b.closest('#bub')) buddyAnswered(b); return habitAct(a, b); }
   if (b.closest('#bub')) buddyAnswered(b);
   if (a === 'done') { const r = b.getBoundingClientRect(), tt = tasks.get(b.closest('[data-id]')?.dataset.id); burst(r.left + r.width / 2, r.top + r.height / 2, 10, tt ? catOf(tt)[4] : '🍯'); const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); } }
@@ -728,8 +762,14 @@ document.addEventListener('click', async e => {
     case 'later': menuId = menuId === t.id ? null : t.id; return renderSheet();
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);
     case 'when': return setWhen(t, b.dataset.w);
-    case 'area': return sheetEdit(x => { x.area = b.dataset.a; }, true);
-    case 'marea': menuArea = menuArea === b.dataset.a ? null : b.dataset.a; render(); return;
+    case 'area': return sheetEdit(x => { x.area = x.area === b.dataset.a ? null : b.dataset.a; }, true);
+    case 'marea': menuArea = b.dataset.a || null; render(); return;
+    case 'areas': return openSheet('_areas');
+    case 'sugarea': addArea(b.dataset.a); return render();
+    case 'newarea': newAreaAt = b.dataset.at; if (newAreaAt === 'sheet') renderSheet(); else renderParse(); setTimeout(() => $(newAreaAt === 'sheet' ? '#snewarea' : '#qnewarea')?.focus(), 20); return;
+    case 'qarea': qArea = qArea === b.dataset.a ? null : b.dataset.a; renderParse(); $('#qin').focus(); return;
+    case 'acol': { const i = +b.closest('[data-ai]').dataset.ai, a = myAreas[i]; a.h = AREA_HUES[(AREA_HUES.indexOf(a.h) + 1) % AREA_HUES.length]; saveAreas(); renderSheet(); render(); return; }
+    case 'adel': { const i = +b.closest('[data-ai]').dataset.ai, n = myAreas[i].n; myAreas.splice(i, 1); saveAreas(); for (const x of tasks.values()) if (x.area === n) { x.area = null; persist(x, true); } if (menuArea === n) menuArea = null; renderSheet(); render(); showToast('Deleted ' + n); return; }
     case 'nxopen': return openSheet('_n' + t.id);
     case 'calmake': return calMake();
     case 'calcopy': navigator.clipboard?.writeText(calUrl(profile.calendar)).then(() => showToast('Link copied')); return;
@@ -750,6 +790,7 @@ document.addEventListener('change', async e => {
   if (el.id === 'imfile' && el.files.length) { const f = el.files[0]; return importText(await f.text(), f.name); }
   if (el.dataset.act === 'brief') { await sb.from('profiles').update({ brief: el.checked }).eq('id', me); profile.brief = el.checked; return; }
   if (el.dataset.act === 'szd' && el.value) { const t = tasks.get(el.closest('[data-id]')?.dataset.id || openId); return snoozeTo(t, el.value); }
+  if (el.dataset.af) { const i = +el.closest('[data-ai]').dataset.ai, old = myAreas[i].n, n = el.value.trim().slice(0, 24); if (!n || n === old) return; myAreas[i].n = n; saveAreas(); for (const x of tasks.values()) if (x.area === old) { x.area = n; persist(x, true); } if (menuArea === old) menuArea = n; render(); return; }
   if (!openId || openId[0] === '_') return;
   if (el.dataset.f === 'to') { sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
   if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') { x.deadline = okDate(el.value) ? el.value : null; setTimeout(renderSheet, 0); } else if (f === 'title') x.title = el.value.trim() || x.title; else x[f] = el.value; }); }
@@ -760,8 +801,10 @@ document.addEventListener('submit', async e => {
   if (f.id === 'qa') {
     const v = $('#qin').value.trim(); if (!v) return; const p = parseQuick(v, today()); const to = $('#qfor').value || me;
     const q = quickWhen(p), pr = q.w === 'today' ? 2 : p.priority === 2 ? 0 : p.priority, dl = q.w === 'date' ? q.date || addDays(today(), 1) : q.w === 'today' ? p.deadline : null;
-    const t = newTask({ title: p.title, from: me, to, deadline: dl, priority: pr, steps: p.steps }, today(), me);
-    $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = null; addOpen = false; persist(t); renderParse(); $('#qbtn').hidden = true; ironPop('Fresh waffle', t.title);
+    let title = p.title, area = qArea; const tag = title.match(/(?:^|\s)#([\p{L}\p{N}_-]{2,24})/u);
+    if (tag) { const m = myAreas.find(a => a.n.toLowerCase() === tag[1].toLowerCase()); if (m) { area = area || m.n; title = title.replace(tag[0], '').trim() || title; } }
+    const t = newTask({ title, from: me, to, deadline: dl, priority: pr, steps: p.steps }, today(), me); t.area = area || null;
+    $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = qArea = null; newAreaAt = null; addOpen = false; persist(t); renderParse(); $('#qbtn').hidden = true; ironPop('Fresh waffle', t.title);
     if (to === me) { showToast(q.w === 'today' ? 'Added to Today' : q.w === 'date' ? 'Added for ' + fmt(dl) : 'Added to Anytime', true); return; }
     showToast(to !== me ? 'Asked ' + nameOf(to) + '. Follow it under Family.' : 'Added ' + t.title);
     if (!['home', 'today', 'all'].includes(view)) location.hash = 'home';
@@ -770,6 +813,7 @@ document.addEventListener('submit', async e => {
   if (f.id === 'emailForm' || f.id === 'phoneForm') return;
   const v = f.s?.value || '';
   if (f.dataset.form === 'habit') return habitSubmit(f);
+  if (f.dataset.form === 'area') { if (addArea(v)) { renderSheet(); render(); setTimeout(() => $('#sheet [data-form=area] input')?.focus(), 20); } return; }
   if (f.dataset.form === 'fam') { const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create family: ' + error.message); await loadFamilies(); render(); return; }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
   if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); if (!v.trim()) return f.s.focus(); addNext(t, v); ironPop('New square', t.title); if (openId?.startsWith('_n')) closeSheet(); }
@@ -778,7 +822,15 @@ document.addEventListener('submit', async e => {
 $('#qin').addEventListener('focus', renderParse);
 $('#addBtn').onclick = () => toggleAdd();
 $('#qin').addEventListener('keydown', e => { if (e.key === 'Escape') { $('#qin').value = ''; toggleAdd(false); } });
-$('#parse').addEventListener('mousedown', e => { if (e.target.closest('[data-act=qw]')) e.preventDefault(); });
+$('#parse').addEventListener('mousedown', e => { if (e.target.closest('[data-act=qw],[data-act=qarea],[data-act=newarea]')) e.preventDefault(); });
+// Enter in a "new category" box makes it and selects it; it never submits the task
+document.addEventListener('keydown', e => {
+  if (!e.target.matches?.('.newarea')) return;
+  if (e.key === 'Escape') { newAreaAt = null; e.target.id === 'qnewarea' ? renderParse() : renderSheet(); return; }
+  if (e.key !== 'Enter') return; e.preventDefault();
+  const n = addArea(e.target.value), q = e.target.id === 'qnewarea'; newAreaAt = null;
+  if (q) { if (n) qArea = n; renderParse(); $('#qin').focus(); } else { if (n) sheetEdit(x => { x.area = n; }, true); else renderSheet(); }
+});
 $('#parse').addEventListener('change', e => { if (e.target.id === 'qdate' && okDate(e.target.value)) { qDate = e.target.value; qWhen = 'date'; renderParse(); $('#qin').focus(); } });
 $('#qin').addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.id !== 'qdate') renderParse(); }, 150));
 $('#qin').addEventListener('input', () => { const ty = !!$('#qin').value.trim(); $('#qfor').hidden = !others().length || !ty; $('#qbtn').hidden = !ty; renderParse(); });
@@ -789,7 +841,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIE
 let lastDay = today(); setInterval(() => { if (today() !== lastDay) { lastDay = today(); curPlan = null; render(); } }, 60000);
 
 /* ---------- boot ---------- */
-async function loadProfile() { const { data } = await sb.rpc('me'); profile = data || profile || { name: '' }; if (me) people.set(me, profile.name || 'You'); }
+async function loadProfile() { loadAreas().then(() => { if (mode !== 'loading') render(); }); const { data } = await sb.rpc('me'); profile = data || profile || { name: '' }; if (me) people.set(me, profile.name || 'You'); }
 function showAuth() {
   $('#app').hidden = true; $('#auth').hidden = false;
   const join = new URLSearchParams(location.search).get('join'); if (join) { localStorage.setItem('chains.join', join); $('#joinNote').hidden = false; }
