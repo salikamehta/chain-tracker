@@ -151,7 +151,7 @@ end $$;
 
 -- Make (or replace) the secret link for your calendar feed. Replacing it stops the old link working.
 create or replace function public.new_cal_token() returns text
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare c text;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
