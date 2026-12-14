@@ -78,7 +78,7 @@ async function queueWrite(id) {
 }
 async function loadAll() {
   const [{ data: rows, error }, fam] = await Promise.all([sb.from('tasks').select('*'), loadFamilies()]);
-  if (error) { setSync('Could not load your tasks: ' + error.message); return; }
+  if (error) { setSync('Could not load your tasks: ' + error.message); $('#view').innerHTML = '<div class="empty">Could not load your tasks. ' + esc(error.message) + '<br><button class="btn sm" onclick="location.reload()">Try again</button></div>'; return; }
   tasks = new Map(rows.map(r => [r.id, fromRow(r)])); saved = new Set(rows.map(r => r.id));
   mode = 'db'; setSync('All changes saved · synced across your devices'); render();
 }
@@ -765,6 +765,6 @@ async function start(s) {
   sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
   const { data: { session: s } } = await sb.auth.getSession();
   if (s) start(s); else showAuth();
-  sb.auth.onAuthStateChange((ev, s2) => { if (s2) { session = s2; if (!me) start(s2); } });
+  sb.auth.onAuthStateChange((ev, s2) => { if (s2) { session = s2; if (!me) setTimeout(() => { if (!me) start(s2); }, 0); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();
