@@ -546,12 +546,25 @@ function renderParse() {
 /* ---------- sheets ---------- */
 function openSheet(id) { openId = id; delArm = false; renderSheet(); $('#scrim').hidden = false; }
 function closeSheet() { openId = null; $('#scrim').hidden = true; render(); }
+// Calendar: a private feed that Google Calendar subscribes to. Dated tasks and follow-up days appear as all-day events.
+const calUrl = tok => location.origin + '/api/calendar?t=' + tok;
+function calBox() {
+  const tok = profile?.calendar;
+  if (!tok) return '<p class="meta">Show your dated tasks and follow-up days in Google Calendar. They update on their own.</p><div class="acts"><button class="btn go sm" data-act="calmake">Connect Google Calendar</button></div>';
+  const u = calUrl(tok), g = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(u.replace(/^https?:/, 'webcal:'));
+  return '<p class="meta">Your dated tasks and follow-ups show in a calendar called “Chain Tracker”. Google refreshes it every few hours.</p><div class="acts"><a class="btn go sm" href="' + esc(g) + '" target="_blank" rel="noopener">Open in Google Calendar</a><button class="btn sm" data-act="calcopy">Copy link</button><button class="btn ghost sm" data-act="calmake">Make a new link</button></div><p class="meta">Keep the link private. Making a new one stops the old one working.</p>';
+}
+async function calMake() {
+  const { data, error } = await sb.rpc('new_cal_token'); if (error) return showToast('Could not connect: ' + error.message);
+  profile = { ...(profile || {}), calendar: data }; renderSheet(); showToast('Calendar link ready. Tap “Open in Google Calendar”.');
+}
 function renderSettings() {
   const wa = profile?.whatsapp;
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">Settings</span><button class="btn sm ghost" data-act="close">Close</button></div>' +
     '<form class="fld" data-form="name"><span>Your name, as family sees it</span><div class="setrow"><input name="s" value="' + esc(profile?.name || '') + '" style="flex:1"><button class="btn sm" type="submit">Save</button></div></form>' +
     (!cfg.botNumber ? '' : '<h2>WhatsApp</h2>') + (!cfg.botNumber ? '' : wa ? '<p>Linked to <b>' + esc(wa) + '</b>. Message <a href="https://wa.me/' + esc(cfg.botNumber) + '" target="_blank" rel="noopener">+' + esc(cfg.botNumber) + '</a> things like “renew car insurance by 20th” or “called the agent, waiting for a quote”.</p><label class="setrow"><input type="checkbox" data-act="brief" ' + (profile.brief ? 'checked' : '') + '> Send me a morning brief at 8 AM</label><button class="btn sm ghost danger" data-act="unlink">Unlink WhatsApp</button>' :
       '<p>Send tasks and updates from WhatsApp. Tap below to get a code, then send it to the bot.</p><div id="linkbox"><button class="btn go sm" data-act="linkcode">Link my WhatsApp</button></div>') +
+    '<h2>Google Calendar</h2>' + calBox() +
     '<h2>Install on your phone</h2><p class="meta">iPhone: open this page in Safari, tap Share, then “Add to Home Screen”. Android: open the Chrome menu and tap “Install app”.</p>' +
     '<div class="acts"><button class="btn" data-act="signout">Sign out</button></div>';
 }
@@ -647,6 +660,8 @@ document.addEventListener('click', async e => {
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);
     case 'when': return setWhen(t, b.dataset.w);
     case 'nxopen': return openSheet('_n' + t.id);
+    case 'calmake': return calMake();
+    case 'calcopy': navigator.clipboard?.writeText(calUrl(profile.calendar)).then(() => showToast('Link copied')); return;
     case 'chk': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); const was = cur(x); s.done = b.checked; s.doneAt = b.checked ? now() : null; log(x, (b.checked ? 'Done: ' : 'Undone: ') + s.text); const c = cur(x); if (c && c !== was) enter(c); }, true);
     case 'kind': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); s.kind = s.kind === 'wait' ? 'do' : 'wait'; if (s.kind === 'wait' && s === cur(x)) enter(s); }, true);
     case 'up': case 'dn': return sheetEdit(x => { const i = x.steps.findIndex(s => s.id === sid), j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= x.steps.length) return; [x.steps[i], x.steps[j]] = [x.steps[j], x.steps[i]]; enter(cur(x)); }, true);

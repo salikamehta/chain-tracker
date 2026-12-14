@@ -85,6 +85,7 @@ create table if not exists public.wa_seen (
 );
 
 alter table public.profiles add column if not exists wa_context jsonb not null default '[]'::jsonb;
+alter table public.profiles add column if not exists cal_token text unique; -- secret for the private calendar feed
 
 -- Helpers ----------------------------------------------------------------
 create or replace function public.shares_family(a uuid, b uuid) returns boolean
@@ -148,6 +149,17 @@ begin
   return c;
 end $$;
 
+-- Make (or replace) the secret link for your calendar feed. Replacing it stops the old link working.
+create or replace function public.new_cal_token() returns text
+language plpgsql security definer set search_path = public as $$
+declare c text;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  c := encode(gen_random_bytes(20), 'hex');
+  update profiles set cal_token = c where id = auth.uid();
+  return c;
+end $$;
+
 create or replace function public.unlink_whatsapp() returns void
 language sql security definer set search_path = public as $$
   update profiles set phone = null where id = auth.uid();
@@ -197,6 +209,7 @@ grant select (id, name, created_at) on public.profiles to authenticated;
 create or replace function public.me() returns json
 language sql stable security definer set search_path = public as $$
   select json_build_object('id', id, 'name', name, 'tz', tz, 'brief', brief,
+    'calendar', cal_token,
     'whatsapp', case when phone is null then null else '+' || left(phone, 2) || ' •••• ' || right(phone, 4) end)
   from profiles where id = auth.uid();
 $$;

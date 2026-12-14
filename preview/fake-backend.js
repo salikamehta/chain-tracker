@@ -64,6 +64,7 @@ function createClient() {
     from: q,
     rpc: async (fn, a) => {
       if (fn === 'me') return { data: { id: ME, name: db.profiles[0].name, tz: 'Asia/Kolkata', brief: true, whatsapp: null } };
+      if (fn === 'new_cal_token') return { data: null, error: { message: 'this works once the app is live (the preview has no server)' } };
       if (fn === 'create_family') { const fam = { id: 'f' + Date.now(), name: a.fname || 'Family', invite_code: 'sample' }; db.families.push(fam); db.family_members.push({ family_id: fam.id, user_id: ME }); save(); return { data: fam }; }
       return { data: null };
     },
