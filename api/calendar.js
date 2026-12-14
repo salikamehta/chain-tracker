@@ -22,7 +22,7 @@ export async function GET(request) {
     if (okDate(task.deadline)) ev.push({ uid: task.id + '-due', day: task.deadline, title: task.title, desc: c ? 'Next step: ' + c.text : '' });
     if (c?.kind === 'wait' && okDate(c.followUp)) ev.push({ uid: task.id + '-fu-' + c.id, day: c.followUp, title: 'Follow up: ' + task.title, desc: c.text });
   }
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Chain Tracker//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Chain Tracker', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hey Biscuit//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Hey Biscuit', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
   for (const e of ev) lines.push('BEGIN:VEVENT', 'UID:' + e.uid + '@chain-tracker', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + ymd(e.day), 'DTEND;VALUE=DATE:' + next(e.day), 'SUMMARY:' + esc(e.title), ...(e.desc ? ['DESCRIPTION:' + esc(e.desc)] : []), 'TRANSP:TRANSPARENT', 'END:VEVENT');
   lines.push('END:VCALENDAR');
   return new Response(lines.map(fold).join('\r\n') + '\r\n', { headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'private, max-age=300' } });
