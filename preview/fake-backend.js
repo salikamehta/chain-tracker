@@ -22,7 +22,7 @@ function seed() {
       task('Sleek kitchen payment', { priority: 1, deadline: day(1), amount: 'INR 48,000', age: 30, idle: 3 }, [st('Check final invoice against the quote', { done: true, doneAt: ms(0) }), st('Pay balance by bank transfer')]),
       task('US visa research', { age: 20, idle: 20 }, [st('Check which visa type fits'), st('List documents needed'), st('Book appointment slot', { who: 'Travel agent' })]),
       task('Dyson linking to mobile', { age: 20, idle: 20 }, [st('Dyson linking to mobile')]),
-      task('Cataract surgery research for Papa', { age: 60, idle: 4 }, [st('Ask two friends which eye hospital they used', { done: true, doneAt: ms(26) }), st('Shortlist 3 surgeons and fees', { done: true, doneAt: ms(0) }), st('Book first consultation')]),
+      task('Cataract surgery research for Papa', { priority: 2, age: 60, idle: 4 }, [st('Ask two friends which eye hospital they used', { done: true, doneAt: ms(26) }), st('Shortlist 3 surgeons and fees', { done: true, doneAt: ms(0) }), st('Book first consultation')]),
       task('Get car serviced', { age: 50, idle: 5 }, [st('Call garage for a slot', { done: true, doneAt: ms(5) }), st('Wait for garage to confirm slot', { kind: 'wait', started: day(0), followUp: day(2) })]),
       task('Return headphones', { age: 160, idle: 140 }, [st('Request return on website', { done: true, doneAt: ms(160) }), st('Print label and pack')]),
       task('Book dentist check-up', { snooze_until: day(3), age: 90 }, [st('Book dentist check-up')]),

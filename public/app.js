@@ -352,7 +352,7 @@ const TILES = [
 ];
 function tileItems(k) {
   const T = today(), act = active();
-  if (k === 'today') return ranked(act.filter(inToday)).map(t => cur(t)?.text || t.title);
+  if (k === 'today') return ranked(act.filter(t => inToday(t) && cur(t)?.kind !== 'wait')).map(t => cur(t)?.text || t.title);
   if (k === 'anytime') return act.filter(isAnytime).sort((a, b) => score(b) - score(a)).map(t => t.title);
   if (k === 'waiting') return act.filter(t => cur(t)?.kind === 'wait').map(t => cur(t).who ? whoLabel(cur(t).who) + ': ' + t.title : t.title);
   return act.filter(t => t.deadline && t.deadline > T).sort((a, b) => a.deadline.localeCompare(b.deadline)).map(t => relDay(t.deadline, T).replace(/^./, c => c.toUpperCase()) + ' · ' + t.title);
@@ -367,32 +367,27 @@ const levelOf = x => { let lv = 1, need = 100, base = 0; while (x >= base + need
 function levelChip() { const L = levelOf(xpNow()), k = Math.min(5, L.lv); let st = ''; for (let i = 0; i < k; i++) st += '<i style="--i:' + i + '"></i>'; return '<span class="lvl" title="Stack ' + L.lv + ': ' + L.into + ' of ' + L.need + ' XP to the next waffle"><span class="stack" style="--k:' + k + '">' + st + '</span><b>' + L.lv + '</b><span class="xpbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></span></span>'; }
 
 function renderHome() {
-  const T = today(), act = active();
-  const todayList = ranked(act.filter(inToday));
-  let next = todayList.find(t => cur(t)) || null, spare = false;
-  if (!next) { next = act.filter(isAnytime).sort((a, b) => score(b) - score(a))[0] || null; spare = !!next; }
-  const c = next && cur(next);
+  const act = active();
   let i = 0; const rise = () => ' style="--i:' + (i++) + '"';
-  // 1. the one thing to do now
-  const up = next ? '<section class="up2 rise" data-id="' + esc(next.id) + '" style="--h:' + catOf(next)[1] + ';--i:' + (i++) + '"><div class="u2top" data-act="open">' + catIcon(next, ' md') + '<div class="u2txt"><span class="u2task"><span>' + (spare ? 'Anytime · ' : '') + esc(next.title) + '</span>' + chainBar(next) + '</span><span class="u2step">' + esc(c.text) + '</span></div></div><div class="u2btns"><button class="bigbtn" data-act="done">' + (c.kind === 'wait' ? 'Heard back' : 'Done') + '</button>' + (spare ? '<button class="ib txt" data-act="when" data-w="today">🔥 Today</button>' : '<button class="ib txt" data-act="sz" data-d="1">Later</button>') + '</div></section>'
-    : '<section class="up2 calm rise"' + rise() + '><span class="u2step">All clear for now ✓</span></section>';
-  // 2. the rest of today, as a short queue
-  const rest = todayList.filter(t => t !== next).slice(0, 3);
-  const queue = rest.length ? '<div class="queue card rise"' + rise() + '>' + rest.map(t => { const cc = cur(t); return '<div class="qrow" data-id="' + esc(t.id) + '">' + (cc ? '<button class="tick' + pcls(t) + (cc.kind === 'wait' ? ' wait' : '') + '" data-act="done" aria-label="Done: ' + esc(cc.text) + '"></button>' : '<button class="tick ask-on" data-act="nxopen" aria-label="What next"></button>') + '<span class="qt" data-act="' + (cc ? 'open' : 'nxopen') + '">' + esc(cc ? cc.text : t.title + ': what’s next?') + '</span>' + catIcon(t) + '</div>'; }).join('') + (todayList.length - 1 > rest.length ? '<a class="qmore" href="#today">+' + (todayList.length - 1 - rest.length) + ' more today</a>' : '') + '</div>' : '';
-  // 3. counts you can tap into
-  const tiles = '<div class="tiles2 rise"' + rise() + '>' + TILES.map(x => '<a class="t2" href="#' + x.k + '" style="--h:' + x.h + '"><span class="ti">' + x.icon + '</span><b>' + tileItems(x.k).length + '</b><span>' + x.short + '</span></a>').join('') + '</div>';
-  // 4. habits as rings, 5. chains
+  // counts, small, tucked into the corner
+  const minis = '<nav class="minis" aria-label="Lists">' + TILES.map(x => '<a class="mini" href="#' + x.k + '" title="' + x.label + '" style="--h:' + x.h + '"><i>' + x.icon + '</i><b>' + tileItems(x.k).length + '</b><span>' + x.short + '</span></a>').join('') + '</nav>';
+  // 1. today's plate, 2. what's on it today (waiting-on-others lives under Waiting, not here)
+  const todayList = ranked(act.filter(t => inToday(t) && cur(t)?.kind !== 'wait'));
+  const shown = todayList.slice(0, 6);
+  const list = shown.length ? '<div class="list card tlist rise"' + rise() + '>' + shown.map(t => row(t)).join('') + (todayList.length > shown.length ? '<a class="qmore" href="#today">+' + (todayList.length - shown.length) + ' more today</a>' : '') + '</div>'
+    : '<div class="tclear rise"' + rise() + '>Nothing urgent today. <a href="#anytime">Pick something from Anytime</a></div>';
+  // 3. habits as waffle stacks, 4. what's in the oven
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
   const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>In the oven <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + waffle(t, 46) + '<em class="cnt">' + nd + '/' + n + '</em></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
-  return up + queue + tiles + plate(rise()) + renderHabits() + cards;
+  return minis + plate(rise(), true) + '<h3 class="sh rise"' + rise() + '>Today <a href="#today">' + (todayList.length ? todayList.length + ' to do' : '') + '</a></h3>' + list + renderHabits() + cards;
 }
 
 // Today's plate: every step you finish today lands on it as a topping from that task's flavour
-function plate(r) {
-  const w = wins(today()); if (!w.length) return '';
+function plate(r, always) {
+  const w = wins(today()); if (!w.length && !always) return '';
   const tops = w.slice(-14).map(({ t }, i) => { const a = i * 2.39996, rr = 22 + (i % 3) * 9; return '<i style="--x:' + (Math.cos(a) * rr).toFixed(1) + '%;--y:' + (Math.sin(a) * rr * .8).toFixed(1) + '%;--d:' + i * 60 + 'ms">' + catOf(t)[4] + '</i>'; }).join('');
   const sq = Math.min(16, Math.max(4, w.length)), cells = Array.from({ length: sq }, (_, i) => '<b class="' + (i < w.length ? 'f' : '') + '"></b>').join('');
-  return '<button class="plate rise"' + r + ' data-act="wins" aria-expanded="' + showWins + '"><span class="pl"><span class="pw" style="--c:' + Math.ceil(Math.sqrt(sq)) + '">' + cells + '</span><span class="pt">' + tops + '</span></span><span class="ptx"><b>Today’s plate</b><span>' + w.length + ' square' + (w.length > 1 ? 's' : '') + ' done</span></span></button>' + (showWins ? '<div class="card wlist">' + w.slice().reverse().map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '" data-act="open"><span>' + catOf(t)[4] + '</span><s>' + esc(s.text) + '</s>' + (s.text !== t.title ? '<small>' + esc(t.title) + '</small>' : '') + '</div>').join('') + '</div>' : '');
+  return '<button class="plate rise"' + r + ' data-act="wins" aria-expanded="' + showWins + '"><span class="pl"><span class="pw" style="--c:' + Math.ceil(Math.sqrt(sq)) + '">' + cells + '</span><span class="pt">' + tops + '</span></span><span class="ptx"><b>Today’s plate</b><span>' + (w.length ? w.length + ' square' + (w.length > 1 ? 's' : '') + ' done today' : 'Empty so far. Tick a step and it lands here.') + '</span></span>' + (w.length ? '<span class="pcount">' + w.length + '</span>' : '') + '</button>' + (showWins && w.length ? '<div class="card wlist">' + w.slice().reverse().map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '" data-act="open"><span>' + catOf(t)[4] + '</span><s>' + esc(s.text) + '</s>' + (s.text !== t.title ? '<small>' + esc(t.title) + '</small>' : '') + '</div>').join('') + '</div>' : '');
 }
 /* ---------- Daily habits: tick once a day, see how often you showed up ---------- */
 let habits = new Map();
@@ -419,14 +414,15 @@ function habitRow(h, T) {
   const s = hStats(h, T), wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return '<div class="habit" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hemo" data-act="h-open" aria-label="Open ' + esc(h.title) + '">' + esc(h.emoji) + '</button><div class="hmain" data-act="h-open"><div class="htitle">' + esc(h.title) + '</div><div class="hline">' + esc(hLine(h, s)) + '</div><div class="hweek">' + s.week.map(d => '<span class="hdy' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + (d > T ? ' fut' : '') + '" title="' + d + '"><i></i>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</span>').join('') + '</div></div><button class="htick' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + (s.doneToday ? 'Undo today' : 'Done today') + ': ' + esc(h.title) + '"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button></div>';
 }
-// Habits on Home: one ring each. The ring is this week's goal; the centre fills when today is done.
-function habitRing(h, T) {
-  const s = hStats(h, T), f = Math.min(1, s.wk / s.goal), r = 26, C = 2 * Math.PI * r;
-  return '<div class="hr2' + (s.doneToday ? ' on' : '') + (f >= 1 ? ' full' : '') + '" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hrb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + r + '" class="trk"/><circle cx="32" cy="32" r="' + r + '" class="prg" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><span class="hre">' + esc(h.emoji) + '</span></button><button class="hrn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + s.wk + '/' + s.goal + '</small></button></div>';
+// Habits on Home: a little stack per habit. Each day you do it this week adds a waffle; the dotted ones are your weekly goal.
+function habitStack(h, T) {
+  const s = hStats(h, T), g = Math.min(7, s.goal), n = Math.min(s.wk, 9), slots = Math.max(g, n);
+  let layers = ''; for (let k = 0; k < slots; k++) layers += '<i class="' + (k < n ? 'on' : 'goal') + (k === n - 1 && s.doneToday ? ' new' : '') + '" style="--k:' + k + '"></i>';
+  return '<div class="hs' + (s.doneToday ? ' today' : '') + (s.wk >= s.goal ? ' full' : '') + '" data-hid="' + esc(h.id) + '"><button class="hsb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '"><span class="hsk" style="--n:' + slots + '">' + layers + (s.doneToday ? '<em class="hon">🍯</em>' : '') + '</span><span class="hse">' + esc(h.emoji) + '</span></button><button class="hrn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + s.wk + '/' + s.goal + (s.doneToday ? ' · today ✓' : '') + '</small></button></div>';
 }
 function renderHabits() {
   const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">this week</span></h3><div class="hrings rise" style="--i:5">' + list.map(h => habitRing(h, T)).join('') + '<div class="hr2 add"><button class="hrb" data-act="h-new" aria-label="New habit"><span class="hre">＋</span></button><span class="hrn">New</span></div></div>';
+  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">tap a stack when you’ve done it today</span></h3><div class="hstacks rise" style="--i:5">' + list.map(h => habitStack(h, T)).join('') + '<div class="hs add"><button class="hsb" data-act="h-new" aria-label="New habit"><span class="hsk"><i class="goal"></i><i class="goal" style="--k:1"></i></span><span class="hse">＋</span></button><span class="hrn">New</span></div></div>';
 }
 async function saveHabit(h, isNew) {
   habits.set(h.id, h); render(); if (openId === '_h' + h.id) renderSheet();
@@ -534,7 +530,8 @@ function buddyAct(a, b) {
 }
 // after answering a question in the bubble, move on to the next one
 function buddyAnswered(b) { const pid = b.closest('[data-pid]')?.dataset.pid; if (!pid) return; bMark(pid); setTimeout(() => { buddyMode = buddyPrompts().length ? 'ask' : null; renderBuddy(); }, 350); }
-function buddyWake() { if (buddyMode || !buddyPrompts().length) return renderBuddy(); setTimeout(() => { if (!buddyMode && buddyPrompts().length && !openId) { buddyMode = 'ask'; buddyIdx = 0; renderBuddy(); } }, 1400); }
+// Toffee waits to be tapped: a dot on him says he has questions, so the front page stays calm
+function buddyWake() { renderBuddy(); }
 
 // Adding a task or step: a little waffle iron opens and a fresh waffle hops out
 function ironPop(head, sub) {
