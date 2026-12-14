@@ -1500,6 +1500,10 @@ button.chip.rmdwa{border:0;cursor:pointer;font:inherit;font-size:inherit}
       <input type="email" name="email" required placeholder="you@example.com" aria-label="Email address" autocomplete="email">
       <button class="btn big" type="submit">Email me a sign-in link</button>
     </form>
+    <form id="codeForm" class="eform" hidden>
+      <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6-digit code from the email" aria-label="Sign-in code" data-nomic="1">
+      <button class="btn go big" type="submit">Sign in with code</button>
+    </form>
     <form id="phoneForm" class="eform" hidden>
       <input type="tel" name="phone" placeholder="+91 98123 45678" aria-label="Phone number" autocomplete="tel">
       <button class="btn big" type="submit">Text me a code</button>
@@ -3439,7 +3443,9 @@ function showAuth() {
   $('#google').hidden = !cfg.googleAuth; $('.or').hidden = !cfg.googleAuth;
   const redirectTo = location.origin + '/';
   $('#google').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
-  $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim(); const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } }); $('#authMsg').textContent = error ? error.message : 'Check your email for a sign-in link.'; };
+  // The email has a link and a code. The link signs in whichever device opens it, so on a laptop you can type the code instead.
+  $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim(); const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } }); if (error) { $('#authMsg').textContent = error.message; return; } $('#authMsg').textContent = 'Sent. Open the email on this device and tap the link. If the email shows a 6-digit code, you can type it here instead.'; $('#codeForm').hidden = false; $('#codeForm').dataset.email = email; $('#codeForm').code.focus(); };
+  $('#codeForm').onsubmit = async e => { e.preventDefault(); const f = e.target, token = f.code.value.replace(/\D/g, ''); if (token.length < 6) { $('#authMsg').textContent = 'The code has 6 digits.'; return; } const { error } = await sb.auth.verifyOtp({ email: f.dataset.email, token, type: 'email' }); if (error) $('#authMsg').textContent = /expired|invalid/i.test(error.message) ? 'That code didn’t work or has expired. Send a new email and use the newest code.' : error.message; };
   $('#phoneForm').onsubmit = async e => {
     e.preventDefault(); const f = e.target;
     if (!f.dataset.sent) { const phone = f.phone.value.replace(/[^\d+]/g, ''); const { error } = await sb.auth.signInWithOtp({ phone }); if (error) { $('#authMsg').textContent = error.message; return; } f.dataset.sent = phone; f.phone.value = ''; f.phone.placeholder = '6-digit code'; f.querySelector('button').textContent = 'Sign in'; $('#authMsg').textContent = 'We sent you a code.'; }

@@ -1545,7 +1545,9 @@ function showAuth() {
   $('#google').hidden = !cfg.googleAuth; $('.or').hidden = !cfg.googleAuth;
   const redirectTo = location.origin + '/';
   $('#google').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
-  $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim(); const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } }); $('#authMsg').textContent = error ? error.message : 'Check your email for a sign-in link.'; };
+  // The email has a link and a code. The link signs in whichever device opens it, so on a laptop you can type the code instead.
+  $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim(); const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } }); if (error) { $('#authMsg').textContent = error.message; return; } $('#authMsg').textContent = 'Sent. Open the email on this device and tap the link. If the email shows a 6-digit code, you can type it here instead.'; $('#codeForm').hidden = false; $('#codeForm').dataset.email = email; $('#codeForm').code.focus(); };
+  $('#codeForm').onsubmit = async e => { e.preventDefault(); const f = e.target, token = f.code.value.replace(/\D/g, ''); if (token.length < 6) { $('#authMsg').textContent = 'The code has 6 digits.'; return; } const { error } = await sb.auth.verifyOtp({ email: f.dataset.email, token, type: 'email' }); if (error) $('#authMsg').textContent = /expired|invalid/i.test(error.message) ? 'That code didn’t work or has expired. Send a new email and use the newest code.' : error.message; };
   $('#phoneForm').onsubmit = async e => {
     e.preventDefault(); const f = e.target;
     if (!f.dataset.sent) { const phone = f.phone.value.replace(/[^\d+]/g, ''); const { error } = await sb.auth.signInWithOtp({ phone }); if (error) { $('#authMsg').textContent = error.message; return; } f.dataset.sent = phone; f.phone.value = ''; f.phone.placeholder = '6-digit code'; f.querySelector('button').textContent = 'Sign in'; $('#authMsg').textContent = 'We sent you a code.'; }
