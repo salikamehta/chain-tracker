@@ -378,3 +378,55 @@ body[data-view=home] .qa{margin-top:14px}
 @keyframes conf{to{transform:translate(var(--x),var(--y)) rotate(200deg);opacity:0}}
 .cheer .pal{animation:hop .6s ease 2}
 @media(max-width:860px){#toast{left:16px!important;right:88px;transform:none!important;width:auto!important}}
+
+/* ---------- daily habits ---------- */
+.sh .shs{font-size:12.5px;font-weight:400;color:var(--mute);margin-left:8px;margin-right:auto}
+.sh .lnk,.sh a{font-size:13px;font-weight:500;padding:0;margin-left:auto}
+.sh{justify-content:flex-start}
+.habits{display:grid;gap:10px}
+@media(min-width:861px){.habits{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.habit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--bg);box-shadow:var(--shadow)}
+.hemo{width:44px;height:44px;border:0;border-radius:14px;font-size:22px;display:grid;place-items:center;cursor:pointer;background:light-dark(hsl(var(--h) 90% 94%),hsl(var(--h) 30% 20%))}
+.hemo.lg{width:56px;height:56px;font-size:28px;border-radius:16px}
+.hmain{cursor:pointer;min-width:0}
+.htitle{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hline{font-size:12.5px;color:light-dark(hsl(var(--h) 50% 36%),hsl(var(--h) 70% 75%));margin-top:1px}
+.hweek{display:flex;gap:5px;margin-top:7px}
+.hdy{display:grid;justify-items:center;gap:2px;font-size:9.5px;color:var(--mute);width:16px}
+.hdy i{width:14px;height:14px;border-radius:5px;background:light-dark(hsl(var(--h) 40% 93%),hsl(var(--h) 15% 22%))}
+.hdy.on i{background:hsl(var(--h) 70% 58%);animation:popin .35s cubic-bezier(.2,.9,.3,1.4)}
+.hdy.now{color:var(--ink);font-weight:600}
+.hdy.now i{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px hsl(var(--h) 70% 58% / .5)}
+.hdy.fut i{opacity:.45}
+@keyframes popin{from{transform:scale(.3)}}
+.htick{width:44px;height:44px;border-radius:50%;border:2.5px solid hsl(var(--h) 60% 65%);background:transparent;cursor:pointer;display:grid;place-items:center;transition:background .2s,transform .15s}
+.htick svg{width:22px;height:22px;fill:none;stroke:hsl(var(--h) 60% 55%);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;opacity:.0;transition:stroke-dashoffset .35s,opacity .2s}
+.htick:hover svg{opacity:.5;stroke-dashoffset:0}
+.htick:active{transform:scale(.92)}
+.htick.on{background:hsl(var(--h) 70% 58%);border-color:transparent}
+.htick.on svg{stroke:#fff;opacity:1;stroke-dashoffset:0}
+.hempty{display:grid;gap:4px;width:100%;text-align:left;padding:16px;border:2px dashed var(--line);border-radius:18px;background:none;cursor:pointer;color:var(--mute);font-size:13.5px}
+.hempty b{color:var(--ink);font-size:14.5px}
+.hhead{display:flex;gap:14px;align-items:center;margin:8px 0 14px}
+.tt2{font:600 21px/1.25 Inter,sans-serif}
+.hstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.hstats div{display:grid;justify-items:center;padding:12px 4px;border-radius:14px;background:light-dark(hsl(var(--h) 90% 96%),hsl(var(--h) 25% 17%))}
+.hstats b{font-size:22px;font-weight:600;color:light-dark(hsl(var(--h) 55% 38%),hsl(var(--h) 70% 78%))}
+.hstats span{font-size:11.5px;color:var(--mute)}
+.hcal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.hcw{text-align:center;font-size:11px;color:var(--mute)}
+.hc{aspect-ratio:1;border:0;border-radius:10px;background:var(--faint);color:var(--mute);font-size:12px;cursor:pointer}
+.hc.on{background:hsl(var(--h) 70% 58%);color:#fff;font-weight:600}
+.hc.now{outline:2px solid hsl(var(--h) 70% 58%);outline-offset:1px}
+.hc:disabled{opacity:.35;cursor:default}
+.hform{margin-top:18px}
+.emos{display:flex;flex-wrap:wrap;gap:6px}
+.emos label,.seg label{position:relative;cursor:pointer}
+.emos input,.seg input{position:absolute;opacity:0;pointer-events:none}
+.emos span{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font-size:21px;background:var(--faint);border:2px solid transparent}
+.emos input:checked+span{border-color:var(--acc);background:var(--accsoft)}
+.emos input:focus-visible+span,.seg input:focus-visible+span{outline:2px solid var(--acc)}
+.seg label{flex:1;display:flex}
+.seg label span{flex:1;display:grid;place-items:center;font-size:14px;color:var(--mute);background:var(--bg)}
+.seg input:checked+span{background:var(--accsoft);color:var(--acc);font-weight:500}
+.fld span small{font-weight:400;color:var(--mute)}

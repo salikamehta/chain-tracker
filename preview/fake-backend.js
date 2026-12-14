@@ -6,6 +6,15 @@ const ago = h => new Date(Date.now() - h * 36e5).toISOString();
 const ms = h => Date.now() - h * 36e5;
 let sid = 0; const st = (text, o = {}) => ({ id: 's' + (++sid), text, kind: 'do', followUp: null, started: null, done: false, doneAt: null, nudges: 0, ...o });
 const task = (title, o, steps) => ({ id: 't' + (++sid), owner_id: ME, assignee_id: ME, title, notes: '', deadline: null, priority: 0, snooze_until: null, done: false, done_at: null, amount: '', src: null, nudged_at: null, nudged_by: null, example: true, created_at: ago(o.age || 72), updated_at: ago(o.idle || 2), log: [{ ts: ms(o.age || 72), text: 'Created', by: o.owner_id || ME }], steps, ...o });
+function seedHabits() {
+  const pick = ns => ns.map(n => day(-n));
+  return [
+    { id: 'h1', owner_id: ME, title: 'Work out', emoji: '🏋️', per_week: 4, days: pick([1, 3, 6, 8, 9, 12, 15, 17, 20]), archived: false, created_at: ago(500) },
+    { id: 'h2', owner_id: ME, title: 'Read 20 minutes', emoji: '📖', per_week: 7, days: pick([0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 13, 14]), archived: false, created_at: ago(480) },
+    { id: 'h3', owner_id: ME, title: 'Drink 2 litres of water', emoji: '💧', per_week: 7, days: pick([1, 2, 4, 5, 8, 9, 11]), archived: false, created_at: ago(470) },
+    { id: 'h4', owner_id: ME, title: 'Meditate', emoji: '🧘', per_week: 3, days: pick([2, 9, 11, 16]), archived: false, created_at: ago(460) },
+  ];
+}
 function seed() {
   return {
     tasks: [
@@ -21,6 +30,7 @@ function seed() {
       task('Send Aadhaar copy for bank KYC', { owner_id: PAPA, assignee_id: ME, age: 10, idle: 10, log: [{ ts: ms(10), text: 'Asked to do this', by: PAPA }] }, [st('Send Aadhaar copy for bank KYC')]),
       task('Renew gym membership', { done: true, done_at: ago(1), age: 120, idle: 1 }, [st('Ask front desk about renewal offer', { done: true, doneAt: ms(120) }), st('Wait for offer email', { kind: 'wait', done: true, doneAt: ms(50) }), st('Pay for 12 months', { done: true, doneAt: ms(1) })]),
     ],
+    habits: seedHabits(),
     families: [{ id: 'f1', name: 'Mehta family', invite_code: 'sample1' }],
     family_members: [{ family_id: 'f1', user_id: ME }, { family_id: 'f1', user_id: PAPA }],
     profiles: [{ id: ME, name: 'You' }, { id: PAPA, name: 'Papa' }],
@@ -28,6 +38,7 @@ function seed() {
 }
 let db; try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
 if (!db) db = seed();
+if (!db.habits) db.habits = seedHabits();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
 window.resetPreview = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); };
 function q(table) {

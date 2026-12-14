@@ -351,7 +351,79 @@ function renderHome() {
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
   const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>Your chains <a href="#all">See all ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(s => s.done).length, cc = cur(t); return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + catIcon(t) + '<span class="cring">' + ring(nd, n, 34) + '<em>' + nd + '/' + n + '</em></span></span><span class="ctitle">' + esc(t.title) + '</span><span class="cnext">' + (cc ? (cc.kind === 'wait' ? '⏳ ' : '→ ') + esc(cc.text) : 'Done or next step?') + '</span></button>'; }).join('') + '</div>' : '';
   const chart = '<section class="wk2 rise"' + rise() + '><div class="wkh"><b>This week</b><span>' + days.reduce((s, x) => s + x.n, 0) + ' steps</span></div><div class="bars">' + days.map(x => '<div class="bar' + (x.d === T ? ' now' : '') + '" title="' + x.n + ' steps"><i style="height:' + Math.max(4, Math.round(x.n / max * 100)) + '%"></i><span>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span></div>').join('') + '</div></section>';
-  return hero + up + tiles + cards + chart;
+  return hero + up + renderHabits() + tiles + cards + chart;
+}
+
+/* ---------- Daily habits: tick once a day, see how often you showed up ---------- */
+let habits = new Map();
+const EMOJI = ['🏋️', '🏃', '🧘', '📖', '💧', '🥗', '😴', '✍️', '🎸', '🌿', '💊', '📵'];
+const HUES = [12, 38, 152, 205, 265, 320];
+const hHue = h => HUES[[...h.title].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length];
+const weekStart = T => { const d = pd(T), w = (d.getDay() + 6) % 7; return addDays(T, -w); }; // Monday
+function hStats(h, T) {
+  const set = new Set(h.days), week = []; for (let i = 6; i >= 0; i--) week.push(addDays(T, -i)); // the last 7 days, so the strip is never empty on a Monday
+  const wk = week.filter(d => set.has(d)).length;
+  let run = 0, d = set.has(T) ? T : addDays(T, -1); while (set.has(d)) { run++; d = addDays(d, -1); }
+  const sorted = [...set].sort(); let best = 0, r = 0, prev = null; for (const x of sorted) { r = prev && addDays(prev, 1) === x ? r + 1 : 1; best = Math.max(best, r); prev = x; }
+  const m = T.slice(0, 7), month = sorted.filter(x => x.startsWith(m)).length;
+  return { set, week, wk, run, best, month, total: set.size, doneToday: set.has(T), goal: h.per_week };
+}
+function hLine(h, s) {
+  const n = s.wk, times = n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
+  if (n >= s.goal) return s.goal === 7 ? 'Every day this week 🎉' : times.charAt(0).toUpperCase() + times.slice(1) + ' this week · goal hit 🎉';
+  if (s.goal === 7 && s.run >= 2) return s.run + '-day run 🔥';
+  if (!n) return s.goal === 7 ? 'Every day' : s.goal + '× a week';
+  const left = s.goal - n; return times.charAt(0).toUpperCase() + times.slice(1) + ' this week' + (left === 1 ? ' · one more to go' : ' · ' + left + ' to go');
+}
+function habitRow(h, T) {
+  const s = hStats(h, T), wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  return '<div class="habit" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hemo" data-act="h-open" aria-label="Open ' + esc(h.title) + '">' + esc(h.emoji) + '</button><div class="hmain" data-act="h-open"><div class="htitle">' + esc(h.title) + '</div><div class="hline">' + esc(hLine(h, s)) + '</div><div class="hweek">' + s.week.map(d => '<span class="hdy' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + (d > T ? ' fut' : '') + '" title="' + d + '"><i></i>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</span>').join('') + '</div></div><button class="htick' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + (s.doneToday ? 'Undo today' : 'Done today') + ': ' + esc(h.title) + '"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button></div>';
+}
+function renderHabits() {
+  const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
+  const done = list.filter(h => h.days.includes(T)).length;
+  return '<h3 class="sh rise" style="--i:3">Daily habits <span class="shs">' + (list.length ? done + ' of ' + list.length + ' today' : '') + '</span><button class="lnk" data-act="h-new">+ New habit</button></h3>' +
+    (list.length ? '<div class="habits rise" style="--i:4">' + list.map(h => habitRow(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:4" data-act="h-new"><b>Add something you want to do most days</b><span>Work out, read, drink water… tick it each day and watch the week fill up.</span></button>');
+}
+async function saveHabit(h, isNew) {
+  habits.set(h.id, h); render(); if (openId === '_h' + h.id) renderSheet();
+  const { id, ...row } = h; delete row.created_at;
+  const r = isNew ? await sb.from('habits').insert({ id, ...row, owner_id: me }) : await sb.from('habits').update(row).eq('id', id);
+  if (r.error) showToast('Could not save habit: ' + r.error.message);
+}
+function toggleHabitDay(h, d, btn) {
+  const on = h.days.includes(d); h.days = on ? h.days.filter(x => x !== d) : [...h.days, d].sort().slice(-400);
+  if (!on) { if (btn) { const r = btn.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); } const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); }
+    const s = hStats(h, today()); if (d === today()) showToast(h.emoji + ' ' + (s.wk >= s.goal ? hLine(h, s) : h.title + ': ' + (s.wk === 1 ? 'first time' : s.wk + ' times') + ' this week' + (s.goal < 7 ? ', ' + (s.goal - s.wk) + ' to your goal' : ''))); }
+  saveHabit(h);
+}
+async function loadHabits() { const { data, error } = await sb.from('habits').select('*'); if (!error && data) { habits = new Map(data.map(r => [r.id, { ...r, days: Array.isArray(r.days) ? r.days : [] }])); render(); } }
+function renderHabitSheet() {
+  const id = openId.slice(2), h = habits.get(id), isNew = !h, x = h || { title: '', emoji: EMOJI[0], per_week: 7, days: [] };
+  let cal = '';
+  if (h) {
+    const T = today(), s = hStats(h, T), start = addDays(weekStart(T), -28), cells = []; for (let i = 0; i < 35; i++) cells.push(addDays(start, i));
+    cal = '<div class="hstats" style="--h:' + hHue(h) + '"><div><b>' + s.wk + '</b><span>this week</span></div><div><b>' + s.month + '</b><span>this month</span></div><div><b>' + s.best + '</b><span>best run</span></div><div><b>' + s.total + '</b><span>all time</span></div></div>' +
+      '<h2>Last 5 weeks <small>tap a day to fix it</small></h2><div class="hcal" style="--h:' + hHue(h) + '">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => '<span class="hcw">' + d + '</span>').join('') + cells.map(d => '<button class="hc' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + '"' + (d > T ? ' disabled' : ' data-act="h-day" data-d="' + d + '"') + ' title="' + d + '">' + pd(d).getDate() + '</button>').join('') + '</div>';
+  }
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (isNew ? 'New habit' : 'Habit') + '</span><button class="btn sm ghost" data-act="close">Close</button></div>' + (h ? '<div class="hhead" style="--h:' + hHue(h) + '"><span class="hemo lg">' + esc(h.emoji) + '</span><div><div class="tt2">' + esc(h.title) + '</div><div class="meta">' + esc(hLine(h, hStats(h, today()))) + '</div></div></div>' : '') + cal +
+    '<form data-form="habit" class="hform"><label class="fld"><span>What do you want to do?</span><input name="title" required maxlength="60" value="' + esc(x.title) + '" placeholder="e.g. Work out"></label><div class="fld"><span>Pick an icon</span><div class="emos">' + EMOJI.map(e => '<label><input type="radio" name="emoji" value="' + e + '"' + (e === x.emoji ? ' checked' : '') + '><span>' + e + '</span></label>').join('') + '</div></div><div class="fld"><span>How often? <small>a weekly goal, so a missed day never resets anything</small></span><div class="seg">' + [1, 2, 3, 4, 5, 6, 7].map(n => '<label><input type="radio" name="per" value="' + n + '"' + (n === x.per_week ? ' checked' : '') + '><span>' + (n === 7 ? 'Daily' : n + '×') + '</span></label>').join('') + '</div></div><div class="acts"><button class="btn go" type="submit">' + (isNew ? 'Add habit' : 'Save') + '</button>' + (h ? '<button class="btn ghost danger" type="button" data-act="h-del">' + (delArm ? 'Tap again to remove' : 'Remove habit') + '</button>' : '') + '</div></form>';
+  if (isNew) setTimeout(() => $('#sheet [name=title]')?.focus(), 60);
+}
+function habitAct(a, b) {
+  const hid = b.closest('[data-hid]')?.dataset.hid || (openId?.startsWith('_h') ? openId.slice(2) : null), h = hid && habits.get(hid);
+  if (a === 'h-new') return openSheet('_hnew');
+  if (a === 'h-open' && h) return openSheet('_h' + h.id);
+  if (a === 'h-tick' && h) { toggleHabitDay(h, today(), b); return; }
+  if (a === 'h-day' && h) { toggleHabitDay(h, b.dataset.d, b); return; }
+  if (a === 'h-yes' && h) { toggleHabitDay(h, today(), b); return; }
+  if (a === 'h-del' && h) { if (!delArm) { delArm = true; return renderSheet(); } habits.delete(h.id); closeSheet(); sb.from('habits').delete().eq('id', h.id).then(r => r.error && showToast('Could not remove: ' + r.error.message)); showToast('Removed ' + h.title); }
+}
+function habitSubmit(f) {
+  const id = openId.slice(2), h = habits.get(id), title = f.title.value.trim(); if (!title) return;
+  const emoji = f.querySelector('[name=emoji]:checked')?.value || EMOJI[0], per = +(f.querySelector('[name=per]:checked')?.value || 7);
+  if (h) { Object.assign(h, { title, emoji, per_week: per }); saveHabit(h); showToast('Saved'); }
+  else { const n = { id: (crypto.randomUUID ? crypto.randomUUID() : uid()), title, emoji, per_week: per, days: [], archived: false, created_at: new Date().toISOString() }; saveHabit(n, true); closeSheet(); showToast(emoji + ' Added ' + title + '. Tick it on Home each time you do it.'); }
 }
 
 /* ---------- Linky: a small helper that asks the "done or next step?" questions ---------- */
@@ -369,6 +441,7 @@ function buddyPrompts() {
     else if (t.deadline && diff(t.deadline, T) <= 1) out.push({ id: 'd' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> is due ' + (diff(t.deadline, T) < 0 ? 'already' : relDay(t.deadline, T)) + '. Next up: ' + esc(c.text) + '.', btns: [['done', '✓ Did it', 'ok'], ['open', 'Open it']] });
     else if (daysSince(t.touched) >= 7 && !snoozed(t, T)) out.push({ id: 's' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> hasn’t moved in ' + daysSince(t.touched) + ' days. Still on your list?', btns: [['open', 'Take a look', 'ok'], ['sz', 'Next week', '', '', 7]] });
   }
+  if (new Date().getHours() >= 17) for (const h of habits.values()) if (!h.archived && !h.days.includes(T)) out.push({ id: 'h' + h.id + T, hid: h.id, text: h.emoji + ' Did you <b>' + esc(h.title.charAt(0).toLowerCase() + h.title.slice(1)) + '</b> today?', btns: [['h-yes', '✓ Yes!', 'ok'], ['b-close', 'Not today']] });
   return out.filter(p => !bSeen(p.id));
 }
 function renderBuddy() {
@@ -381,7 +454,7 @@ function renderBuddy() {
   if (buddyMode === 'ask') {
     if (!ps.length) { buddyMode = 'menu'; return renderBuddy(); }
     const p = ps[buddyIdx % ps.length];
-    body = '<div data-id="' + esc(p.tid) + '" data-pid="' + esc(p.id) + '"><p>' + p.text + '</p><div class="bbtns">' + p.btns.map(([a, l, cls, f, d]) => '<button class="pill' + (cls ? ' ' + cls : '') + '" data-act="' + a + '"' + (f ? ' data-focus="' + f + '"' : '') + (d ? ' data-d="' + d + '"' : '') + '>' + l + '</button>').join('') + '</div>' + (ps.length > 1 ? '<div class="bfoot"><span>' + (buddyIdx % ps.length + 1) + ' of ' + ps.length + '</span><button class="lnk" data-act="b-skip">Next question ›</button></div>' : '') + '</div>';
+    body = '<div ' + (p.hid ? 'data-hid="' + esc(p.hid) + '"' : 'data-id="' + esc(p.tid) + '"') + ' data-pid="' + esc(p.id) + '"><p>' + p.text + '</p><div class="bbtns">' + p.btns.map(([a, l, cls, f, d]) => '<button class="pill' + (cls ? ' ' + cls : '') + '" data-act="' + a + '"' + (f ? ' data-focus="' + f + '"' : '') + (d ? ' data-d="' + d + '"' : '') + '>' + l + '</button>').join('') + '</div>' + (ps.length > 1 ? '<div class="bfoot"><span>' + (buddyIdx % ps.length + 1) + ' of ' + ps.length + '</span><button class="lnk" data-act="b-skip">Next question ›</button></div>' : '') + '</div>';
   } else if (buddyMode === 'menu') {
     body = '<p><b>Hi, I’m Linky.</b> ' + (buddyMsg ? esc(buddyMsg) : 'How can I help?') + '</p><div class="bmenu">' + (ps.length ? '<button data-act="b-ask">💬 Check in on ' + ps.length + ' thing' + (ps.length > 1 ? 's' : '') + '</button>' : '') + '<button data-act="b-what">👉 What should I do next?</button><button data-act="b-add">✏️ Add a task</button><button data-act="plan">✨ Plan my day <small>uses Claude</small></button><button data-act="b-how">❓ How does this work?</button></div>';
   } else if (buddyMode === 'how') {
@@ -456,6 +529,7 @@ function hero(t) {
 function renderSheet() {
   if (openId === '_import') return renderImport();
   if (openId === '_settings') return renderSettings();
+  if (openId.startsWith('_h')) return renderHabitSheet();
   const t = tasks.get(openId); if (!t) { closeSheet(); return; }
   const op = others(), c = cur(t), canEdit = t.from === me;
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
@@ -471,6 +545,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act; if (a === 'szd' || a === 'brief') return;
   const host = b.closest('[data-id]'); const t = host ? tasks.get(host.dataset.id) : (openId && b.closest('#sheet') ? tasks.get(openId) : null); const sid = b.closest('[data-sid]')?.dataset.sid;
   if (a.startsWith('b-')) return buddyAct(a, b);
+  if (a.startsWith('h-')) { if (b.closest('#bub')) buddyAnswered(b); return habitAct(a, b); }
   if (b.closest('#bub')) buddyAnswered(b);
   if (a === 'done') { const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); } }
   switch (a) {
@@ -524,11 +599,12 @@ document.addEventListener('submit', async e => {
     const t = newTask({ title: p.title, from: me, to, deadline: p.deadline, priority: p.priority, steps: p.steps }, today(), me);
     persist(t); $('#qin').value = ''; $('#qfor').value = ''; renderParse(); $('#qbtn').hidden = true;
     showToast(to !== me ? 'Asked ' + nameOf(to) + '. Follow it under Family.' : 'Added ' + t.title);
-    if (view !== 'today' && view !== 'all') location.hash = 'today';
+    if (!['home', 'today', 'all'].includes(view)) location.hash = 'home';
     return;
   }
   if (f.id === 'emailForm' || f.id === 'phoneForm') return;
   const v = f.s?.value || '';
+  if (f.dataset.form === 'habit') return habitSubmit(f);
   if (f.dataset.form === 'fam') { const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create family: ' + error.message); await loadFamilies(); render(); return; }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
   if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); addNext(t, v); }
@@ -563,7 +639,7 @@ async function start(s) {
   $('#auth').hidden = true; $('#app').hidden = false;
   const join = new URLSearchParams(location.search).get('join') || localStorage.getItem('chains.join');
   if (join) { localStorage.removeItem('chains.join'); const { data, error } = await sb.rpc('join_family', { code: join }); history.replaceState(null, '', '/' + location.hash); if (!error) { view = 'family'; setTimeout(() => showToast('You joined ' + data.name), 300); } else setTimeout(() => showToast(error.message), 300); }
-  render(); await loadProfile(); await loadAll(); subscribe(); buddyWake();
+  render(); await loadProfile(); await loadAll(); subscribe(); await loadHabits(); buddyWake();
   if (profile && !profile.tz) { /* default set in DB */ }
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz && profile?.tz !== tz) sb.from('profiles').update({ tz }).eq('id', me);
 }

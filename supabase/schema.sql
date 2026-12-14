@@ -62,6 +62,22 @@ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists tasks_touch on public.tasks;
 create trigger tasks_touch before update on public.tasks for each row execute function public.touch_updated_at();
 
+-- Daily habits: tick a day when you did it; a weekly goal instead of a streak that can break
+create table if not exists public.habits (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null check (length(title) between 1 and 60),
+  emoji text not null default '✨',
+  per_week smallint not null default 7 check (per_week between 1 and 7),
+  days jsonb not null default '[]'::jsonb,   -- ['2026-12-14', ...] days it was done, newest last
+  archived boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists habits_owner on public.habits(owner_id);
+drop trigger if exists habits_touch on public.habits;
+create trigger habits_touch before update on public.habits for each row execute function public.touch_updated_at();
+
 -- WhatsApp message de-duplication (Meta can deliver the same message twice)
 create table if not exists public.wa_seen (
   id text primary key,
@@ -143,6 +159,7 @@ alter table public.families enable row level security;
 alter table public.family_members enable row level security;
 alter table public.tasks enable row level security;
 alter table public.wa_seen enable row level security;
+alter table public.habits enable row level security;
 
 drop policy if exists "profiles read" on public.profiles;
 create policy "profiles read" on public.profiles for select using (shares_family(auth.uid(), id));
@@ -167,6 +184,9 @@ create policy "tasks update" on public.tasks for update
   with check ((owner_id = auth.uid() or assignee_id = auth.uid()) and shares_family(owner_id, assignee_id));
 drop policy if exists "tasks delete" on public.tasks;
 create policy "tasks delete" on public.tasks for delete using (owner_id = auth.uid());
+
+drop policy if exists "habits own" on public.habits;
+create policy "habits own" on public.habits for all using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 
 -- Users may not change their own phone/link code directly (the bot sets those)
 revoke update, select on public.profiles from authenticated, anon;
