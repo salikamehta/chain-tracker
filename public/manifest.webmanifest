@@ -1,6 +1,6 @@
 {
-  "name": "Hey Biscuit",
-  "short_name": "Biscuit",
+  "name": "Chain Tracker",
+  "short_name": "Chains",
   "description": "Every errand is a chain of steps.",
   "start_url": "/",
   "display": "standalone",
