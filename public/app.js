@@ -14,14 +14,14 @@ const snoozed = t => snz(t, today());
 const enter = s => enter0(s, today());
 const inToday = t => inToday0(t, today()) || (!!curPlan?.top?.includes(t.id) && !t.done && !snz(t, today()));
 const isAnytime = t => whenOf(t) === 'anytime' && !inToday(t) && cur(t)?.kind !== 'wait';
-const WHEN = [['today', '🔥', 'Today'], ['date', '📅', 'On a date'], ['anytime', '🗂️', 'Anytime']];
+const WHEN = [['today', '', 'Today'], ['date', '', 'On a date'], ['anytime', '', 'Anytime']];
 const score = t => score0(t, today());
 const log = (t, text) => log0(t, text, me);
 
 let sb, cfg, me = null, session = null, profile = null;
 let tasks = new Map(), saved = new Set(), families = [], people = new Map();
 let expanded = new Set(), openId = null, menuId = null, undo = null, delArm = false, mode = 'loading';
-const VIEWS = { home: 'Home', today: 'Today', anytime: 'Anytime', waiting: 'Waiting', upcoming: 'Coming up', family: 'Family', all: 'All', done: 'Done' };
+const VIEWS = { home: 'Home', menu: 'Menu', cafe: 'Café', today: 'Today', anytime: 'Anytime', waiting: 'Waiting', upcoming: 'Coming up', family: 'Family', all: 'All', done: 'Done' };
 let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
 let curPlan = (() => { try { const p = JSON.parse(localStorage.getItem('chains.plan') || 'null'); return p && p.date === today() ? p : null; } catch { return null; } })();
 
@@ -114,7 +114,7 @@ function completeStep(t, verb) {
 }
 function nudge(t) { act(t, 'Follow-up logged. Reminding you again in 3 days.', x => { const c = cur(x); c.nudges++; c.followUp = addDays(today(), 3); log(x, 'Followed up on: ' + c.text); }); }
 function snoozeTo(t, d) { menuId = null; act(t, 'Snoozed until ' + fmt(d), x => { x.snoozeUntil = d; log(x, 'Snoozed until ' + d); }); }
-function finish(t) { setTimeout(() => buddySay(pickLine(QUIPS.finish)), 400); act(t, 'Finished “' + t.title + '” in ' + t.steps.length + ' step' + (t.steps.length === 1 ? '' : 's'), x => { x.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = now(); } }); x.done = true; x.doneAt = now(); log(x, 'Completed'); }); }
+function finish(t) { const before = served().length; serve(t); act(t, 'Finished “' + t.title + '” in ' + t.steps.length + ' step' + (t.steps.length === 1 ? '' : 's'), x => { x.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = now(); } }); x.done = true; x.doneAt = now(); log(x, 'Completed'); }); afterServe(before); }
 function addNext(t, text) { const parts = splitSteps(text); if (!parts.length) return; act(t, '', x => { parts.forEach((p, i) => { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); x.steps.push(s); if (i === 0) enter(s); log(x, 'Added step: ' + s.text); }); }); showToast(parts.length > 1 ? parts.length + ' steps added. Next up: ' + parts[0] : 'Next up: ' + parts[0], true); pulse(t.id); }
 function poke(t) { act(t, 'Nudged ' + nameOf(t.to) + '. It shows on their Today list.', x => { x.nudgedAt = now(); x.nudgedBy = me; log(x, 'Sent a nudge'); }); }
 function pulse(id) { requestAnimationFrame(() => { const el = document.querySelector('[data-card="' + CSS.escape(id) + '"]'); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }); }
@@ -185,23 +185,53 @@ const IC = {
   waiting: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
   upcoming: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 9.5h2M9 9.5h2M5 12h2"/></svg>',
   family: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5.5" cy="5.5" r="2.2"/><circle cx="11" cy="6.5" r="1.8"/><path d="M1.8 13.5c.5-2.4 2-3.6 3.7-3.6s3.2 1.2 3.7 3.6M9.6 13.5c.3-1.8 1.2-2.8 2.4-2.8 1.2 0 2 .9 2.3 2.8"/></svg>',
+  cafe: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6.5h9v3.2a3.6 3.6 0 0 1-3.6 3.6H6.1a3.6 3.6 0 0 1-3.6-3.6z"/><path d="M11.5 7.5h.9a1.6 1.6 0 0 1 0 3.2h-1.1M5 2.2c-.6.8.6 1.4 0 2.3M8 2.2c-.6.8.6 1.4 0 2.3"/></svg>',
+  menu: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><path d="M6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>',
   all: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.6" cy="4" r=".9" fill="currentColor"/><circle cx="2.6" cy="8" r=".9" fill="currentColor"/><circle cx="2.6" cy="12" r=".9" fill="currentColor"/></svg>',
   done: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2l1.9 1.9 3.6-3.8"/></svg>',
 };
 // Each task gets a soft colour and icon from what it is about, so lists are easy to scan
 const CATS = [
-  ['Health', 152, /health|doctor|surgery|cataract|therap|dentist|clinic|hospital|medic|eye|gym|blood|test report|physio/i, '<path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3C13.5 10.2 8 13.5 8 13.5z"/>'],
-  ['Travel', 200, /visa|passport|flight|trip|travel|hotel|ticket|holiday|airport/i, '<path d="M2 9.5l12-5-3.5 9-2.2-3.6L2 9.5z"/><path d="M8.3 9.9L14 4.5"/>'],
-  ['Money', 38, /pay|bill|payment|bank|invoice|tax|loan|emi|refund|salary|insurance|fee|balance|card/i, '<rect x="2" y="4" width="12" height="8.5" rx="1.8"/><path d="M2 7h12"/><path d="M4.5 10h2.5"/>'],
-  ['Home', 18, /kitchen|home|house|plumb|repair|clean|furniture|paint|electric|rent|flat|society/i, '<path d="M2.5 7.5L8 3l5.5 4.5V13H2.5z"/><path d="M6.5 13V9.5h3V13"/>'],
-  ['Shopping', 300, /return|order|buy|amazon|shop|deliver|courier|parcel|headphone/i, '<path d="M3 5h10l-1 8.5H4z"/><path d="M5.8 5V4a2.2 2.2 0 0 1 4.4 0v1"/>'],
-  ['Devices', 262, /dyson|phone|mobile|laptop|wifi|router|app|tv|printer|link|account|password|email/i, '<rect x="4.5" y="1.8" width="7" height="12.4" rx="1.6"/><path d="M7.3 11.8h1.4"/>'],
-  ['Car', 340, /car|garage|tyre|bike|scooter|driving|licen[cs]e|puc/i, '<path d="M2.5 10.5v-2l1.6-3.4h7.8l1.6 3.4v2"/><path d="M2 10.5h12V12H2z"/><circle cx="5" cy="12.5" r="1"/><circle cx="11" cy="12.5" r="1"/>'],
-  ['People', 222, /call|meet|birthday|papa|daddy|mummy|mom|dad|family|friend|wedding|gift/i, '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/>'],
+  ['Health', 336, /health|doctor|surgery|cataract|therap|dentist|clinic|hospital|medic|eye|gym|blood|test report|physio/i, '<path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3C13.5 10.2 8 13.5 8 13.5z"/>', '🫐', 'Berry'],
+  ['Travel', 205, /visa|passport|flight|trip|travel|hotel|ticket|holiday|airport/i, '<path d="M2 9.5l12-5-3.5 9-2.2-3.6L2 9.5z"/><path d="M8.3 9.9L14 4.5"/>', '🍊', 'Citrus'],
+  ['Money', 26, /pay|bill|payment|bank|invoice|tax|loan|emi|refund|salary|insurance|fee|balance|card/i, '<rect x="2" y="4" width="12" height="8.5" rx="1.8"/><path d="M2 7h12"/><path d="M4.5 10h2.5"/>', '🍁', 'Maple'],
+  ['Home', 46, /kitchen|home|house|plumb|repair|clean|furniture|paint|electric|rent|flat|society/i, '<path d="M2.5 7.5L8 3l5.5 4.5V13H2.5z"/><path d="M6.5 13V9.5h3V13"/>', '🧈', 'Butter'],
+  ['Shopping', 354, /return|order|buy|amazon|shop|deliver|courier|parcel|headphone/i, '<path d="M3 5h10l-1 8.5H4z"/><path d="M5.8 5V4a2.2 2.2 0 0 1 4.4 0v1"/>', '🍓', 'Strawberry'],
+  ['Devices', 165, /dyson|phone|mobile|laptop|wifi|router|app|tv|printer|link|account|password|email/i, '<rect x="4.5" y="1.8" width="7" height="12.4" rx="1.6"/><path d="M7.3 11.8h1.4"/>', '🍫', 'Mint choc'],
+  ['Car', 88, /car|garage|tyre|bike|scooter|driving|licen[cs]e|puc/i, '<path d="M2.5 10.5v-2l1.6-3.4h7.8l1.6 3.4v2"/><path d="M2 10.5h12V12H2z"/><circle cx="5" cy="12.5" r="1"/><circle cx="11" cy="12.5" r="1"/>', '🍌', 'Banana'],
+  ['People', 272, /call|meet|birthday|papa|daddy|mummy|mom|dad|family|friend|wedding|gift/i, '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/>', '🍒', 'Cherry'],
 ];
-const OTHER = ['Errand', 235, null, '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5V8l1.8 1.2"/>'];
-function catOf(t) { const s = t.title + ' ' + (t.notes || '').slice(0, 80); return CATS.find(c => c[2].test(s)) || OTHER; }
+const OTHER = ['Errand', 36, null, '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5V8l1.8 1.2"/>', '🍯', 'Honey'];
+// Categories are the person's own: they create them, pick one when adding (optional), and filter by them. Nothing is guessed.
+let myAreas = [];   // [{n: 'Health', h: 336}]
+const AREA_HUES = [336, 205, 26, 152, 272, 46, 354, 88, 190, 300];
+const NOCAT = ['No category', 30, null, '<rect x="3" y="3" width="10" height="10" rx="2.5"/><path d="M6.5 3v10M9.5 3v10M3 6.5h10M3 9.5h10"/>', '🍯', 'Plain'];
+// a category looks like its closest preset (icon + topping) when the name matches one, else a letter tile
+function areaTuple(a) {
+  const pre = CATS.find(c => c[0].toLowerCase() === a.n.toLowerCase()) || CATS.find(c => c[2].test(a.n));
+  const tops = ['🫐', '🍊', '🍁', '🍓', '🍒', '🧈', '🍌', '🍫'];
+  return [a.n, a.h, null, pre ? pre[3] : '<text x="8" y="11.6" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none" font-family="Inter,sans-serif">' + esc(a.n.trim().charAt(0).toUpperCase()) + '</text>', pre ? pre[4] : tops[AREA_HUES.indexOf(a.h) % tops.length] || '🍯', pre ? pre[5] : a.n];
+}
+const areasT = () => myAreas.map(areaTuple);
+function catOf(t) { if (t.area) { const a = myAreas.find(x => x.n === t.area); if (a) return areaTuple(a); } return NOCAT; }
+async function loadAreas() { try { const { data } = await sb.from('profiles').select('areas').eq('id', me); const v = data?.[0]?.areas; if (Array.isArray(v)) myAreas = v.filter(a => a && a.n); } catch {} }
+async function saveAreas() { const { error } = await sb.from('profiles').update({ areas: myAreas }).eq('id', me); if (error) showToast('Could not save categories: ' + error.message); }
+function addArea(name) {
+  const n = String(name || '').trim().replace(/^#/, '').slice(0, 24); if (!n) return null;
+  const ex = myAreas.find(a => a.n.toLowerCase() === n.toLowerCase()); if (ex) return ex.n;
+  const used = new Set(myAreas.map(a => a.h)), h = AREA_HUES.find(x => !used.has(x)) ?? AREA_HUES[myAreas.length % AREA_HUES.length];
+  myAreas.push({ n: n.charAt(0).toUpperCase() + n.slice(1), h }); saveAreas(); return myAreas[myAreas.length - 1].n;
+}
 const catIcon = (t, cls) => { const c = catOf(t); return '<span class="cat' + (cls || '') + '" style="--h:' + c[1] + '" title="' + c[0] + '"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + c[3] + '</svg></span>'; };
+// A task as a waffle: one square per step. Done squares fill with syrup, the next one glows, a finished waffle gets its topping.
+function waffle(t, size, cls) {
+  const all = t.steps.length ? t.steps : [{ done: !!t.done }], st = all.slice(-16), n = st.length, c = cur(t);
+  const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols), cs = 10, g = 2.6, pad = 3.2;
+  const W = pad * 2 + cols * cs + (cols - 1) * g, H = pad * 2 + rows * cs + (rows - 1) * g, nd = t.steps.filter(x => x.done).length;
+  let cells = ''; st.forEach((x, i) => { const cx = pad + (i % cols) * (cs + g), cy = pad + Math.floor(i / cols) * (cs + g); cells += '<rect class="p' + (x.done ? ' f' : x === c ? ' c' : '') + '" x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" width="' + cs + '" height="' + cs + '" rx="2.4"/>'; });
+  const top = t.done ? '<span class="wtop">' + topIcon(toppingFor(t)) + '</span>' : '';
+  return '<span class="wf' + (t.done ? ' done' : '') + (cls || '') + '" style="--sz:' + size + 'px" aria-label="' + nd + ' of ' + t.steps.length + ' steps done"><svg viewBox="0 0 ' + W.toFixed(1) + ' ' + H.toFixed(1) + '" width="' + size + '" height="' + (size * H / W).toFixed(1) + '"><rect class="b" width="' + W.toFixed(1) + '" height="' + H.toFixed(1) + '" rx="5"/>' + cells + '</svg>' + top + '</span>';
+}
 // A task's progress as a ring (used in the task's details)
 function ring(nd, n, size) {
   const r = 15.5, C = 2 * Math.PI * r, f = n ? nd / n : 0;
@@ -211,8 +241,8 @@ function lastUpdate(t) { const l = [...t.log].reverse().find(l => l.by && l.by !
 // The chain itself: one segment per step, filled as you go (goal-gradient: progress you can see pulls you forward)
 function chainBar(t) {
   const n = t.steps.length; if (n < 2 && !t.steps.some(s => s.done)) return '';
-  const c = cur(t), nd = t.steps.filter(s => s.done).length, show = t.steps.slice(-8);
-  return '<span class="chain" aria-label="' + nd + ' of ' + n + ' steps done">' + show.map(s => '<i class="' + (s.done ? 'f' : s === c ? 'c' : '') + '"></i>').join('') + '<em>' + nd + '/' + n + '</em></span>';
+  const nd = t.steps.filter(s => s.done).length;
+  return '<span class="chain">' + waffle(t, 18, ' mini') + '<em>' + nd + '/' + n + '</em></span>';
 }
 // tiny icons for the detail chips
 const CI = {
@@ -226,7 +256,7 @@ const relDay = (d, T) => { const n = diff(d, T); return n < -1 ? fmt(d) : n === 
 function subline(t) {
   const T = today(), c = cur(t), bits = [];
   if (t.done) return '<div class="sub">' + chip('', 'cal', 'Finished ' + fmt(ds(new Date(t.doneAt || now())))) + '</div>';
-  if (whenOf(t) === 'today' && !snoozed(t)) bits.push(chip('hot', '', '🔥 Today'));
+  if (whenOf(t) === 'today' && !snoozed(t)) bits.push(chip('hot', '', 'Today'));
   if (c?.kind === 'wait' && !asked(t)) { const f = c.followUp || T; bits.push(f <= T ? chip('hot', 'clock', c.who ? 'Follow up with ' + whoLabel(c.who) : 'Follow up now') : chip('wait', 'clock', (c.who ? 'Waiting on ' + whoLabel(c.who) : 'Waiting') + ' · follow up ' + relDay(f, T))); }
   if (t.deadline) { const d = diff(t.deadline, T); bits.push(chip(d < 0 ? 'hot' : d <= 1 ? 'soon' : '', 'cal', d < 0 ? 'Overdue' : 'Due ' + relDay(t.deadline, T))); }
   if (asked(t)) bits.push(chip('', 'user', nameOf(t.to) + ' ' + lastUpdate(t)));
@@ -242,8 +272,8 @@ function row(t, opt) {
   let tick, main, extra = '', eye = '';
   // the bold line is always the one thing to do next; the task it belongs to sits above it, with its chain
   const bar = chainBar(t);
-  if (!t.done) eye = '<div class="eye">' + catIcon(t) + '<span>' + esc(c && c.text !== t.title ? t.title : catOf(t)[0]) + '</span>' + bar + '</div>';
-  if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title); }
+  if (!t.done) eye = '<div class="eye">' + catIcon(t) + '<span>' + esc(c && c.text !== t.title ? t.title : t.area ? catOf(t)[0] : '') + '</span>' + bar + '</div>';
+  if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title) + waffle(t, 22, ' dwf'); }
   else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
   else if (!c) {
     tick = '<span class="tick ask-on' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title);
@@ -251,21 +281,22 @@ function row(t, opt) {
   }
   else { tick = '<button class="tick' + pcls(t) + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" title="' + (c.kind === 'wait' ? 'Heard back' : 'Mark this step done') + '" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>'; main = esc(c.text); }
   const cel = justDid?.id === t.id ? '<div class="celebrate">' + esc(justDid.msg) + '</div>' : '';
-  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + (pull ? '<button class="wchip pull" data-act="when" data-w="today"><i>🔥</i>Do it today</button>' : '') + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
+  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + (pull ? '<button class="wchip pull" data-act="when" data-w="today">Do it today</button>' : '') + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
 }
-const empty = (h, p) => '<div class="empty"><strong>' + h + '</strong>' + p + '</div>';
+const empty = (h, p) => '<div class="empty"><span class="ewf" aria-hidden="true"></span><strong>' + h + '</strong>' + p + '</div>';
 function doneToday() {
   const w = wins(today()); if (!w.length) return '';
   const head = '<button class="wins" data-act="wins" aria-expanded="' + showWins + '"><span class="wck">✓</span><b>' + w.length + ' step' + (w.length > 1 ? 's' : '') + ' done today</b><span class="wmore">' + (showWins ? 'Hide' : 'See them') + '</span></button>';
   return head + (showWins ? '<div class="card">' + w.slice().reverse().map(({ t, s }) => '<div class="win" data-id="' + esc(t.id) + '" data-act="open"><s>' + esc(s.text) + '</s>' + (s.text !== t.title ? '<small>' + esc(t.title) + '</small>' : '') + '</div>').join('') + '</div>' : '');
 }
 function renderToday() {
-  const list = ranked(active().filter(inToday));
-  if (!list.length) { const anyAct = active().length, n = wins(today()).length; return empty(anyAct ? (n ? 'You’re done for today' : 'Nothing needs you today') : 'Start with one task', anyAct ? 'Everything else is waiting on someone or set for a later day.' : 'Type it above as one line. When you tick it, I’ll ask if there’s a next step.') + doneToday(); }
+  const list = ranked(active().filter(inToday)), pl = plate('');
+  if (!showWins) showWins = true;
+  if (!list.length) { const anyAct = active().length, n = wins(today()).length; return pl + doneToday() + empty(anyAct ? (n ? 'You’re done for today' : 'Nothing needs you today') : 'Start with one task', anyAct ? 'Everything else is waiting on someone or set for a later day.' : 'Type it above as one line. When you tick it, I’ll ask if there’s a next step.') + doneToday(); }
   const first = list.slice(0, 3), rest = list.slice(3);
   let seen = true; try { seen = !!localStorage.getItem('chains.hint'); } catch {}
   const hint = seen ? '' : '<div class="hint"><span class="tick demo"></span><span>Tap the circle when you’ve done a step. I’ll ask what comes next. Tap a task for its details.</span><button class="lnk quiet" data-act="hint" aria-label="Dismiss tip">Got it</button></div>';
-  return '<h2>Focus <small>' + (curPlan?.top?.length ? 'Claude’s pick' : 'top ' + first.length + ' of ' + list.length) + '</small><button class="lnk" data-act="plan" id="planBtn">✦ ' + (curPlan ? 'Re-plan' : 'Plan with Claude') + '</button></h2>' + hint + '<div class="list card">' + first.map(row).join('') +
+  return pl + '<h2>Focus <small>' + (curPlan?.top?.length ? 'Claude’s pick' : 'top ' + first.length + ' of ' + list.length) + '</small><button class="lnk" data-act="plan" id="planBtn">✦ ' + (curPlan ? 'Re-plan' : 'Plan with Claude') + '</button></h2>' + hint + '<div class="list card">' + first.map(row).join('') +
     (rest.length && !showMore ? '<button class="more" data-act="more">+ ' + rest.length + ' more for today</button>' : '') + '</div>' +
     (rest.length && showMore ? '<h2>Also today <small>' + rest.length + '</small><button class="lnk quiet" data-act="more">Hide</button></h2><div class="list card">' + rest.map(row).join('') + '</div>' : '') + doneToday();
 }
@@ -309,9 +340,9 @@ function render() {
   const qf = $('#qfor'), op = others(), qv = qf.value;
   qf.innerHTML = '<option value="">For me</option>' + op.map(i => '<option value="' + esc(i) + '">Ask ' + esc(nameOf(i)) + '</option>').join(''); qf.value = op.includes(qv) ? qv : '';
   const typing = !!$('#qin').value.trim(); qf.hidden = !op.length || !typing; $('#qbtn').hidden = !typing;
-  const lists = { home: ['Home', ''], today: ['Today', td.length], anytime: ['Anytime', act.filter(isAnytime).length], waiting: ['Waiting', wt.length], upcoming: ['Coming up', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
+  const lists = { home: ['Home', ''], today: ['Today', td.length], anytime: ['Anytime', act.filter(isAnytime).length], waiting: ['Waiting', wt.length], upcoming: ['Coming up', ''], menu: ['Menu', ''], cafe: ['Café', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
   $('#tabs').innerHTML = Object.entries(lists).map(([k, [v, n]]) => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"' + (k === view ? ' aria-current="page"' : '') + '><i>' + IC[k] + '</i>' + v + (n ? '<span>' + n + '</span>' : '') + '</a>').join('');
-  $('#btabs').innerHTML = ['home', 'all', 'family', 'done'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'anytime', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
+  $('#btabs').innerHTML = ['home', 'menu', 'cafe', 'all', 'family'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'anytime', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
   $('#sfoot').innerHTML = '<button class="lnk" data-act="import">Bring in bills</button><span class="lnk" id="sync2">' + esc(syncText) + '</span>';
   $('.foot').innerHTML = '<a class="lnk" href="#done">Done</a><button class="lnk" data-act="import">Bring in bills</button><span id="sync">' + esc(syncText) + '</span>';
   $('#vt').textContent = view === 'home' ? new Date().toLocaleDateString(undefined, { weekday: 'long' }) : VIEWS[view];
@@ -323,15 +354,15 @@ function render() {
   if (mode === 'loading') { $('#view').innerHTML = '<div class="empty">Loading…</div>'; return; }
   // progress: today's goal ring + a forgiving 7-day strip (no streaks to lose)
   const w = wins(T).length, g = goalN(), gl = $('#goal');
-  gl.hidden = view !== 'home'; gl.innerHTML = levelChip();
-  renderBuddy();
+  gl.hidden = view !== 'home'; gl.innerHTML = servedChip();
+  renderBuddy(); buddyBites();
   const days = []; for (let i = 6; i >= 0; i--) { const d = addDays(T, -i); days.push({ d, on: wins(d).length > 0 }); }
   const active7 = days.filter(x => x.on).length, wk = $('#week');
   wk.hidden = view !== 'today' || !tasks.size;
   wk.innerHTML = '<span class="days">' + days.map(x => '<span class="d' + (x.on ? ' on' : '') + (x.d === T ? ' now' : '') + '" title="' + x.d + '"><i></i>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span>').join('') + '</span><span>' + (active7 ? 'Active ' + active7 + ' of the last 7 days' : 'One step today starts your week') + '</span>';
   const p = $('#plan'); if (curPlan?.brief && view === 'today') { p.hidden = false; p.innerHTML = '<b>Today’s plan.</b> ' + esc(curPlan.brief); } else p.hidden = true;
   const qa = $('#qa'), pz = $('#parse'), hadF = document.activeElement === $('#qin'); if (qa.parentNode !== $('.wrap')) { $('.wrap').insertBefore(qa, $('#plan')); $('.wrap').insertBefore(pz, $('#plan')); }
-  $('#view').innerHTML = { home: renderHome, today: renderToday, anytime: renderAnytime, waiting: renderWaiting, upcoming: renderUpcoming, family: renderFamily, all: renderAll, done: renderDone }[view]();
+  $('#view').innerHTML = { home: renderHome, today: renderToday, anytime: renderAnytime, waiting: renderWaiting, upcoming: renderUpcoming, menu: renderMenu, cafe: renderCafe, family: renderFamily, all: renderAll, done: renderDone }[view]();
   if (view === 'home' && $('#view .hero2')) { $('#view .hero2').after(qa, pz); if (hadF) $('#qin').focus(); }
 }
 /* ---------- Home: one glance at everything, tap through ---------- */
@@ -343,41 +374,36 @@ const TILES = [
 ];
 function tileItems(k) {
   const T = today(), act = active();
-  if (k === 'today') return ranked(act.filter(inToday)).map(t => cur(t)?.text || t.title);
+  if (k === 'today') return ranked(act.filter(t => inToday(t) && cur(t)?.kind !== 'wait')).map(t => cur(t)?.text || t.title);
   if (k === 'anytime') return act.filter(isAnytime).sort((a, b) => score(b) - score(a)).map(t => t.title);
   if (k === 'waiting') return act.filter(t => cur(t)?.kind === 'wait').map(t => cur(t).who ? whoLabel(cur(t).who) + ': ' + t.title : t.title);
   return act.filter(t => t.deadline && t.deadline > T).sort((a, b) => a.deadline.localeCompare(b.deadline)).map(t => relDay(t.deadline, T).replace(/^./, c => c.toUpperCase()) + ' · ' + t.title);
 }
-// Levels: every step done is +10 XP, every habit tick +5. A quiet game layer, not a scoreboard.
-function xpNow() {
-  let x = 0; for (const t of tasks.values()) if (mine(t)) for (const st of t.steps) if (st.done) x += 10;
-  for (const h of habits.values()) x += 5 * h.days.length;
-  return x;
-}
-const levelOf = x => { let lv = 1, need = 100, base = 0; while (x >= base + need) { base += need; lv++; need = Math.round(need * 1.25); } return { lv, into: x - base, need }; };
-function levelChip() { const L = levelOf(xpNow()); return '<span class="lvl" title="' + L.into + ' of ' + L.need + ' XP to level ' + (L.lv + 1) + '"><b>Lv ' + L.lv + '</b><span class="xpbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></span></span>'; }
 
 function renderHome() {
-  const T = today(), act = active();
-  const todayList = ranked(act.filter(inToday));
-  let next = todayList.find(t => cur(t)) || null, spare = false;
-  if (!next) { next = act.filter(isAnytime).sort((a, b) => score(b) - score(a))[0] || null; spare = !!next; }
-  const c = next && cur(next);
+  const act = active();
   let i = 0; const rise = () => ' style="--i:' + (i++) + '"';
-  // 1. the one thing to do now
-  const up = next ? '<section class="up2 rise" data-id="' + esc(next.id) + '" style="--h:' + catOf(next)[1] + ';--i:' + (i++) + '"><div class="u2top" data-act="open">' + catIcon(next, ' md') + '<div class="u2txt"><span class="u2task"><span>' + (spare ? 'Anytime · ' : '') + esc(next.title) + '</span>' + chainBar(next) + '</span><span class="u2step">' + esc(c.text) + '</span></div></div><div class="u2btns"><button class="bigbtn" data-act="done">' + (c.kind === 'wait' ? 'Heard back' : 'Done') + '</button>' + (spare ? '<button class="ib txt" data-act="when" data-w="today">🔥 Today</button>' : '<button class="ib txt" data-act="sz" data-d="1">Later</button>') + '</div></section>'
-    : '<section class="up2 calm rise"' + rise() + '><span class="u2step">All clear for now ✓</span></section>';
-  // 2. the rest of today, as a short queue
-  const rest = todayList.filter(t => t !== next).slice(0, 3);
-  const queue = rest.length ? '<div class="queue card rise"' + rise() + '>' + rest.map(t => { const cc = cur(t); return '<div class="qrow" data-id="' + esc(t.id) + '">' + (cc ? '<button class="tick' + pcls(t) + (cc.kind === 'wait' ? ' wait' : '') + '" data-act="done" aria-label="Done: ' + esc(cc.text) + '"></button>' : '<button class="tick ask-on" data-act="nxopen" aria-label="What next"></button>') + '<span class="qt" data-act="' + (cc ? 'open' : 'nxopen') + '">' + esc(cc ? cc.text : t.title + ': what’s next?') + '</span>' + catIcon(t) + '</div>'; }).join('') + (todayList.length - 1 > rest.length ? '<a class="qmore" href="#today">+' + (todayList.length - 1 - rest.length) + ' more today</a>' : '') + '</div>' : '';
-  // 3. counts you can tap into
-  const tiles = '<div class="tiles2 rise"' + rise() + '>' + TILES.map(x => '<a class="t2" href="#' + x.k + '" style="--h:' + x.h + '"><span class="ti">' + x.icon + '</span><b>' + tileItems(x.k).length + '</b><span>' + x.short + '</span></a>').join('') + '</div>';
-  // 4. habits as rings, 5. chains
+  // counts, small, tucked into the corner
+  const minis = '<nav class="minis" aria-label="Lists">' + TILES.map(x => '<a class="mini" href="#' + x.k + '" title="' + x.label + '"><b>' + tileItems(x.k).length + '</b><span>' + x.short + '</span></a>').join('') + '</nav>';
+  // 3. habits as waffle stacks, 4. what's in the oven
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
-  const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>Chains <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + catIcon(t) + '<span class="cring">' + ring(nd, n, 34) + '<em>' + nd + '/' + n + '</em></span></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
-  return up + queue + tiles + renderHabits() + cards;
+  const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>In the oven <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + waffle(t, 46) + '<em class="cnt">' + nd + '/' + n + '</em></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
+  return minis + plate(rise(), true) + brunchCard(false) + renderHabits() + cards;
 }
 
+// Today's plate: one waffle for the whole day. Done squares are syruped (with that task's topping on the plate),
+// empty squares are what's still to do today. Tap it to see the day in full.
+const todayTodo = () => ranked(active().filter(t => inToday(t) && cur(t)?.kind !== 'wait'));
+function plate(r, link) {
+  const w = wins(today()), todo = todayTodo(), next = todo.find(t => cur(t)), nc = next && cur(next);
+  const tops = w.slice(-14).map(({ t }, i) => { const a = i * 2.39996, rr = 24 + (i % 3) * 9; return '<i style="--x:' + (Math.cos(a) * rr).toFixed(1) + '%;--y:' + (Math.sin(a) * rr * .8).toFixed(1) + '%;--d:' + i * 60 + 'ms">' + topIcon(toppingFor(t)) + '</i>'; }).join('');
+  const total = w.length + todo.length, sq = Math.min(16, Math.max(4, total)), cols = Math.ceil(Math.sqrt(sq));
+  const cells = Array.from({ length: sq }, (_, i) => '<b class="' + (i < w.length ? 'f' : i === w.length && todo.length ? 'c' : i < total ? 't' : '') + '"></b>').join('');
+  const status = !total ? 'Nothing on it yet' : !todo.length ? 'All done for today' : w.length + ' done · ' + todo.length + ' to go';
+  const go = link ? ' data-act="go-today" role="link" tabindex="0" aria-label="See everything for today"' : '';
+  const nx3 = nc ? '<div class="pnext" data-id="' + esc(next.id) + '"><button class="tick' + pcls(next) + '" data-act="done" aria-label="Done: ' + esc(nc.text) + '"></button><span class="pnt" data-act="open"><small>Next' + (todo.length > 1 ? ' · then ' + (todo.length - 1) + ' more' : '') + '</small><span>' + esc(nc.text) + '</span></span></div>' : '<div class="pnext none">' + (total ? 'Plate’s clear. Nice.' : 'Mark a task for Today and it lands here.') + '</div>';
+  return '<section class="plate3 rise"' + r + '><span class="pl"' + go + '><span class="pw" style="--c:' + cols + '">' + cells + '</span><span class="pt">' + tops + '</span></span><div class="pbody"><div class="ptop"' + go + '><b>Today’s plate</b><span>' + status + '</span>' + (link ? '<span class="pgo" aria-hidden="true">›</span>' : '') + '</div>' + nx3 + '</div></section>';
+}
 /* ---------- Daily habits: tick once a day, see how often you showed up ---------- */
 let habits = new Map();
 const EMOJI = ['🏋️', '🏃', '🧘', '📖', '💧', '🥗', '😴', '✍️', '🎸', '🌿', '💊', '📵'];
@@ -390,12 +416,16 @@ function hStats(h, T) {
   let run = 0, d = set.has(T) ? T : addDays(T, -1); while (set.has(d)) { run++; d = addDays(d, -1); }
   const sorted = [...set].sort(); let best = 0, r = 0, prev = null; for (const x of sorted) { r = prev && addDays(prev, 1) === x ? r + 1 : 1; best = Math.max(best, r); prev = x; }
   const m = T.slice(0, 7), month = sorted.filter(x => x.startsWith(m)).length;
-  return { set, week, wk, run, best, month, total: set.size, doneToday: set.has(T), goal: h.per_week };
+  // streak: days in a row for daily habits, weeks in a row at goal for the rest. Today (or this week) not done yet never breaks it.
+  let streak = run, unit = 'day';
+  if (h.per_week < 7) { unit = 'week'; streak = 0; let w = weekStart(T); const met = ws => { let n = 0; for (let i = 0; i < 7; i++) if (set.has(addDays(ws, i))) n++; return n >= h.per_week; };
+    if (!met(w)) w = addDays(w, -7); while (met(w) && streak < 520) { streak++; w = addDays(w, -7); } }
+  return { set, week, wk, run, best, month, total: set.size, doneToday: set.has(T), goal: h.per_week, streak, unit };
 }
 function hLine(h, s) {
   const n = s.wk, times = n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
   if (n >= s.goal) return s.goal === 7 ? 'Every day this week 🎉' : times.charAt(0).toUpperCase() + times.slice(1) + ' this week · goal hit 🎉';
-  if (s.goal === 7 && s.run >= 2) return s.run + '-day run 🔥';
+  if (s.goal === 7 && s.run >= 2) return s.run + '-day streak';
   if (!n) return s.goal === 7 ? 'Every day' : s.goal + '× a week';
   const left = s.goal - n; return times.charAt(0).toUpperCase() + times.slice(1) + ' this week' + (left === 1 ? ' · one more to go' : ' · ' + left + ' to go');
 }
@@ -403,14 +433,29 @@ function habitRow(h, T) {
   const s = hStats(h, T), wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return '<div class="habit" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hemo" data-act="h-open" aria-label="Open ' + esc(h.title) + '">' + esc(h.emoji) + '</button><div class="hmain" data-act="h-open"><div class="htitle">' + esc(h.title) + '</div><div class="hline">' + esc(hLine(h, s)) + '</div><div class="hweek">' + s.week.map(d => '<span class="hdy' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + (d > T ? ' fut' : '') + '" title="' + d + '"><i></i>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</span>').join('') + '</div></div><button class="htick' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + (s.doneToday ? 'Undo today' : 'Done today') + ': ' + esc(h.title) + '"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button></div>';
 }
-// Habits on Home: one ring each. The ring is this week's goal; the centre fills when today is done.
-function habitRing(h, T) {
-  const s = hStats(h, T), f = Math.min(1, s.wk / s.goal), r = 26, C = 2 * Math.PI * r;
-  return '<div class="hr2' + (s.doneToday ? ' on' : '') + (f >= 1 ? ' full' : '') + '" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hrb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + r + '" class="trk"/><circle cx="32" cy="32" r="' + r + '" class="prg" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><span class="hre">' + esc(h.emoji) + '</span></button><button class="hrn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + s.wk + '/' + s.goal + '</small></button></div>';
+// Habits on Home: each habit is a little round waffle cut into 7 wedges, one per day of the last week.
+// Days you did it fill with honey; today's wedge glows until you tap the waffle. The streak sits in the middle.
+function habitWaffle(h, T) {
+  const s = hStats(h, T), R = 38, C = 44, gid = 'hw' + esc(h.id).replace(/[^a-z0-9]/gi, '');
+  const pt = (a, r) => [(C + r * Math.sin(a)).toFixed(2), (C - r * Math.cos(a)).toFixed(2)];
+  let wedges = '', labels = '';
+  s.week.forEach((d, i) => {
+    const a0 = i / 7 * 2 * Math.PI, a1 = (i + 1) / 7 * 2 * Math.PI, p0 = pt(a0, R), p1 = pt(a1, R), on = s.set.has(d), now = d === T;
+    wedges += '<path class="wd' + (on ? ' on' : '') + (now ? ' now' : '') + '" style="--i:' + i + (on ? ';fill:url(#' + gid + 'g)' : '') + '" d="M' + C + ' ' + C + 'L' + p0 + 'A' + R + ' ' + R + ' 0 0 1 ' + p1 + 'Z"/>';
+    const m = pt((a0 + a1) / 2, R - 8.5); labels += '<text x="' + m[0] + '" y="' + (+m[1] + 2.6) + '" class="' + (on ? 'on' : '') + (now ? ' now' : '') + '">' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</text>';
+  });
+  let cuts = ''; for (let i = 0; i < 7; i++) { const p = pt(i / 7 * 2 * Math.PI, R); cuts += 'M' + C + ' ' + C + 'L' + p; }
+  const grid = '<g clip-path="url(#' + gid + ')" class="hgrid">' + Array.from({ length: 9 }, (_, k) => '<path d="M' + (8 + k * 9) + ' 4V84M4 ' + (8 + k * 9) + 'H84"/>').join('') + '</g>';
+  const hot = s.streak >= 2, full = s.wk >= s.goal;
+  const svg = '<svg viewBox="0 0 88 88" aria-hidden="true"><defs><clipPath id="' + gid + '"><circle cx="44" cy="44" r="38"/></clipPath><radialGradient id="' + gid + 'g" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#f7b545"/><stop offset="1" stop-color="#d1700f"/></radialGradient></defs>' +
+    '<circle cx="44" cy="46" r="41" class="hrim2"/><circle cx="44" cy="44" r="41" class="hrim"/>' + wedges + grid + '<path d="' + cuts + '" class="hcut"/>' + labels +
+    '<circle cx="44" cy="44" r="13" class="hmid' + (hot ? ' hot' : '') + '"/><text x="44" y="' + (hot ? 46 : 48) + '" class="hnum">' + (hot ? s.streak : s.wk) + '</text>' + (hot ? '<text x="44" y="53.5" class="hunit">' + (s.unit === 'day' ? 'days' : 'wks') + '</text>' : '') + '</svg>';
+  const sub = hot ? s.streak + '-' + s.unit + ' streak' : full ? 'Goal hit this week' : s.wk + ' of ' + s.goal + ' this week';
+  return '<div class="hwf' + (s.doneToday ? ' today' : '') + (hot ? ' hot' : '') + '" data-hid="' + esc(h.id) + '"><button class="hwfb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '">' + svg + '</button><button class="hwfn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + (hot ? '<i class="drip"></i>' : '') + esc(sub) + '</small></button></div>';
 }
 function renderHabits() {
   const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">this week</span></h3><div class="hrings rise" style="--i:5">' + list.map(h => habitRing(h, T)).join('') + '<div class="hr2 add"><button class="hrb" data-act="h-new" aria-label="New habit"><span class="hre">＋</span></button><span class="hrn">New</span></div></div>';
+  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">tap a waffle when done today</span><button class="hadd" data-act="h-new">＋ New</button></h3>' + (list.length ? '<div class="hwfs rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:5" data-act="h-new">Add a habit you want to keep, like a walk or reading. Each day you do it fills a wedge of its waffle.</button>');
 }
 async function saveHabit(h, isNew) {
   habits.set(h.id, h); render(); if (openId === '_h' + h.id) renderSheet();
@@ -421,7 +466,7 @@ async function saveHabit(h, isNew) {
 function toggleHabitDay(h, d, btn) {
   const on = h.days.includes(d); h.days = on ? h.days.filter(x => x !== d) : [...h.days, d].sort().slice(-400);
   if (!on) { if (btn) { const r = btn.getBoundingClientRect(); setTimeout(() => burst(r.left + r.width / 2, r.top + r.height / 2, 5), 30); } const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); }
-    const s = hStats(h, today()); if (d === today()) setTimeout(() => buddySay(h.emoji + ' ' + (s.run >= 2 ? h.title + ' again 🤍 ' + s.run + ' days running.' : s.wk >= s.goal ? 'Weekly goal for ' + h.title.toLowerCase() + ': done. I’m framing this.' : h.title + ': ' + (s.wk === 1 ? 'first one this week. A start is a start.' : s.wk + ' times this week. Quietly impressive.'))), 200); }
+    const s = hStats(h, today()); if (d === today()) setTimeout(() => buddySay(([3, 7, 14, 21, 30, 50, 100].includes(s.streak) && s.unit === 'day' ? s.streak + '-day streak on ' + h.title.toLowerCase() + '. I’m putting it on the café wall.' : s.unit === 'week' && s.wk === s.goal && s.streak >= 2 ? s.streak + ' weeks in a row at your goal for ' + h.title.toLowerCase() + '. Mrs Hedgehog is impressed. Visibly.' : s.run >= 2 ? h.title + ' again. ' + s.run + ' days running.' : s.wk >= s.goal ? 'Weekly goal for ' + h.title.toLowerCase() + ': done. I’m framing this.' : h.title + ': ' + (s.wk === 1 ? 'first one this week. A start is a start.' : s.wk + ' times this week. Quietly impressive.'))), 200); }
   saveHabit(h);
 }
 async function loadHabits() { const { data, error } = await sb.from('habits').select('*'); if (!error && data) { habits = new Map(data.map(r => [r.id, { ...r, days: Array.isArray(r.days) ? r.days : [] }])); render(); } }
@@ -455,9 +500,9 @@ function habitSubmit(f) {
 
 /* ---------- Linky: a small helper that asks the "done or next step?" questions ---------- */
 // Biscuit: a small teddy bear. Voice: dry wit with a soft, sincere cheer underneath. Short lines, never nagging.
-const PAL_NAME = 'Biscuit';
+const PAL_NAME = 'Toffee';
 const pickLine = a => a[Math.floor(Math.random() * a.length)];
-const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#d9a57a"/><stop offset="1" stop-color="#a8714a"/></radialGradient></defs><ellipse cx="32" cy="60" rx="17" ry="3" fill="#000" opacity=".08"/><path d="M14 62c1-11 8-17 18-17s17 6 18 17z" fill="url(#fur)"/><path d="M24 62c.6-6 3.6-9 8-9s7.4 3 8 9z" fill="#ecd2b6"/><g class="ears"><circle cx="15" cy="15" r="7.5" fill="url(#fur)"/><circle cx="49" cy="15" r="7.5" fill="url(#fur)"/><circle cx="15" cy="15" r="3.8" fill="#e7bfa0"/><circle cx="49" cy="15" r="3.8" fill="#e7bfa0"/></g><circle cx="32" cy="28" r="19" fill="url(#fur)"/><ellipse cx="32" cy="35" rx="9" ry="7" fill="#f1dcc6"/><g class="eyes"><ellipse cx="24.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><ellipse cx="39.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><circle cx="25.2" cy="25.6" r=".7" fill="#fff"/><circle cx="40.2" cy="25.6" r=".7" fill="#fff"/></g><path d="M29.5 32.2q2.5-1.6 5 0q-.5 2.4-2.5 2.6q-2-.2-2.5-2.6z" fill="#3a2619"/><path d="M29.5 37.2q2.5 1.8 5 0" fill="none" stroke="#3a2619" stroke-width="1.3" stroke-linecap="round"/></svg>';
+const PAL = '<svg viewBox="0 0 80 80" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#dca66b"/><stop offset=".6" stop-color="#b5763a"/><stop offset="1" stop-color="#7c461b"/></radialGradient><radialGradient id="snout" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#f6e3c6"/><stop offset="1" stop-color="#d8b085"/></radialGradient><radialGradient id="inear" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#e7b38f"/><stop offset="1" stop-color="#9a5a2e"/></radialGradient><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c172"/><stop offset="1" stop-color="#d48b33"/></linearGradient><filter id="fuzz" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.8"/></filter><mask id="bite"><rect width="80" height="80" fill="#fff"/><circle cx="38.5" cy="42.2" r="4.4" fill="#000"/><circle cx="43.6" cy="41.4" r="3.6" fill="#000"/><circle cx="34.4" cy="42.8" r="2.4" fill="#000"/><circle class="bt bt1" cx="48.6" cy="41.6" r="3.6"/><circle class="bt bt2" cx="30" cy="43.2" r="3.4"/><circle class="bt bt3" cx="52.4" cy="46" r="3.4"/><circle class="bt bt4" cx="27.6" cy="47.6" r="3.2"/></mask></defs><ellipse cx="40" cy="77.2" rx="22" ry="2.6" fill="#000" opacity=".12"/><g filter="url(#fuzz)"><ellipse cx="40" cy="61" rx="21" ry="15.5" fill="url(#fur)"/><g class="ears"><circle cx="21" cy="14.5" r="8.4" fill="url(#fur)"/><circle cx="59" cy="14.5" r="8.4" fill="url(#fur)"/></g><ellipse cx="40" cy="30" rx="21.5" ry="18.5" fill="url(#fur)"/><ellipse cx="26.5" cy="73.5" rx="7.6" ry="4.6" fill="#a7652f"/><ellipse cx="53.5" cy="73.5" rx="7.6" ry="4.6" fill="#a7652f"/></g><circle cx="21.4" cy="15.2" r="4.6" fill="url(#inear)"/><circle cx="58.6" cy="15.2" r="4.6" fill="url(#inear)"/><ellipse cx="40" cy="64" rx="12" ry="9.5" fill="#e4bd8c" opacity=".55"/><g fill="#f2d3ad"><ellipse cx="26.5" cy="74.2" rx="3.4" ry="2.4"/><ellipse cx="53.5" cy="74.2" rx="3.4" ry="2.4"/><circle cx="22.4" cy="71.6" r="1.1"/><circle cx="25.4" cy="70.6" r="1.1"/><circle cx="28.6" cy="70.8" r="1.1"/><circle cx="51.4" cy="70.8" r="1.1"/><circle cx="54.6" cy="70.6" r="1.1"/><circle cx="57.6" cy="71.6" r="1.1"/></g><g fill="none" stroke="#7a4419" stroke-width=".7" stroke-linecap="round" opacity=".45"><path d="M33 13.5q1.4-1.6 2.6-.2M39 12.2q1.4-1.6 2.6-.2M45 13.4q1.4-1.6 2.6-.2M23.5 31q-1 1.5.2 2.8M56.5 31q1 1.5-.2 2.8M21 57q-1 1.8.4 3.2M59 57q1 1.8-.4 3.2"/></g><ellipse cx="28.6" cy="36.4" rx="3.4" ry="2" fill="#ec8f73" opacity=".3"/><ellipse cx="51.4" cy="36.4" rx="3.4" ry="2" fill="#ec8f73" opacity=".3"/><ellipse cx="40" cy="36.6" rx="9.6" ry="7.4" fill="url(#snout)"/><g class="eyes"><ellipse cx="31" cy="28" rx="2.7" ry="3.1" fill="#1c110a"/><ellipse cx="49" cy="28" rx="2.7" ry="3.1" fill="#1c110a"/><circle cx="32" cy="26.8" r="1.05" fill="#fff"/><circle cx="50" cy="26.8" r="1.05" fill="#fff"/><circle cx="30.3" cy="29.3" r=".5" fill="#fff" opacity=".55"/><circle cx="48.3" cy="29.3" r=".5" fill="#fff" opacity=".55"/></g><path d="M27.6 23.4q3-1.7 6-.3M46.4 23.1q3-1.4 6 .3" fill="none" stroke="#5e3213" stroke-width="1" stroke-linecap="round" opacity=".7"/><path d="M36.6 33q3.4-1.9 6.8 0q-.5 2.9-3.4 3.3q-2.9-.4-3.4-3.3z" fill="#2a1912"/><ellipse cx="38.7" cy="33.4" rx="1.3" ry=".55" fill="#fff" opacity=".4"/><path d="M40 36.3v2" stroke="#5a3520" stroke-width=".8" stroke-linecap="round"/><g class="jaw"><path d="M36.4 39.4q1.8 1.2 3.6-.2q1.8 1.4 3.6.2" fill="none" stroke="#5a3520" stroke-width=".85" stroke-linecap="round"/><ellipse cx="40" cy="41.1" rx="2.6" ry="1.6" fill="#5b2a1a"/><ellipse cx="40" cy="41.7" rx="1.4" ry=".7" fill="#d9776a"/></g><g class="hold"><g transform="rotate(-7 40 52)"><g mask="url(#bite)"><rect x="26.5" y="41" width="27" height="21" rx="4" fill="url(#wg)" stroke="#b96d22" stroke-width=".8"/><g fill="#c97a2a"><rect x="29.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="44" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="44" width="3.6" height="4.2" rx="1.1"/><rect x="29.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="49.6" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="49.6" width="3.6" height="4.2" rx="1.1"/><rect x="29.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="35.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="41.3" y="55.2" width="4.6" height="4.2" rx="1.1"/><rect x="47.3" y="55.2" width="3.6" height="4.2" rx="1.1"/></g><g fill="#ffe2a8" opacity=".55"><rect x="29.3" y="44" width="4.6" height="1" rx=".5"/><rect x="35.3" y="49.6" width="4.6" height="1" rx=".5"/><rect x="41.3" y="55.2" width="4.6" height="1" rx=".5"/></g><path d="M27.5 44.5q4 .8 7-.6q2 4.5.2 7.5q1.6-4-1.8-5q-1.5 5.5-1.8 1q-1.2-1.6-3.6-.8z" fill="#9b4a14" opacity=".85"/><rect x="46.4" y="42.6" width="6" height="4.6" rx="1.2" fill="#fff3b8" stroke="#e8cc6a" stroke-width=".5"/></g><path d="M34.6 42.2q1.6 1.6 3.4 1.7q2 .2 3.2-1.4q1.8 1.4 3.6.2" fill="none" stroke="#a8641f" stroke-width=".7" stroke-linecap="round" opacity=".8"/></g><g filter="url(#fuzz)"><ellipse cx="26.2" cy="53" rx="5.4" ry="4.8" fill="url(#fur)"/><ellipse cx="53.8" cy="51.5" rx="5.4" ry="4.8" fill="url(#fur)"/></g><path d="M28.6 50.6q1 1.6.4 3.6M51.4 49q-1 1.6-.4 3.6" fill="none" stroke="#7a4419" stroke-width=".7" stroke-linecap="round" opacity=".6"/></g><g class="crumbs" fill="#d9993f"><rect x="35" y="45" width="1.6" height="1.6" rx=".4"/><rect x="42.5" y="46" width="1.3" height="1.3" rx=".4"/><rect x="38.5" y="47" width="1.1" height="1.1" rx=".3"/><rect x="45" y="45.5" width="1" height="1" rx=".3"/></g><g class="zz"><path d="M28 28.4q3-2.6 6 0M46 28.4q3-2.6 6 0" fill="none" stroke="#1c110a" stroke-width="1.4" stroke-linecap="round"/></g><g class="pat"><ellipse cx="34" cy="60" rx="5" ry="4.2" fill="#b5763a"/><ellipse cx="46" cy="61" rx="5" ry="4.2" fill="#b5763a"/><path d="M32 58.6q1 1.4.4 3M48 59.6q-1 1.4-.4 3" fill="none" stroke="#7a4419" stroke-width=".7" opacity=".6"/></g></svg>';
 let buddyMode = null, buddyIdx = 0, buddyMsg = null;
 const bKey = id => 'chains.pal.' + today() + '.' + id;
 const bSeen = id => { try { return !!localStorage.getItem(bKey(id)); } catch { return false; } };
@@ -482,9 +527,9 @@ function buddySay(text) {
   clearTimeout(sayT); sayT = setTimeout(() => { if (!buddyMode) { bub.hidden = true; bub.classList.remove('quip'); $('#buddy').classList.remove('talk'); } }, 3200);
 }
 const QUIPS = {
-  step: ['One down. Look at you, being a functioning adult.', 'Done. I’d clap but, paws.', 'Lovely. The list trembles.', 'That’s one fewer thing living in your head rent-free.', 'Tidy work 🤍'],
+  step: ['Another square, syruped.', 'One down. Look at you, being a functioning adult.', 'Done. I’d clap but, paws.', 'Lovely. The list trembles.', 'That’s one fewer thing living in your head rent-free.', 'Tidy work 🤍'],
   goal: ['That’s your daily goal. Anything else is showing off. Encouraged, though.'],
-  finish: ['Whole chain, finished. I’m genuinely proud. Don’t tell anyone.', 'And that’s a wrap. Take a moment. A small one.'],
+  finish: ['Whole waffle, finished. I’m genuinely proud. Don’t tell anyone.', 'And that’s a wrap. Take a moment. A small one.'],
   wait: ['Noted. I’ll keep an eye on them. Both eyes, actually.'],
 };
 function renderBuddy() {
@@ -500,9 +545,9 @@ function renderBuddy() {
     const p = ps[buddyIdx % ps.length];
     body = '<div ' + (p.hid ? 'data-hid="' + esc(p.hid) + '"' : 'data-id="' + esc(p.tid) + '"') + ' data-pid="' + esc(p.id) + '"><p>' + p.text + '</p><div class="bbtns">' + p.btns.map(([a, l, cls, f, d]) => '<button class="pill' + (cls ? ' ' + cls : '') + '" data-act="' + a + '"' + (f ? ' data-focus="' + f + '"' : '') + (d ? ' data-d="' + d + '"' : '') + '>' + l + '</button>').join('') + '</div>' + (ps.length > 1 ? '<div class="bfoot"><span>' + (buddyIdx % ps.length + 1) + ' of ' + ps.length + '</span><button class="lnk" data-act="b-skip">Next question ›</button></div>' : '') + '</div>';
   } else if (buddyMode === 'menu') {
-    body = '<p><b>' + PAL_NAME + ' here.</b> ' + (buddyMsg ? esc(buddyMsg) : pickLine(['What are we tackling?', 'Reporting for duty. Small duty. I’m a small bear.', 'Need a hand? I have two. They’re paws, but still.'])) + '</p><div class="bmenu">' + (ps.length ? '<button data-act="b-ask">💬 ' + ps.length + ' thing' + (ps.length > 1 ? 's' : '') + ' I’ve been meaning to ask</button>' : '') + '<button data-act="b-what">👉 What should I do now?</button><button data-act="b-add">✏️ Add a task</button><button data-act="plan">✨ Plan my day <small>uses Claude</small></button><button data-act="b-how">❓ How does this work?</button></div>';
+    body = '<p><b>' + PAL_NAME + ' here.</b> ' + (buddyMsg ? esc(buddyMsg) : pickLine(['What are we tackling?', 'Reporting for duty. Small duty. I’m a small bear.', 'Need a hand? I have two. One’s holding a waffle, but still.'])) + '</p><div class="bmenu">' + (ps.length ? '<button data-act="b-ask">💬 ' + ps.length + ' thing' + (ps.length > 1 ? 's' : '') + ' I’ve been meaning to ask</button>' : '') + '<button data-act="b-what">👉 What should I do now?</button><button data-act="b-add">✏️ Add a task</button><button data-act="plan">✨ Plan my day <small>uses Claude</small></button><button data-act="b-how">❓ How does this work?</button></div>';
   } else if (buddyMode === 'how') {
-    body = '<p><b>Every task is a chain of small steps.</b> You only see the next one. Tick it and I’ll ask what comes next, so nothing quietly dies at the bottom of a list.</p><p>Waiting on someone? Mark the step “waiting” and I’ll remember to be annoying about it on the follow-up day. You’re welcome.</p><div class="bbtns"><button class="pill" data-act="b-pal">Back</button></div>';
+    body = '<p><b>Every task is a waffle of small squares.</b> You only see the next one. Tick it and I’ll ask what comes next, so nothing quietly goes stale at the bottom of a list.</p><p>Finished squares fill with syrup. Finish the whole waffle and it gets a topping.</p><p>Waiting on someone? Mark the step “waiting” and I’ll remember to be annoying about it on the follow-up day. You’re welcome.</p><div class="bbtns"><button class="pill" data-act="b-pal">Back</button></div>';
   }
   bub.innerHTML = '<button class="bx" data-act="b-close" aria-label="Close">✕</button>' + body; bub.hidden = false; el.classList.add('talk');
 }
@@ -518,30 +563,445 @@ function buddyAct(a, b) {
 }
 // after answering a question in the bubble, move on to the next one
 function buddyAnswered(b) { const pid = b.closest('[data-pid]')?.dataset.pid; if (!pid) return; bMark(pid); setTimeout(() => { buddyMode = buddyPrompts().length ? 'ask' : null; renderBuddy(); }, 350); }
-function buddyWake() { if (buddyMode || !buddyPrompts().length) return renderBuddy(); setTimeout(() => { if (!buddyMode && buddyPrompts().length && !openId) { buddyMode = 'ask'; buddyIdx = 0; renderBuddy(); } }, 1400); }
+// Toffee waits to be tapped: a dot on him says he has questions, so the front page stays calm
+function buddyWake() { renderBuddy(); }
 
+// Adding a task or step: a little waffle iron opens and a fresh waffle hops out
+function ironPop(head, sub) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelector('.iron')?.remove();
+  const el = document.createElement('div'); el.className = 'iron'; el.setAttribute('aria-hidden', 'true');
+  let grid = ''; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) grid += '<rect x="' + (25 + c * 9) + '" y="' + (8 + r * 7) + '" width="7" height="5" rx="1.3" fill="#c97d2c" opacity=".6"/>';
+  el.innerHTML = '<svg viewBox="0 0 80 64"><g class="steam"><path d="M30 14c-3-4 3-6 0-10"/><path d="M40 12c-3-4 3-6 0-10"/><path d="M50 14c-3-4 3-6 0-10"/></g><g class="hop"><rect x="23" y="6" width="34" height="25" rx="5" fill="#e9b56c"/>' + grid + '</g><path d="M10 44h60a3 3 0 0 1 3 3v5a7 7 0 0 1-7 7H14a7 7 0 0 1-7-7v-5a3 3 0 0 1 3-3z" fill="#4a3a30"/><ellipse cx="40" cy="44" rx="27" ry="3.2" fill="#e9b56c" opacity=".9"/><rect x="73" y="47" width="6" height="4" rx="2" fill="#2f241d"/><circle cx="16" cy="51.5" r="1.8" fill="#f2a640"/><g class="lid"><path d="M11 43Q40 20 69 43z" fill="#5c4a3e"/><path d="M20 38Q40 26 60 38" fill="none" stroke="#7a6658" stroke-width="2" stroke-linecap="round"/><rect x="2" y="39" width="11" height="4" rx="2" fill="#2f241d"/></g></svg><b>' + esc(head) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '');
+  document.body.append(el); setTimeout(() => el.remove(), 1900);
+}
+// Finishing a task: the waffle is served. Syrup pours over it and its flavour's topping drops on top.
 // a small burst of colour when a step is done
 // A small, quick spark of light and a floating "+XP" when something is done
-function burst(x, y, xp) {
+function burst(x, y, xp, top) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduce) { const cols = ['#8b7bff', '#5b8cff', '#f5c46b']; for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 10 + Math.random() * .3, r = 26 + Math.random() * 22; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 700); } }
-  const f = document.createElement('span'); f.className = 'xpf'; f.textContent = '+' + (xp || 10) + ' XP'; f.style.cssText = 'left:' + x + 'px;top:' + (y - 14) + 'px'; document.body.append(f); setTimeout(() => f.remove(), 1100);
-  setTimeout(() => { const lv = $('.lvl'); if (lv) lv.classList.add('gain'); }, 60);
+  if (!reduce) { const cols = ['#e3a13a', '#c2502e', '#f6d58b', '#8a4f2a']; for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 10 + Math.random() * .3, r = 26 + Math.random() * 22; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 700); } }
+  if (top && !reduce) for (let i = 0; i < 3; i++) { const e = document.createElement('i'); e.className = 'tpop'; e.innerHTML = top; e.style.cssText = 'left:' + x + 'px;top:' + y + 'px;--x:' + ((i - 1) * 34 + Math.random() * 8) + 'px;--r:' + ((i - 1) * 30) + 'deg;animation-delay:' + i * 60 + 'ms'; document.body.append(e); setTimeout(() => e.remove(), 1200); }
+  const f = document.createElement('span'); f.className = 'xpf'; f.textContent = '+1 square'; f.style.cssText = 'left:' + x + 'px;top:' + (y - 14) + 'px'; document.body.append(f); setTimeout(() => f.remove(), 1100);
+  
 }
 
 // While typing, show what the quick-add understood (deadline, priority, steps)
 // While typing, the add box guesses when the task belongs (Today, a date, Anytime) and shows it as chips you can change with one tap
-let qWhen = null, qDate = null, addOpen = false;
+let qWhen = null, qDate = null, qArea = null, addOpen = false;
 function toggleAdd(on) { addOpen = on ?? !addOpen; render(); if (addOpen) setTimeout(() => $('#qin').focus(), 30); }
 function quickWhen(p) { const w = qWhen || (p.priority === 2 ? 'today' : p.deadline ? 'date' : 'anytime'); return { w, date: qDate || p.deadline }; }
 function renderParse() {
   const v = $('#qin').value.trim(), el = $('#parse');
-  if (!v) { qWhen = qDate = null; const f = document.activeElement === $('#qin'); el.hidden = !f; el.innerHTML = '<span class="help">Add <b>today</b> or <b>!</b> if it’s urgent, a date like <b>on fri</b> or <b>by 20 dec</b>, or nothing for Anytime. Use &gt; between steps.</span>'; return; }
+  if (!v) { qWhen = qDate = qArea = null; if (newAreaAt === 'q') newAreaAt = null; const f = document.activeElement === $('#qin'); el.hidden = !f; el.innerHTML = '<span class="help">Add <b>today</b> or <b>!</b> if it’s urgent, a date like <b>on fri</b> or <b>by 20 dec</b>, or nothing for Anytime. Use &gt; between steps.</span>'; return; }
   const p = parseQuick(v, today()), q = quickWhen(p);
   el.hidden = false;
   el.innerHTML = '<span class="wl">When?</span>' + WHEN.map(([k, e, l]) => '<button type="button" class="wchip' + (q.w === k ? ' on' : '') + '" data-act="qw" data-w="' + k + '"><i>' + e + '</i>' + (k === 'date' && q.date ? esc(fmt(q.date).replace(/^./, c => c.toUpperCase())) : l) + '</button>').join('') +
-    (q.w === 'date' && !q.date ? '<input type="date" id="qdate" min="' + today() + '" aria-label="Pick a date">' : '') + (p.steps.length > 1 ? '<span class="tag">' + p.steps.length + ' steps</span>' : '');
+    (q.w === 'date' && !q.date ? '<input type="date" id="qdate" min="' + today() + '" aria-label="Pick a date">' : '') + (p.steps.length > 1 ? '<span class="tag">' + p.steps.length + ' steps</span>' : '') +
+    '<span class="pbr"></span><span class="wl">Category</span>' + areasT().map(a => '<button type="button" class="wchip ac' + (qArea === a[0] ? ' on' : '') + '" style="--h:' + a[1] + '" data-act="qarea" data-a="' + esc(a[0]) + '">' + areaIcon(a) + esc(a[0]) + '</button>').join('') + (newAreaAt === 'q' ? '<input class="newarea" id="qnewarea" placeholder="Name, then Enter" maxlength="24" aria-label="New category name">' : '<button type="button" class="wchip anew" data-act="newarea" data-at="q">＋ New</button>');
 }
+
+/* ---------- Toffee's Waffle Café: every finished task is a waffle served ---------- */
+// [key, name, unlocks at (waffles served), how it lands]
+const TOPS = [
+  ['butter', 'Butter', 0, 'A pat lands and melts down the squares'],
+  ['honey', 'Honey', 5, 'A honey ribbon drizzles in a slow zigzag'],
+  ['blue', 'Blueberries', 10, 'Berries drop, bounce and roll into the pockets'],
+  ['straw', 'Strawberries', 20, 'Slices fan out across the top'],
+  ['banana', 'Banana', 30, 'Banana coins hop on one by one'],
+  ['choc', 'Chocolate', 45, 'Chips rain down and soften'],
+  ['cream', 'Whipped cream', 60, 'A swirl is piped on, then a berry'],
+  ['sprink', 'Sprinkles', 80, 'A short sprinkle shower'],
+  ['maple', 'Maple syrup', 100, 'Syrup pours and fills every square'],
+  ['ice', 'Ice cream', 150, 'A scoop plops on. Toffee leans in for a lick'],
+  ['sugar', 'Powdered sugar', 200, 'A soft dusting falls like snow'],
+  ['gold', 'Golden waffle', 300, 'The waffle turns gold and shines'],
+];
+// small drawn toppings, so the shelf and waffles share one look
+const TOPSVG = {
+  butter: '<rect x="5" y="7" width="14" height="10" rx="2.5" fill="#fff1a8" stroke="#e5c85a"/><rect x="7" y="8.5" width="6" height="2" rx="1" fill="#fff" opacity=".7"/>',
+  honey: '<path d="M7 6h10v3c3 1 3 9-5 10c-8-1-8-9-5-10z" fill="#f2b33d" stroke="#c98417"/><rect x="6.5" y="4" width="11" height="3" rx="1.5" fill="#c98417"/>',
+  blue: '<circle cx="9" cy="13" r="4.2" fill="#4a5fc1"/><circle cx="15.5" cy="11" r="4.2" fill="#5b6fd6"/><circle cx="13" cy="16.5" r="3.6" fill="#3d4fa8"/><path d="M14.5 9.5l1 .8 1-.8" stroke="#2a3680" fill="none"/>',
+  straw: '<path d="M12 20c-5-2-7-7-6-10c1-3 4-3 6-2c2-1 5-1 6 2c1 3-1 8-6 10z" fill="#e84a5f"/><path d="M9 7.5l3 1.5 3-1.5-1 -2.5-2 1-2-1z" fill="#4caf50"/><g fill="#ffd6a0"><circle cx="10" cy="12" r=".7"/><circle cx="14" cy="12" r=".7"/><circle cx="12" cy="15" r=".7"/></g>',
+  banana: '<circle cx="9" cy="12" r="4.5" fill="#fbe7a1" stroke="#e8c45a"/><circle cx="15.5" cy="13" r="4.5" fill="#fbe7a1" stroke="#e8c45a"/><circle cx="9" cy="12" r="1" fill="#c9a24a"/><circle cx="15.5" cy="13" r="1" fill="#c9a24a"/>',
+  choc: '<path d="M6 17l3-7 3 7z" fill="#5a3320"/><path d="M12 15l3-7 3 7z" fill="#6e4028"/><path d="M9 20l2.5-5.5 2.5 5.5z" fill="#4a2a1a"/>',
+  cream: '<path d="M5 18c0-3 3-4 7-4s7 1 7 4z" fill="#fffaf2" stroke="#e8dccb"/><path d="M7 14c0-3 3-4 5-4s5 1 5 4z" fill="#fffdf8" stroke="#e8dccb"/><path d="M10 10c0-3 4-4 4-6c1 2 0 4-4 6z" fill="#fffdf8" stroke="#e8dccb"/><circle cx="14.5" cy="7" r="2" fill="#e84a5f"/>',
+  sprink: '<g stroke-width="2.2" stroke-linecap="round"><path d="M6 8l2 1.5" stroke="#ff6b9a"/><path d="M14 6l2.5-.5" stroke="#5bc0eb"/><path d="M10 13l-1 2" stroke="#ffd23f"/><path d="M16 12l2 1" stroke="#7bd389"/><path d="M7 17l2.2-.6" stroke="#9b5de5"/><path d="M13 18l1.6 1.4" stroke="#ff8c42"/></g>',
+  maple: '<path d="M12 3l1.6 3.4 3-1-1 3.4 3.4.6-2.6 2.4 1.6 2.2-3.4-.4L14 17h-1.2v3h-1.6v-3H10l-.6-3.4-3.4.4 1.6-2.2L5 9.4l3.4-.6-1-3.4 3 1z" fill="#c8692a"/>',
+  ice: '<path d="M7 13a5 5 0 0 1 10 0z" fill="#fbe3ec"/><circle cx="12" cy="10.5" r="5" fill="#fff1f5" stroke="#efc5d4"/><path d="M7.5 13c1 2 2 0 3 1.6s2-.6 3 .4 2-1 3-.2" fill="none" stroke="#efc5d4"/><path d="M9 15l3 6 3-6z" fill="#e0a85e"/>',
+  sugar: '<g fill="#fff" stroke="#e5dccc" stroke-width=".6"><circle cx="7" cy="8" r="1.4"/><circle cx="13" cy="6" r="1.1"/><circle cx="17" cy="10" r="1.4"/><circle cx="10" cy="12" r="1.2"/><circle cx="15" cy="15" r="1.4"/><circle cx="8" cy="17" r="1.1"/><circle cx="12" cy="18.5" r="1.3"/></g>',
+  gold: '<rect x="5" y="5" width="14" height="14" rx="3" fill="#f4c542" stroke="#c9961a"/><g fill="#d9a520"><rect x="7.5" y="7.5" width="3.5" height="3.5" rx=".8"/><rect x="13" y="7.5" width="3.5" height="3.5" rx=".8"/><rect x="7.5" y="13" width="3.5" height="3.5" rx=".8"/><rect x="13" y="13" width="3.5" height="3.5" rx=".8"/></g><path d="M17 4l.8 1.6 1.6.8-1.6.8L17 9l-.8-1.8L14.6 6.4l1.6-.8z" fill="#fff"/>',
+};
+const topIcon = (k, cls) => '<svg class="tico' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (TOPSVG[k] || TOPSVG.butter) + '</svg>';
+// The café story: chapters unlock as waffles are served. Upgrades, fix-ups, more seats and new customers, in turn.
+// kind: open | fix | kit (appliance) | seat | guest. adds = what the chapter brings into the café.
+// A beat: who speaks, the line, and cues: "go-x" puts a class on the stage, "in-x" brings in thing x.
+const CH = [
+  { at: 0, kind: 'open', title: 'Opening day', sum: 'An empty café, one waffle iron, and a bear with ambitions.', adds: [], pre: 'pre-open', beats: [
+    ['', 'A quiet street. A little shop with the shutters down.', 'go-open'], ['Toffee', 'Right. A café. How hard can it be.', 'go-shutter'],
+    ['', 'The waffle iron coughs, splutters, and puffs out one hopeful cloud of steam.', 'go-iron1'], ['Toffee', 'That’s the spirit.', 'go-nod'],
+    ['Toffee', 'First waffle goes to whoever finishes the first thing on their list. That’s you, by the way.', 'go-wave']] },
+  { at: 3, kind: 'fix', title: 'A fresh coat of paint', sum: 'The walls were grey and cracked. Not any more.', teaser: 'Those walls have seen better days.', adds: ['paint'], beats: [
+    ['', 'Three waffles in. Toffee stares at the walls. The walls stare back, grey and cracked.', 'go-squint'], ['Toffee', 'We can do better than this.', 'go-nod'],
+    ['', 'A roller, a tin of buttercream yellow, and a very long afternoon.', 'in-paint'], ['Toffee', 'There. Now it smells like paint and waffles. Mostly waffles.', 'go-wave']] },
+  { at: 6, kind: 'fix', title: 'The sign goes up', sum: 'Toffee hangs the sign. It’s slightly crooked. He’s decided that’s charming.', teaser: 'Every café needs a name above the door.', adds: ['sign'], beats: [
+    ['', 'Toffee drags a stool to the front of the shop.', 'go-stool'], ['Toffee', 'Up you go.', 'in-sign'], ['', 'The sign settles. Slightly to the left.', 'go-tilt'],
+    ['Toffee', 'It’s crooked.', 'go-squint'], ['Toffee', 'No. It’s charming. We’re keeping it.', 'go-nod']] },
+  { at: 10, kind: 'guest', title: 'The first regular', sum: 'Mrs Hedgehog arrives. She only wants berries, and she has opinions.', teaser: 'Someone small and prickly is reading the menu outside.', adds: ['hedge'], beats: [
+    ['', 'Ding. The door opens for the very first time.', 'go-bell go-door'], ['', 'In walks a hedgehog with a very sensible handbag.', 'go-hedge'],
+    ['Mrs Hedgehog', 'Blueberries. No syrup. No conversation.', 'go-hedgetalk'], ['Toffee', 'Coming right up.', 'go-cook'],
+    ['', 'She counts the blueberries. All twelve. She takes one bite.', 'go-serve'], ['Mrs Hedgehog', '…Acceptable.', 'go-hedgenod'],
+    ['Toffee', 'She’ll be back. They always come back for the blueberries.', 'go-wink']] },
+  { at: 15, kind: 'kit', title: 'A proper coffee machine', sum: 'Waffles need coffee. Toffee finally gets a real machine.', teaser: 'Mrs Hedgehog has been asking about coffee. Pointedly.', adds: ['coffee'], beats: [
+    ['Mrs Hedgehog', 'A café. With no coffee.', 'go-hedgetalk'], ['Toffee', 'It’s on its way. Probably.', 'go-squint'],
+    ['', 'A gleaming espresso machine, all chrome and opinions.', 'in-coffee'], ['', 'It hisses. It gurgles. It produces one perfect cup.', 'go-brew'],
+    ['Mrs Hedgehog', 'Finally.', 'go-hedgenod']] },
+  { at: 20, kind: 'fix', title: 'Plants in the window', sum: 'A little green makes everything better.', teaser: 'The windowsill looks lonely.', adds: ['plants'], beats: [
+    ['', 'Twenty waffles. Toffee comes back from the market with his arms full of leaves.', 'go-wave'], ['', 'A fern for the sill. A fat little succulent. Something with flowers.', 'in-plants'],
+    ['Toffee', 'I’ve named them all. I won’t be telling you the names.', 'go-nod']] },
+  { at: 25, kind: 'kit', title: 'A second iron', sum: 'Business is good enough for a second waffle iron. Toffee has named it Gerald.', teaser: 'There’s a delivery with far too much tape on it.', adds: ['gerald'], beats: [
+    ['', 'A box arrives, with far too much tape.', 'in-box'], ['Toffee', 'Ah. Reinforcements.', 'go-unbox'],
+    ['', 'A second waffle iron. It looks at Toffee. Toffee looks at it.', 'in-gerald'], ['Toffee', 'I’ll call you Gerald.', 'go-nod'],
+    ['Gerald', '(steams, once, meaningfully)', 'go-geraldsteam'], ['Mrs Hedgehog', 'He seems reliable.', 'go-hedgenod']] },
+  { at: 30, kind: 'seat', title: 'Two more tables', sum: 'Two little tables and four chairs. Room for company.', teaser: 'Mrs Hedgehog keeps eating standing up.', adds: ['tables'], beats: [
+    ['Mrs Hedgehog', 'I have been standing for twenty waffles.', 'go-hedgetalk'], ['Toffee', 'Say no more.', 'go-cook'],
+    ['', 'Two round tables, four wobbly chairs, and a folded napkin under one leg.', 'in-tables'], ['Mrs Hedgehog', 'The left one wobbles.', 'go-hedgenod'],
+    ['Toffee', 'That’s its personality.', 'go-wink']] },
+  { at: 40, kind: 'guest', title: 'Fairy lights and Pip', sum: 'Fairy lights and a window seat. Pip the rabbit claimed it immediately.', teaser: 'Someone keeps pressing their nose against the window.', adds: ['lights', 'seat', 'pip'], beats: [
+    ['', 'Forty waffles. The evenings are drawing in.', 'go-dusk'], ['Toffee', 'A little atmosphere never hurt anyone.', 'in-lights'],
+    ['', 'A window seat, with a cushion that is far too comfortable.', 'in-seat'], ['', 'Ding. Something fast and fluffy bounces straight past the counter.', 'go-bell go-door go-pip'],
+    ['Pip', 'Is this seat taken? It is now. Strawberries please. And banana. And chocolate. And—', 'go-piptalk'], ['Toffee', 'One topping at a time, Pip.', 'go-squint'],
+    ['Mrs Hedgehog', 'Youth.', 'go-hedgenod']] },
+  { at: 50, kind: 'kit', title: 'The cake stand', sum: 'A glass dome on the counter, with something sweet under it.', teaser: 'Pip keeps asking what else is on the menu.', adds: ['cake'], beats: [
+    ['Pip', 'Do you have anything that isn’t a waffle?', 'go-piptalk'], ['Toffee', 'Do I have anything that isn’t a waffle.', 'go-squint'],
+    ['', 'A glass cake stand, with a single honey cake under the dome.', 'in-cake'], ['Toffee', 'It’s for looking at. Mostly.', 'go-nod'],
+    ['Pip', '(looks at it very, very hard)', 'go-piptalk']] },
+  { at: 60, kind: 'guest', title: 'The late shift', sum: 'Mr Owl starts coming in after dark. Honey, no conversation.', teaser: 'The café stays open a little later. Someone wise is watching.', adds: ['owl'], night: 1, beats: [
+    ['', 'Sixty waffles. The café stays open after dark now.', 'go-night'], ['', 'Pip is asleep in the window seat. Mrs Hedgehog has gone home.', 'go-sleepers'],
+    ['', 'A soft flutter. Someone lands on the windowsill without a sound.', 'go-owl'], ['Mr Owl', 'Honey.', 'go-owltalk'], ['Toffee', 'Anything else?', 'go-cook'],
+    ['Mr Owl', '…Hoo.', 'go-owlblink'], ['', 'He leaves a coin, and one approving blink. Then he’s gone.', 'go-coin']] },
+  { at: 70, kind: 'fix', title: 'New floor tiles', sum: 'Black and cream tiles, laid one square at a time. Like everything else.', teaser: 'The floorboards have started squeaking in a minor key.', adds: ['tiles'], beats: [
+    ['', 'Seventy waffles. The floorboards squeak. Gerald steams disapprovingly.', 'go-geraldsteam'], ['Toffee', 'One square at a time. That’s how we do things here.', 'go-nod'],
+    ['', 'Black. Cream. Black. Cream. All the way to the door.', 'in-tiles'], ['Pip', 'It looks like a giant waffle!', 'go-piptalk'], ['Toffee', 'That was entirely on purpose.', 'go-wink']] },
+  { at: 80, kind: 'guest', title: 'Mabel brings flowers', sum: 'Mabel the goat runs the flower stall next door. She pays in daisies.', teaser: 'There’s a smell of fresh flowers coming from next door.', adds: ['mabel', 'flowers'], beats: [
+    ['', 'Ding. A goat in gardening gloves, carrying an armful of daisies.', 'go-bell go-door in-mabel'], ['Mabel', 'I run the flower stall. I couldn’t help noticing you have no flowers.', 'go-mabeltalk'],
+    ['', 'A little vase on every table.', 'in-flowers'], ['Mabel', 'One waffle, any topping. I’ll eat the napkin too, if that’s all right.', 'go-mabeltalk'],
+    ['Toffee', 'It is not all right, Mabel.', 'go-squint']] },
+  { at: 90, kind: 'fix', title: 'The bookshelf', sum: 'Mrs Hedgehog donates her favourite books. They are alphabetised.', teaser: 'Mrs Hedgehog has been carrying a very heavy bag.', adds: ['books'], beats: [
+    ['Mrs Hedgehog', 'A café should have books. I have brought some books.', 'go-hedgetalk'], ['', 'A small shelf on the wall, and twelve books in perfect order.', 'in-books'],
+    ['Toffee', 'Thank you. That’s very—', 'go-nod'], ['Mrs Hedgehog', 'They are for reading, not for crumbs.', 'go-hedgenod']] },
+  { at: 100, kind: 'guest', title: 'A queue out the door', sum: 'There’s a queue. Toffee is pretending to be calm about it.', teaser: 'Word is getting out.', adds: ['queue'], beats: [
+    ['', 'One hundred waffles. The bell will not stop ringing.', 'go-bell go-door'], ['', 'A cat in a hurry. A duck in a scarf. Someone behind them, and someone behind them.', 'in-queue'],
+    ['Toffee', 'I am perfectly calm. Gerald, are you calm?', 'go-juggle'], ['Gerald', '(steams frantically)', 'go-geraldsteam'],
+    ['Mrs Hedgehog', 'I was here first. Spiritually.', 'go-hedgetalk'], ['Toffee', 'A queue. For waffles. For things you got done.', 'go-nod']] },
+  { at: 120, kind: 'kit', title: 'The copper press', sum: 'The old iron retires to a shelf. A shining copper press takes its place.', teaser: 'The first waffle iron has been coughing again.', adds: ['copper'], beats: [
+    ['', 'The first waffle iron gives one last cough, and a very small puff.', 'go-iron1'], ['Toffee', 'You’ve earned a rest, old friend.', 'go-nod'],
+    ['', 'In its place: a copper waffle press, polished until it glows.', 'in-copper'], ['Gerald', '(steams, slightly jealous)', 'go-geraldsteam'], ['Toffee', 'Don’t be like that, Gerald.', 'go-squint']] },
+  { at: 140, kind: 'fix', title: 'Music', sum: 'A record player in the window. Slow songs, mostly about breakfast.', teaser: 'It’s a bit too quiet in here.', adds: ['music'], beats: [
+    ['Pip', 'It’s too quiet. I can hear Gerald thinking.', 'go-piptalk'], ['', 'A little record player on the windowsill. Toffee lowers the needle.', 'in-music'],
+    ['', 'Something slow and warm, with a trumpet.', 'go-music'], ['Mr Owl', '(hums, very quietly, from somewhere)', '']] },
+  { at: 160, kind: 'guest', title: 'Professor Tortoise', sum: 'A very old tortoise arrives. It takes him the whole chapter to reach a table.', teaser: 'Someone set off for the café a long time ago. He’s nearly here.', adds: ['tortoise'], beats: [
+    ['', 'Ding. The door opens. Nothing happens for a while.', 'go-bell go-door'], ['', 'Then, very slowly, a tortoise in a tweed hat.', 'go-tort'],
+    ['Professor Tortoise', 'Good… morning.', 'go-torttalk'], ['Toffee', 'It’s the afternoon, Professor.', 'go-squint'], ['Professor Tortoise', 'It was morning… when I set off.', 'go-torttalk'],
+    ['', 'He orders one waffle, and finishes it eventually. Slow and steady. He would know.', 'go-nod']] },
+  { at: 180, kind: 'seat', title: 'The terrace', sum: 'Tables outside, under a striped awning. Summer has arrived.', teaser: 'It’s getting crowded. There’s space outside, though.', adds: ['terrace'], beats: [
+    ['', 'One hundred and eighty waffles. There isn’t a free chair in the place.', 'go-juggle'], ['Toffee', 'Right. Outside it is.', 'go-nod'],
+    ['', 'A striped awning, and a little table on the pavement.', 'in-terrace'], ['Mabel', 'I could put geraniums out there. Lots of geraniums.', 'go-mabeltalk'], ['Toffee', 'Some geraniums, Mabel.', 'go-wink']] },
+  { at: 200, kind: 'fix', title: 'A chandelier', sum: 'A little brass chandelier, because why not.', teaser: 'Toffee has been looking at the ceiling a lot.', adds: ['chand'], beats: [
+    ['', 'Two hundred waffles. Toffee looks up at the bare ceiling.', 'go-squint'], ['Toffee', 'It needs something.', 'go-nod'],
+    ['', 'A small brass chandelier, with five warm bulbs.', 'in-chand'], ['Pip', 'Fancy!', 'go-piptalk'], ['Mrs Hedgehog', 'Ostentatious. I approve.', 'go-hedgenod']] },
+  { at: 225, kind: 'guest', title: 'The squirrel twins', sum: 'Hazel and Nut, who share everything except their waffles.', teaser: 'Two small someones are arguing outside.', adds: ['squir'], beats: [
+    ['', 'Ding. Two squirrels, mid-argument.', 'go-bell go-door in-squir'], ['Hazel', 'I want chocolate.', 'go-squirtalk'], ['Nut', 'We always get what you want.', 'go-squirtalk'],
+    ['Toffee', 'Two waffles. Two toppings. Nobody has to share.', 'go-cook'], ['', 'Silence. Then, at exactly the same moment:', 'go-squirtalk'], ['Hazel', 'Can I try yours?', 'go-squirtalk']] },
+  { at: 250, kind: 'kit', title: 'An apprentice', sum: 'Pip starts helping behind the counter. Mostly helping themselves.', teaser: 'Pip has been watching Toffee cook very closely.', adds: ['appr'], beats: [
+    ['Pip', 'Can I help? I’ve been watching. I know everything.', 'go-piptalk'], ['Toffee', 'Everything.', 'go-squint'],
+    ['', 'A tiny chef’s hat, and a step stool behind the counter.', 'in-appr'], ['Pip', 'Order up! Strawberry, banana, chocolate and—', ''], ['Toffee', 'One topping at a time, Pip.', 'go-nod']] },
+  { at: 275, kind: 'fix', title: 'Winter in the café', sum: 'Snow outside, a garland inside, and a wreath on the door.', teaser: 'It’s getting colder outside.', adds: ['winter'], beats: [
+    ['', 'Two hundred and seventy-five waffles. The first snow.', 'in-winter'], ['Toffee', 'Hot chocolate on the house. Don’t tell anyone.', 'go-cook'],
+    ['Mr Owl', '(accepts a hot chocolate, blinks twice, which means a lot)', 'go-owlblink']] },
+  { at: 300, kind: 'open', title: 'The golden anniversary', sum: 'Everyone comes back for the three-hundredth waffle.', teaser: 'Something golden is coming.', adds: ['tower'], beats: [
+    ['', 'Three hundred waffles. Everyone is here. The lights go down.', 'go-dim'], ['', 'Toffee carries out a tower of waffles, with a golden one on top.', 'in-tower'],
+    ['Toffee', 'Three hundred. Every single one was something you got done.', 'go-speech'], ['Mrs Hedgehog', 'I suppose that deserves a smile.', 'go-hedgenod'],
+    ['', 'And for the first time in public, she smiles.', 'go-smile go-confetti'], ['Toffee', 'Right. Back to it. Those waffles won’t serve themselves.', 'go-wave']] },
+  { at: 350, kind: 'kit', title: 'The waffle tower', sum: 'Three irons now, stacked like a tower. Gerald is the boss.', teaser: 'Gerald seems to be expecting someone.', adds: ['iron3'], beats: [
+    ['', 'Another box, with even more tape.', 'go-unbox'], ['', 'A third iron, and a little shelf so they stack.', 'in-iron3'], ['Toffee', 'Gerald, meet Geraldine.', 'go-nod'], ['Gerald', '(steams, shyly)', 'go-geraldsteam']] },
+  { at: 400, kind: 'open', title: 'The waffle festival', sum: 'Bunting from the café to the end of the street. Everyone you’ve met, and more.', teaser: 'Mabel is planning something big.', adds: ['fest'], beats: [
+    ['Mabel', 'Four hundred waffles! We should have a festival.', 'go-mabeltalk'], ['', 'Bunting goes up from the sign to the door.', 'in-fest'],
+    ['Pip', 'Can there be a waffle-eating contest?', 'go-piptalk'], ['Professor Tortoise', 'I’ll… enter.', 'go-torttalk'],
+    ['Toffee', 'Thank you for every one of them. Now, who’s hungry?', 'go-speech go-confetti']] },
+];
+const CHAPTERS = CH.map(c => [c.at, c.title, c.sum]);
+// what the café holds once chapter i has happened
+const flagsAt = i => { const f = {}; for (let j = 0; j <= i && j < CH.length; j++) CH[j].adds.forEach(k => f[k] = 1); return f; };
+const REGULARS = [
+  [10, 'Mrs Hedgehog', 'blue', ['Mrs Hedgehog says the berries were acceptable. High praise.', 'Mrs Hedgehog counted her blueberries. All present.', 'Mrs Hedgehog nodded at your progress. Once. Briefly.']],
+  [40, 'Pip', 'straw', ['Pip has reserved the window seat. Again.', 'Pip wants to know if strawberries count as a vegetable. They don’t.', 'Pip says you’re on a roll. Pip says that about everyone.']],
+  [60, 'Mr Owl', 'honey', ['Mr Owl took his honey waffle and left without a word. A rave review, for him.', 'Mr Owl blinked approvingly at your list.']],
+  [80, 'Mabel', 'straw', ['Mabel left daisies on every table. And ate one.', 'Mabel says your list looks like a well-kept garden.']],
+  [160, 'Professor Tortoise', 'maple', ['Professor Tortoise has nearly finished yesterday’s waffle.', 'The Professor says slow and steady. He would know.']],
+  [225, 'The squirrel twins', 'choc', ['Hazel and Nut are arguing about toppings again.', 'The twins agreed on something. Toffee is writing down the date.']],
+];
+// served = tasks you finished, oldest first
+function served() { return [...tasks.values()].filter(t => mine(t) && t.done).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0)); }
+const unlockedAt = n => TOPS.filter(x => x[2] <= n);
+const chapterAt = n => { let c = 0; CHAPTERS.forEach((x, i) => { if (n >= x[0]) c = i; }); return c; };
+const hashN = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+// which topping a served waffle got: the newest topping for the 3 waffles after it unlocks, then a mix of what you have
+function toppingFor(t) {
+  const L = served(), i = L.indexOf(t), n = i < 0 ? L.length : i, have = unlockedAt(n), last = have[have.length - 1];
+  if (n - last[2] < 3) return last[0];
+  return have[hashN(t.id) % have.length][0];
+}
+function weekKey(d) { return weekStart(d); }
+function cafeStats() {
+  const L = served(), T = today(), ws = weekStart(T), lws = addDays(ws, -7), by = new Map(), weeks = new Map();
+  let thisW = 0, lastW = 0;
+  for (const t of L) {
+    const d = ds(new Date(t.doneAt || t.touched || now())), w = weekStart(d);
+    if (w === ws) thisW++; else if (w === lws) lastW++;
+    weeks.set(w, (weeks.get(w) || 0) + 1);
+    const k = t.area && myAreas.some(a => a.n === t.area) ? t.area : NOCAT[0]; by.set(k, (by.get(k) || 0) + 1);
+  }
+  let squares = 0; for (const t of tasks.values()) if (mine(t)) for (const s of t.steps) if (s.done) squares++;
+  return { n: L.length, thisW, lastW, best: Math.max(0, ...weeks.values()), by, squares };
+}
+// the chip in the corner: a tiny waffle and how many you've served
+function servedChip() { const n = served().length; return '<a class="srvd" href="#cafe" title="Waffles served. Open the café"><span class="srw">' + topIcon(unlockedAt(n).slice(-1)[0][0]) + '</span><b>' + n + '</b><span class="srl">served</span></a>'; }
+
+/* ---------- The café storybook: cast, chapters with scripts, an animated scene player ---------- */
+// Characters are drawn with their feet at (0,0), so a scene can place them anywhere
+const ACT = {
+  toffee: () => '<g class="tof"><ellipse cx="0" cy="-14" rx="15" ry="14" fill="#b9793d"/><path d="M-10-22h20l2 18c-6 5-18 5-24 0z" fill="#fffaf2" stroke="#e6dac8" stroke-width=".8"/><path d="M-4-22v-3h8v3" fill="none" stroke="#e6dac8"/><ellipse cx="-11" cy="-2" rx="5" ry="3" fill="#a7652f"/><ellipse cx="11" cy="-2" rx="5" ry="3" fill="#a7652f"/><g class="tofhead"><circle cx="-11" cy="-46" r="6.5" fill="#b9793d"/><circle cx="11" cy="-46" r="6.5" fill="#b9793d"/><circle cx="-11" cy="-46" r="3.4" fill="#e7b38f"/><circle cx="11" cy="-46" r="3.4" fill="#e7b38f"/><ellipse cx="0" cy="-36" rx="15.5" ry="13.5" fill="#c2814a"/><ellipse cx="-8" cy="-31" rx="2.6" ry="1.5" fill="#ec8f73" opacity=".35"/><ellipse cx="8" cy="-31" rx="2.6" ry="1.5" fill="#ec8f73" opacity=".35"/><ellipse cx="0" cy="-31" rx="6.8" ry="5.2" fill="#f3dcbc"/><g class="blink"><circle cx="-5.6" cy="-38" r="1.9" fill="#1c110a"/><circle cx="5.6" cy="-38" r="1.9" fill="#1c110a"/><circle cx="-5" cy="-38.6" r=".7" fill="#fff"/><circle cx="6.2" cy="-38.6" r=".7" fill="#fff"/></g><path d="M-2.4-33.6h4.8l-2.4 2.4z" fill="#2a1912"/><path d="M-2-29.2q2 1.4 4 0" stroke="#5a3520" stroke-width=".8" fill="none" stroke-linecap="round"/><path d="M-9-48h18l-1.5-6h-15z" fill="#fff" stroke="#e4d8c6" stroke-width=".7"/><circle cx="-6" cy="-56" r="4.5" fill="#fff" stroke="#e4d8c6" stroke-width=".7"/><circle cx="1" cy="-58" r="5" fill="#fff" stroke="#e4d8c6" stroke-width=".7"/><circle cx="7" cy="-55.5" r="4" fill="#fff" stroke="#e4d8c6" stroke-width=".7"/></g></g>',
+  hedge: () => '<g class="hedge"><g class="wad"><rect x="-8" y="-5" width="3.2" height="5" rx="1.4" fill="#4a3426"/><rect x="5" y="-5" width="3.2" height="5" rx="1.4" fill="#4a3426"/></g><path d="M-17-4c0-16 9-22 18-22s18 6 18 22z" fill="#7a5a43"/><g stroke="#5b4030" stroke-width="1.5" stroke-linecap="round"><path d="M-10-14l-6-5M-5-20l-3-7M2-24v-7M9-21l4-6M14-14l6-4M17-7l6-1M5-12l3-4M-2-15l-1-5"/></g><path d="M-6-6c3-2 9-2 12 0v2h-12z" fill="#b5523a"/><rect x="-5" y="-7" width="10" height="7" rx="1.5" fill="#8b3d2c"/><path d="M-2-7q2-3 4 0" stroke="#5a2a1e" fill="none"/><ellipse cx="-16" cy="-9" rx="8" ry="7" fill="#e9cfae"/><circle cx="-19.5" cy="-11" r="1.4" fill="#1c110a"/><circle cx="-19.5" cy="-11" r="3.2" fill="none" stroke="#6b5a4a" stroke-width=".8"/><path d="M-16.3-11h-0.8" stroke="#6b5a4a" stroke-width=".8"/><circle cx="-24" cy="-8" r="1.6" fill="#3a2a20"/><path d="M-21-5q1.5 1 3 0" stroke="#a7826a" stroke-width=".7" fill="none"/></g>',
+  pip: () => '<g class="pip"><g class="ears"><ellipse cx="-5" cy="-44" rx="3.6" ry="11" fill="#f4efe9" transform="rotate(-12 -5 -44)"/><ellipse cx="5" cy="-44" rx="3.6" ry="11" fill="#f4efe9" transform="rotate(14 5 -44)"/><ellipse cx="-5" cy="-44" rx="1.6" ry="7.5" fill="#f2c4cf" transform="rotate(-12 -5 -44)"/><ellipse cx="5" cy="-44" rx="1.6" ry="7.5" fill="#f2c4cf" transform="rotate(14 5 -44)"/></g><ellipse cx="0" cy="-11" rx="12" ry="11" fill="#f7f3ee"/><ellipse cx="-6" cy="-1.5" rx="5" ry="2.6" fill="#eee6dc"/><ellipse cx="6" cy="-1.5" rx="5" ry="2.6" fill="#eee6dc"/><path d="M-10-20q10 6 20 0l1 4q-11 6-22 0z" fill="#4f9a8a"/><path d="M6-17l4 9-3 1-3-8z" fill="#3f8676"/><ellipse cx="0" cy="-28" rx="10" ry="9" fill="#f7f3ee"/><circle cx="-4" cy="-29.5" r="1.5" fill="#1c110a"/><circle cx="4" cy="-29.5" r="1.5" fill="#1c110a"/><circle cx="-3.5" cy="-30" r=".5" fill="#fff"/><circle cx="4.5" cy="-30" r=".5" fill="#fff"/><path d="M-1.3-26.3h2.6l-1.3 1.4z" fill="#e89aa8"/><ellipse cx="-6.5" cy="-25.5" rx="2" ry="1.1" fill="#f2b2c0" opacity=".6"/><ellipse cx="6.5" cy="-25.5" rx="2" ry="1.1" fill="#f2b2c0" opacity=".6"/></g>',
+  owl: () => '<g class="owl"><g class="wing wl"><path d="M-10-20c-6 4-7 14-3 18l4-2z" fill="#6f5238"/></g><g class="wing wr"><path d="M10-20c6 4 7 14 3 18l-4-2z" fill="#6f5238"/></g><ellipse cx="0" cy="-15" rx="11" ry="14" fill="#8a6a4a"/><ellipse cx="0" cy="-10" rx="7" ry="8" fill="#cbb08c"/><g fill="#a88b68"><path d="M-3-12l1.5 1.5 1.5-1.5M1-8l1.5 1.5 1.5-1.5M-4-6l1.5 1.5 1.5-1.5"/></g><path d="M-9-27l3 5M9-27l-3 5" stroke="#6a4e34" stroke-width="2.4" stroke-linecap="round"/><circle cx="-4.2" cy="-21" r="4" fill="#f4ead8"/><circle cx="4.2" cy="-21" r="4" fill="#f4ead8"/><g class="blink"><circle cx="-4.2" cy="-21" r="1.9" fill="#1c110a"/><circle cx="4.2" cy="-21" r="1.9" fill="#1c110a"/></g><path d="M-1.5-18h3l-1.5 2.8z" fill="#e0a040"/><path d="M-8-9h16v3h-16z" fill="#9c3b4a"/><path d="M-4-1h2v2h-2zM2-1h2v2h-2z" fill="#e0a040"/></g>',
+  gerald: () => '<g class="gerald"><rect x="-15" y="-8" width="30" height="8" rx="3" fill="#4a4a52"/><path d="M-14-8c0-9 28-9 28 0z" fill="#5f5f6a"/><rect x="-3" y="-16" width="6" height="3" rx="1.5" fill="#2e2e34"/><circle cx="-5" cy="-4" r="1.2" fill="#fff"/><circle cx="5" cy="-4" r="1.2" fill="#fff"/><circle cx="-5" cy="-4" r=".6" fill="#111"/><circle cx="5" cy="-4" r=".6" fill="#111"/><path d="M-2-2q2 1.4 4 0" stroke="#ddd" stroke-width=".7" fill="none"/><g class="steam"><path d="M-5-20q-3-4 0-8M3-21q-3-4 0-8" stroke="#fff" stroke-width="1.6" fill="none" opacity=".75" stroke-linecap="round"/></g></g>',
+  iron: () => '<g><rect x="-15" y="-8" width="30" height="8" rx="3" fill="#4a4a52"/><path d="M-14-8c0-9 28-9 28 0z" fill="#5c5c66"/><rect x="-3" y="-16" width="6" height="3" rx="1.5" fill="#2e2e34"/><g class="steam"><path d="M-5-20q-3-4 0-8M3-21q-3-4 0-8" stroke="#fff" stroke-width="1.6" fill="none" opacity=".75" stroke-linecap="round"/></g></g>',
+  goat: () => '<g class="goat"><path d="M-6-34q-6-6-3-12M6-34q6-6 3-12" stroke="#b9a58c" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-12" rx="11" ry="12" fill="#efe8dc"/><path d="M-9-18q9 5 18 0l1 5q-10 5-20 0z" fill="#d97a5a"/><ellipse cx="-12" cy="-29" rx="5" ry="2.2" fill="#e6dccd" transform="rotate(-20 -12 -29)"/><ellipse cx="12" cy="-29" rx="5" ry="2.2" fill="#e6dccd" transform="rotate(20 12 -29)"/><ellipse cx="0" cy="-27" rx="8" ry="9.5" fill="#f5efe6"/><circle cx="-3.4" cy="-29" r="1.3" fill="#1c110a"/><circle cx="3.4" cy="-29" r="1.3" fill="#1c110a"/><ellipse cx="0" cy="-21" rx="4" ry="2.6" fill="#e7cdbf"/><path d="M-1.6-17q1.6 5 3.2 0z" fill="#d8ccb8"/><g transform="translate(9 -12)"><path d="M0 0l3-9M2 0l5-7M-1 0l0-10" stroke="#5b8f4a" stroke-width="1"/><circle cx="3" cy="-9" r="2" fill="#fff" stroke="#f0d860" stroke-width="1.2"/><circle cx="7" cy="-7" r="2" fill="#fff" stroke="#f0d860" stroke-width="1.2"/><circle cx="-1" cy="-10" r="2" fill="#fff" stroke="#f0d860" stroke-width="1.2"/></g></g>',
+  tort: () => '<g class="tort"><ellipse cx="-14" cy="-6" rx="6" ry="4.5" fill="#9cb87a"/><circle cx="-17" cy="-7" r="1" fill="#1c110a"/><path d="M-16-11h7l-1-5h-5z" fill="#8a6b4a"/><rect x="-18" y="-12" width="11" height="1.6" rx=".8" fill="#6b5236"/><path d="M-10-2c0-12 6-16 12-16s12 4 12 16z" fill="#7d6a3e"/><g fill="none" stroke="#5c4c2a" stroke-width="1"><path d="M-4-14l6 4 6-4M2-10v8M-7-6h18"/></g><rect x="-6" y="-3" width="4" height="3" rx="1" fill="#9cb87a"/><rect x="6" y="-3" width="4" height="3" rx="1" fill="#9cb87a"/></g>',
+  squir: () => '<g class="squir"><path d="M6-6c10-2 12-16 4-22c-4-3-8 0-6 4c3 4 2 10-2 12z" fill="#c0703a"/><ellipse cx="-1" cy="-8" rx="6" ry="7.5" fill="#d0844a"/><circle cx="-2" cy="-18" r="5.5" fill="#d0844a"/><path d="M-6-22l-1-4 3 2M1-22l1-4-3 2" fill="#d0844a"/><circle cx="-4" cy="-19" r="1" fill="#1c110a"/><circle cx="-7.5" cy="-17" r=".9" fill="#3a2a20"/><ellipse cx="-1" cy="-6" rx="3.2" ry="4" fill="#f0c9a0"/></g>',
+  cat: () => '<g class="cat"><path d="M-9-30l3-8 4 6M9-30l-3-8-4 6" fill="#6b6b74"/><ellipse cx="0" cy="-12" rx="10" ry="12" fill="#7a7a84"/><circle cx="0" cy="-27" r="9" fill="#7a7a84"/><circle cx="-3.4" cy="-28" r="1.3" fill="#e7d36b"/><circle cx="3.4" cy="-28" r="1.3" fill="#e7d36b"/><path d="M-1-25h2l-1 1z" fill="#e89aa8"/><path d="M10-6q8-2 6-12" stroke="#7a7a84" stroke-width="3" fill="none" stroke-linecap="round"/></g>',
+  duck: () => '<g class="duck"><ellipse cx="0" cy="-10" rx="11" ry="10" fill="#f4f1e6"/><circle cx="-3" cy="-24" r="7.5" fill="#f4f1e6"/><path d="M-10-24h-6l3 3h3z" fill="#f0a030"/><circle cx="-5" cy="-26" r="1.2" fill="#1c110a"/><rect x="-5" y="-1" width="3" height="2" fill="#f0a030"/><rect x="2" y="-1" width="3" height="2" fill="#f0a030"/><path d="M-4-31q4-3 8 0" stroke="#7b4a9c" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>',
+};
+const actor = (k, x, y, cls, s) => '<g transform="translate(' + x + ' ' + y + ')' + (s ? ' scale(' + s + ')' : '') + '"><g class="mv ' + (cls || '') + '">' + ACT[k]() + '</g></g>';
+// Who's who. at = waffles served when they first appear.
+const CAST = [
+  { k: 'toffee', name: 'Toffee', role: 'Owner, chef, dishwasher', at: 0, ch: 1, top: 'butter', bio: 'A small bear with a large waffle iron. Dry wit, soft heart. Believes every finished thing deserves a waffle, and most unfinished things deserve one too, as encouragement.', quote: 'Right. A café. How hard can it be.' },
+  { k: 'hedge', name: 'Mrs Hedgehog', role: 'The first regular', at: 10, ch: 4, top: 'blue', bio: 'Retired librarian. Counts her blueberries. Has never once smiled in public, but she comes back every single day, which Toffee says is the same thing.', quote: 'Blueberries. No syrup. No conversation.' },
+  { k: 'gerald', name: 'Gerald', role: 'The second waffle iron', at: 25, ch: 7, top: 'maple', bio: 'Arrived in a box with too much tape. Says nothing. Steams when pleased. Makes the crispiest edges in town and knows it.', quote: '(steams, once, meaningfully)' },
+  { k: 'pip', name: 'Pip', role: 'Window seat, permanently', at: 40, ch: 9, top: 'straw', bio: 'A young rabbit who never sits still, except in the window seat, which Pip considers theirs. Wants every topping at once. Is learning patience, slowly.', quote: 'Is this seat taken? It is now.' },
+  { k: 'owl', name: 'Mr Owl', role: 'The late shift', at: 60, ch: 11, top: 'honey', bio: 'A night-shift nurse. Comes in after dark for a honey waffle and complete silence. Leaves a generous tip and one approving blink.', quote: 'Honey. … Hoo.' },
+  { k: 'goat', name: 'Mabel', role: 'The flower stall next door', at: 80, ch: 13, top: 'straw', bio: 'A goat in gardening gloves who pays in daisies. Puts flowers on every table, and occasionally eats one. Thinks big. Thinks festivals.', quote: 'I couldn’t help noticing you have no flowers.' },
+  { k: 'cat', name: 'The queue', role: 'Word got out', at: 100, ch: 15, top: 'choc', bio: 'A cat in a hurry, a duck in a scarf, and whoever is behind them. Nobody quite knows how they heard. Toffee suspects Pip.', quote: 'Is it always this busy?' },
+  { k: 'tort', name: 'Professor Tortoise', role: 'Slow and steady', at: 160, ch: 18, top: 'maple', bio: 'A very old tortoise in a tweed hat. Set off for the café some time ago. Orders one waffle and finishes it eventually. Has opinions about haste.', quote: 'Good… morning.' },
+  { k: 'squir', name: 'Hazel and Nut', role: 'The squirrel twins', at: 225, ch: 21, top: 'choc', alias: ['Hazel', 'Nut'], bio: 'Twins who share everything except their waffles. Argue about toppings, agree about nothing, and always ask to try each other’s.', quote: 'Can I try yours?' },
+];
+// The café as one SVG stage. f = what's there; E = what enters in this scene (hidden until its cue)
+function stageSVG(f, ent, night) {
+  f = f || {}; const E = new Set(ent || []), has = k => f[k] || E.has(k);
+  const w = (k, anim, inner) => has(k) ? (E.has(k) ? '<g class="ent ent-' + k + ' e-' + anim + '">' + inner + '</g>' : inner) : '';
+  const at = (x, y, inner, s) => '<g transform="translate(' + x + ' ' + y + ')' + (s ? ' scale(' + s + ')' : '') + '">' + inner + '</g>';
+  const sky = night ? 'N' : 'D', R = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+  const table = x => at(x, 168, '<ellipse cx="0" cy="-1" rx="10" ry="2" fill="#000" opacity=".1"/><rect x="-1.6" y="-17" width="3.2" height="16" fill="#6b4226"/><rect x="-7" y="-2" width="14" height="2.4" rx="1.2" fill="#6b4226"/><ellipse cx="0" cy="-18" rx="15" ry="4" fill="#9a6236"/><ellipse cx="0" cy="-19" rx="15" ry="4" fill="#b5763f"/><g fill="#8a5530"><rect x="-26" y="-16" width="3" height="16" rx="1"/><rect x="-27" y="-17" width="9" height="3" rx="1.5"/><rect x="23" y="-16" width="3" height="16" rx="1"/><rect x="18" y="-17" width="9" height="3" rx="1.5"/></g>');
+  const vase = x => at(x, 149, '<path d="M-3 0h6l-1-7h-4z" fill="#7fb3d5"/><path d="M0-7l-3-6M0-7l0-8M0-7l3-6" stroke="#5b8f4a" stroke-width=".9"/><circle cx="-3" cy="-13" r="2" fill="#fff" stroke="#f0d860"/><circle cx="0" cy="-15.5" r="2" fill="#ffb3c6"/><circle cx="3" cy="-13" r="2" fill="#fff" stroke="#f0d860"/>');
+  const ironAt = (x, y, copper) => at(x, y, copper ? '<g><rect x="-16" y="-8" width="32" height="8" rx="3" fill="#b8642e"/><path d="M-15-8c0-10 30-10 30 0z" fill="#d9823f"/><path d="M-9-12q4-4 9-3" stroke="#ffd7a8" stroke-width="1.4" fill="none" opacity=".8"/><rect x="-3" y="-17" width="6" height="3" rx="1.5" fill="#6b3a1a"/><g class="steam"><path d="M-5-21q-3-4 0-8M3-22q-3-4 0-8" stroke="#fff" stroke-width="1.6" fill="none" opacity=".75" stroke-linecap="round"/></g></g>' : ACT.iron());
+  return '<svg class="stage-svg" viewBox="0 0 320 170" role="img" aria-label="Toffee’s café">' +
+    '<defs><linearGradient id="skyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0f2"/><stop offset="1" stop-color="#e6f3fa"/></linearGradient><linearGradient id="skyN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2246"/><stop offset="1" stop-color="#3b3f6e"/></linearGradient><pattern id="wallp" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#f7ead6"/><path d="M0 8h16M8 0v16" stroke="#efdcc0" stroke-width=".8"/></pattern><pattern id="tilep" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#f3e8d6"/><rect width="8" height="8" fill="#4a3a30"/><rect x="8" y="8" width="8" height="8" fill="#4a3a30"/></pattern></defs>' +
+    // walls: bare first, then paint
+    '<rect width="320" height="170" fill="#d9d2c8"/><g stroke="#b9b0a4" stroke-width=".8" fill="none"><path d="M40 60l6 8-3 6M250 30l-5 9 4 5M160 70l3 6"/></g>' +
+    w('paint', 'wipe', '<rect width="320" height="132" fill="url(#wallp)"/><rect y="118" width="320" height="14" fill="#e8cfa8"/><path d="M0 118h320" stroke="#d8bb8e"/>') +
+    '<rect class="dimmer" width="320" height="170" fill="#120c20" opacity="0"/>' +
+    // floor: boards, then tiles
+    '<rect y="132" width="320" height="38" fill="#e3c79f"/><path d="M0 132h320" stroke="#c9ab84"/><g stroke="#cfb08a" stroke-width=".7"><path d="M40 132l-14 38M100 132l-6 38M160 132v38M220 132l6 38M280 132l14 38"/></g>' +
+    w('tiles', 'wipe', '<rect y="132" width="320" height="38" fill="url(#tilep)" opacity=".9"/><path d="M0 132h320" stroke="#a88760"/>') +
+    // awning (terrace)
+    w('terrace', 'drop', '<g><path d="M12 22h94l6 12H6z" fill="#fff"/>' + R(8, i => '<path d="M' + (12 + i * 12) + ' 22h6l' + (i < 4 ? -1 : 1) * 1.5 + ' 12h-6z" fill="#d9534f"/>') + '<path d="M6 34q6 5 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0" fill="#d9534f"/></g>') +
+    // window
+    '<g transform="translate(20 34)"><rect width="78" height="60" rx="6" fill="url(#sky' + sky + ')"/><g class="skyN"><rect width="78" height="60" rx="6" fill="url(#skyN)"/><circle cx="58" cy="16" r="7" fill="#f6efc9"/><circle cx="61" cy="14" r="6" fill="#2a2e58"/><g fill="#fff"><circle cx="14" cy="12" r=".9"/><circle cx="30" cy="22" r=".7"/><circle cx="44" cy="9" r=".8"/><circle cx="20" cy="40" r=".6"/></g></g><g class="skyD"><circle cx="58" cy="16" r="7" fill="#fff6c9"/><path d="M8 48q10-8 20 0t20 0" stroke="#fff" stroke-width="4" fill="none" opacity=".7"/></g>' +
+    w('winter', 'fade', '<g><rect width="78" height="60" rx="6" fill="#dfe9f2" opacity=".55"/><path d="M0 52q20-6 39 0t39 0v8H0z" fill="#fff"/><g class="snow" fill="#fff">' + R(12, i => '<circle cx="' + (5 + i * 6.3) + '" cy="' + ((i * 17) % 40) + '" r="1.1" style="--i:' + i + '"/>') + '</g></g>') +
+    '<rect width="78" height="60" rx="6" fill="none" stroke="#a88760" stroke-width="3.5"/><path d="M39 0v60M0 30h78" stroke="#a88760" stroke-width="2.4"/><rect x="-4" y="58" width="86" height="6" rx="2" fill="#b39069"/></g>' +
+    w('plants', 'rise', '<g>' + at(28, 92, '<path d="M-5 0h10l-1-7h-8z" fill="#c8693a"/><path d="M0-7q-8-6-9-14M0-7q-2-10 2-16M0-7q6-6 10-12M0-7q-6-2-10-4M0-7q7-1 11-6" stroke="#4f9a4a" stroke-width="2" fill="none" stroke-linecap="round"/>') + at(44, 92, '<path d="M-4 0h8l-1-6h-6z" fill="#e8c9a0"/><ellipse cx="0" cy="-9" rx="5" ry="4" fill="#7bb66a"/><ellipse cx="-3" cy="-11" rx="2.5" ry="3" fill="#8fc47c"/><ellipse cx="3" cy="-11" rx="2.5" ry="3" fill="#8fc47c"/><circle cx="0" cy="-14" r="1.6" fill="#ff8fab"/>') + '</g>') +
+    w('music', 'rise', at(62, 92, '<rect x="-9" y="-6" width="18" height="6" rx="1.5" fill="#7a4b2a"/><ellipse cx="-1" cy="-6.6" rx="6" ry="1.6" fill="#1c1c1c"/><path d="M6-6l-3-6" stroke="#ccc" stroke-width="1"/><path d="M3-12h6" stroke="#ccc" stroke-width="1.6"/><g class="notes" fill="#7a4b2a"><text x="-4" y="-16" style="--i:0">♪</text><text x="4" y="-22" style="--i:1">♫</text></g>')) +
+    // door + bell
+    '<g transform="translate(276 44)"><rect width="38" height="88" rx="3" fill="#7a4b2a"/><g class="doorp"><rect x="2" y="2" width="34" height="86" rx="2" fill="#9a6236"/><rect x="8" y="8" width="22" height="28" rx="3" fill="url(#sky' + sky + ')" opacity=".9"/><circle cx="8" cy="50" r="2" fill="#e8c15a"/></g>' +
+    w('winter', 'fade', '<g transform="translate(19 46)"><circle r="8" fill="none" stroke="#3f7a3a" stroke-width="4"/><circle cx="-4" cy="4" r="1.4" fill="#d9534f"/><circle cx="5" cy="2" r="1.4" fill="#d9534f"/><path d="M-3 7l3 3 3-3" fill="#d9534f"/></g>') +
+    '<g class="bell" transform="translate(-6 4)"><path d="M0 0v4" stroke="#8a6a3a"/><path d="M-4 10c0-5 8-5 8 0z" fill="#e8c15a"/><circle cx="0" cy="10.5" r="1.2" fill="#b88a2a"/></g><text x="19" y="-4" text-anchor="middle" class="opn">' + (night ? 'open late' : 'open') + '</text></g>' +
+    '<g class="shutter"><rect x="0" y="0" width="320" height="132" fill="#8f8a85"/><g stroke="#77726d" stroke-width="2">' + R(12, i => '<path d="M0 ' + (i * 11 + 6) + 'h320"/>') + '</g></g>' +
+    // sign
+    (has('sign') ? w('sign', 'drop', '<g class="signrot"><path d="M134 4v8M194 4v8" stroke="#6b4a2a"/><rect x="118" y="10" width="92" height="25" rx="6" fill="#6b3f1f"/><text x="164" y="27.5" text-anchor="middle" class="signtx">Toffee’s</text></g>') : '<g><rect x="132" y="14" width="64" height="18" rx="4" fill="none" stroke="#b9ab96" stroke-dasharray="3 3"/><text x="164" y="26" text-anchor="middle" class="soon">opening soon</text></g>') +
+    w('lights', 'lights', '<g class="lightsg"><path d="M8 14 Q160 30 312 14" stroke="#7a6048" stroke-width=".8" fill="none"/>' + R(11, i => '<circle cx="' + (20 + i * 28) + '" cy="' + (17 + Math.sin(i / 10 * Math.PI) * 6).toFixed(1) + '" r="2.8" style="--i:' + i + '"/>') + '</g>') +
+    w('winter', 'fade', '<path d="M8 40 Q60 50 112 40" stroke="#3f7a3a" stroke-width="5" fill="none" stroke-linecap="round"/>') +
+    w('fest', 'drop', '<g>' + [[210, 36, 274, 52], [104, 44, 118, 30]].map(([x1, y1, x2, y2]) => '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="#7a6048" stroke-width=".7"/>' + R(5, i => { const t = (i + .5) / 5, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t; return '<path d="M' + (x - 3).toFixed(1) + ' ' + y.toFixed(1) + 'h6l-3 6z" fill="' + ['#ff6b9a', '#5bc0eb', '#ffd23f', '#7bd389', '#e8a23a'][i] + '"/>'; })).join('') + '</g>') +
+    w('chand', 'drop', at(245, 0, '<path d="M0 0v12" stroke="#8a6a3a" stroke-width="1.2"/><path d="M-14 18q14 8 28 0" stroke="#c9a04a" stroke-width="2" fill="none"/><path d="M0 12v10" stroke="#c9a04a" stroke-width="2"/>' + R(5, i => '<g transform="translate(' + (-14 + i * 7) + ' ' + (i === 0 || i === 4 ? 16 : i === 2 ? 22 : 20) + ')"><rect x="-1.5" y="-4" width="3" height="4" fill="#c9a04a"/><circle cy="-6" r="2.4" class="bulb"/></g>'))) +
+    w('books', 'drop', at(222, 64, '<rect x="0" y="0" width="50" height="3" rx="1" fill="#8a5530"/>' + R(9, i => '<rect x="' + (2 + i * 5.2) + '" y="' + (-14 + (i % 3) * 2) + '" width="4.4" height="' + (14 - (i % 3) * 2) + '" rx=".8" fill="' + ['#c0504d', '#4f81bd', '#9bbb59', '#e8a23a', '#8064a2', '#4bacc6', '#c0504d', '#f79646', '#4f81bd'][i] + '"/>'))) +
+    // window seat, Pip, owl
+    w('seat', 'rise', '<g><rect x="16" y="104" width="86" height="12" rx="5" fill="#d98a6a"/><rect x="16" y="112" width="86" height="20" rx="3" fill="#b5694c"/><circle cx="30" cy="104" r="6" fill="#f2c9a0"/></g>') +
+    (has('pip') ? actor('pip', 62, 108, E.has('pip') ? 'ent ent-pip' : '') : '') +
+    (has('owl') ? actor('owl', 84, 96, E.has('owl') ? 'ent ent-owl' : '', .9) : '') +
+    // Toffee, the counter and what's on it
+    '<g transform="translate(184 110)"><g class="mv tofmv">' + ACT.toffee() + '</g></g>' +
+    w('appr', 'rise', at(262, 108, '<g class="mv">' + ACT.pip() + '<path d="M-7-40h14l-1-5h-12z" fill="#fff" stroke="#e4d8c6" stroke-width=".6"/><circle cx="-3" cy="-47" r="3.5" fill="#fff" stroke="#e4d8c6" stroke-width=".6"/><circle cx="3" cy="-47.5" r="3.5" fill="#fff" stroke="#e4d8c6" stroke-width=".6"/></g>', .72)) +
+    '<rect x="116" y="100" width="148" height="32" rx="5" fill="#8a5530"/><rect x="112" y="96" width="156" height="8" rx="4" fill="#a8693c"/><g stroke="#7a4826" opacity=".5"><path d="M150 104v28M190 104v28M230 104v28"/></g>' +
+    w('coffee', 'pop', at(124, 96, '<rect x="-8" y="-20" width="16" height="20" rx="2" fill="#c9ccd2"/><rect x="-8" y="-22" width="16" height="4" rx="2" fill="#a9adb5"/><rect x="-4" y="-12" width="8" height="2" fill="#6b6f78"/><rect x="-3" y="-6" width="6" height="5" rx="1" fill="#fff"/><circle cx="5" cy="-16" r="1.2" fill="#d9534f"/><g class="steam brew"><path d="M0-30q-3-4 0-8" stroke="#fff" stroke-width="1.4" fill="none" opacity=".8"/></g>')) +
+    (f.copper ? '' : '<g transform="translate(150 96)" class="iron1">' + ACT.iron() + '</g>') + w('copper', 'pop', ironAt(150, 96, 1)) +
+    (has('cake') || has('tower') ? '' : at(212, 92, '<ellipse cx="0" cy="4" rx="10" ry="3" fill="#fff" stroke="#e4d8c6"/><ellipse cx="0" cy="1" rx="10" ry="3" fill="#fff" stroke="#e4d8c6"/>')) +
+    (has('tower') ? '' : w('cake', 'pop', at(212, 96, '<rect x="-1" y="-4" width="2" height="4" fill="#d6c7b0"/><ellipse cx="0" cy="-4" rx="10" ry="2" fill="#fff" stroke="#e4d8c6"/><rect x="-7" y="-11" width="14" height="7" rx="2" fill="#e8b56a"/><path d="M-7-11h14" stroke="#fff6dc" stroke-width="2"/><path d="M-11-4c0-14 22-14 22 0" fill="#e8f4fa" opacity=".45" stroke="#cfe3ee"/><circle cx="0" cy="-17" r="1.4" fill="#cfe3ee"/>'))) +
+    w('tower', 'rise', at(212, 96, '<g class="tw">' + R(5, i => '<rect x="' + (-13 + i) + '" y="' + (-8 - i * 7) + '" width="' + (26 - i * 2) + '" height="6" rx="2.5" fill="' + (i === 4 ? '#f4c542' : '#e2a95a') + '" stroke="#b96d22" stroke-width=".6"/>') + '<path d="M2-44l1.2 2.4 2.6.6-2 1.6.6 2.6-2.4-1.4-2.4 1.4.6-2.6-2-1.6 2.6-.6z" fill="#fff6c9"/></g>')) +
+    (E.has('box') ? '<g class="ent ent-box e-slide"><g class="boxg" transform="translate(240 96)"><rect x="-14" y="-22" width="28" height="22" rx="2" fill="#c9a06a" stroke="#a07a48"/><path d="M-14-14h28M-3-22v22M3-22v22" stroke="#e8d9b5" stroke-width="2"/></g></g>' : '') +
+    w('gerald', 'pop', at(240, 96, ACT.gerald())) + w('iron3', 'drop', at(240, 80, '<rect x="-14" y="-1" width="28" height="3" rx="1" fill="#8a5530"/>' + ACT.iron().replace('#5c5c66', '#7a6fa0').replace('#4a4a52', '#5e5480'))) +
+    '<g class="plate-out" transform="translate(240 96)"><ellipse cx="0" cy="-2" rx="9" ry="2.6" fill="#fff" stroke="#e4d8c6"/><rect x="-6" y="-7" width="12" height="5" rx="1.6" fill="#e2a95a"/><g fill="#4a5fc1"><circle cx="-3" cy="-7.6" r="1.4"/><circle cx="0" cy="-8" r="1.4"/><circle cx="3" cy="-7.6" r="1.4"/></g></g>' +
+    // floor level: tables, guests
+    w('tables', 'rise', '<g>' + table(150) + table(214) + '</g>') + w('flowers', 'pop', '<g>' + vase(150) + vase(214) + '</g>') +
+    (has('hedge') ? actor('hedge', 268, 140, E.has('hedge') ? 'ent ent-hedge' : '') : '') +
+    w('mabel', 'slide', at(120, 168, '<g class="mv">' + ACT.goat() + '</g>', .9)) +
+    w('squir', 'slide', '<g>' + at(236, 168, '<g class="mv">' + ACT.squir() + '</g>', .85) + at(250, 168, '<g class="mv sq2">' + ACT.squir() + '</g>', .78) + '</g>') +
+    (has('tort') || has('tortoise') ? actor('tort', 92, 170, E.has('tortoise') ? 'ent ent-tortoise' : '', .9) : '') +
+    w('queue', 'slide', '<g class="qg">' + actor('cat', 292, 140, '', .85) + actor('duck', 312, 140, '', .85) + '</g>') +
+    w('winter', 'fade', '<g class="snowfall" fill="#fff">' + R(14, i => '<circle cx="' + (282 + (i * 7) % 30) + '" cy="' + (54 + (i * 11) % 30) + '" r=".9" style="--i:' + i + '"/>') + '</g>') +
+    '<g class="coin" transform="translate(120 94)"><circle r="3.2" fill="#e8c15a" stroke="#b88a2a"/></g>' +
+    '<g class="confetti">' + R(24, i => '<rect x="' + (20 + (i * 53) % 280) + '" y="-6" width="3" height="6" rx="1" fill="' + ['#ff6b9a', '#5bc0eb', '#ffd23f', '#7bd389', '#e8a23a'][i % 5] + '" style="--i:' + i + '"/>') + '</g>' +
+    '</svg>';
+}
+// a chapter's stage: everything from before it, plus what enters now
+function chStage(i) { const c = CH[i], before = i ? flagsAt(i - 1) : {}; return stageSVG(before, [...c.adds, ...(c.extra || [])], c.night); }
+let cine = null;
+function playChapter(i) {
+  const c = CH[i]; if (!c) return;
+  document.querySelector('.cine')?.remove();
+  const el = document.createElement('div'); el.className = 'cine'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Chapter ' + (i + 1) + ': ' + c.title);
+  el.innerHTML = '<div class="cbox"><div class="chd"><span><small>Chapter ' + (i + 1) + ' · ' + ({ open: 'Milestone', fix: 'Fixing up', kit: 'New kit', seat: 'More seats', guest: 'New customer' })[c.kind] + '</small><b>' + esc(c.title) + '</b></span><button class="btn sm ghost" data-act="cinex" aria-label="Close">Close</button></div><div class="stage" data-act="cinenext"></div><div class="cap"><span class="who"></span><p class="line"></p></div><div class="cctl"><button class="cbt" data-act="cineprev" aria-label="Back">‹</button><span class="dots">' + c.beats.map(() => '<i></i>').join('') + '</span><button class="cbt" data-act="cineplay" aria-label="Pause">❚❚</button><button class="cbt" data-act="cinenext" aria-label="Next">›</button></div></div>';
+  document.body.append(el);
+  cine = { i, k: -1, el, timer: null, playing: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+  cineStage(); cineGo(0);
+}
+function cineStage() { const c = CH[cine.i], st = cine.el.querySelector('.stage'); st.className = 'stage' + (c.pre ? ' ' + c.pre : '') + (c.night ? ' night' : ''); st.innerHTML = chStage(cine.i); return st; }
+function cue(stage, list) { (list || '').split(' ').filter(Boolean).forEach(x => x.startsWith('in-') ? stage.querySelectorAll('.ent-' + x.slice(3)).forEach(e => e.classList.add('shown')) : stage.classList.add(x)); }
+function cineGo(k) {
+  if (!cine) return; const c = CH[cine.i]; clearTimeout(cine.timer);
+  if (k >= c.beats.length) { cine.el.querySelector('.cctl').innerHTML = '<button class="btn sm" data-act="cinereplay">Watch again</button>' + (CH[cine.i + 1] && chapterAt(served().length) > cine.i ? '<button class="btn go sm" data-act="cinech" data-i="' + (cine.i + 1) + '">Next chapter ›</button>' : '<button class="btn go sm" data-act="cinex">Back to the café</button>'); return; }
+  k = Math.max(0, k);
+  let stage = cine.el.querySelector('.stage');
+  if (k < cine.k) { stage = cineStage(); stage.classList.add('skip'); for (let j = 0; j < k; j++) cue(stage, c.beats[j][2]); void stage.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('skip'))); }
+  cine.k = k; const [who, line, cues] = c.beats[k];
+  cue(stage, cues);
+  const W = cine.el.querySelector('.who'), L = cine.el.querySelector('.line'), ch = CAST.find(x => x.name === who || (x.alias || []).includes(who));
+  W.textContent = who; W.className = 'who' + (who ? ' on' : '') + (ch ? ' w-' + ch.k : '');
+  L.textContent = line; L.className = 'line' + (who ? ' said' : ' told'); L.style.animation = 'none'; void L.offsetWidth; L.style.animation = '';
+  cine.el.querySelectorAll('.dots i').forEach((d, j) => d.className = j < k ? 'past' : j === k ? 'now' : '');
+  if (cine.playing) cine.timer = setTimeout(() => cineGo(cine.k + 1), 1600 + line.length * 38);
+}
+function cineClose() { if (!cine) return; clearTimeout(cine.timer); cine.el.remove(); cine = null; }
+function cineAct(a, b) {
+  if (a === 'cinex') return cineClose();
+  if (a === 'cinenext') return cineGo(cine.k + 1);
+  if (a === 'cineprev') return cineGo(cine.k - 1);
+  if (a === 'cineplay') { cine.playing = !cine.playing; b.textContent = cine.playing ? '❚❚' : '▶'; b.setAttribute('aria-label', cine.playing ? 'Pause' : 'Play'); if (cine.playing) cineGo(cine.k + 1); else clearTimeout(cine.timer); return; }
+  if (a === 'cinereplay') return playChapter(cine.i);
+  if (a === 'cinech') return playChapter(+b.dataset.i);
+}
+const portrait = (k, locked) => '<svg viewBox="-30 -66 60 70" class="port' + (locked ? ' locked' : '') + '" aria-hidden="true">' + (k === 'cat' ? '<g transform="translate(-10 0) scale(.85)">' + ACT.cat() + '</g><g transform="translate(14 0) scale(.85)">' + ACT.duck() + '</g>' : k === 'squir' ? '<g transform="translate(-8 0) scale(1.4)">' + ACT.squir() + '</g><g transform="translate(14 0) scale(1.2)">' + ACT.squir() + '</g>' : '<g transform="' + (k === 'gerald' ? 'translate(0 -16) scale(1.5)' : k === 'hedge' ? 'translate(2 -6) scale(1.3)' : k === 'owl' ? 'translate(0 -4) scale(1.5)' : k === 'tort' ? 'translate(2 -14) scale(1.8)' : k === 'goat' ? 'scale(1.3)' : 'scale(1)') + '">' + ACT[k]() + '</g>') + '</svg>';
+let cafeMsg = null;
+function renderCafe() {
+  const S = cafeStats(), ch = chapterAt(S.n), C = CHAPTERS[ch], nx = CHAPTERS[ch + 1];
+  const prog = nx ? Math.round((S.n - C[0]) / (nx[0] - C[0]) * 100) : 100;
+  const regs = REGULARS.filter(r => S.n >= r[0]);
+  const msg = cafeMsg || (regs.length ? pickLine(regs[hashN(today()) % regs.length][3]) : 'No regulars yet. Toffee is practising his “welcome” face.');
+  const hero = '<section class="cafe card rise" style="--i:0"><div class="stage still' + '' + '">' + stageSVG(flagsAt(ch), [], false) + '<button class="playb" data-act="cinech" data-i="' + ch + '" aria-label="Play chapter ' + (ch + 1) + '"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>Play chapter ' + (ch + 1) + '</button></div><div class="chap"><small>Chapter ' + (ch + 1) + ' of ' + CHAPTERS.length + '</small><b>' + esc(C[1]) + '</b><p>' + esc(C[2]) + '</p>' + (nx ? '<div class="chbar"><i style="width:' + prog + '%"></i></div><span class="meta">' + (nx[0] - S.n) + ' more waffle' + (nx[0] - S.n === 1 ? '' : 's') + ' until chapter ' + (ch + 2) + '</span>' : '<span class="meta">Every chapter open. The café is a legend.</span>') + '</div><p class="cmsg">' + esc(msg) + '</p></section>';
+  const book = '<h3 class="sh rise" style="--i:1">The story so far <span class="shs">tap a chapter to watch it</span></h3><ol class="book rise" style="--i:2">' + CHAPTERS.map((x, i) => { const open = i <= ch, cur2 = i === ch, st = CH[i]; return '<li class="bk' + (open ? ' open' : ' shut') + (cur2 ? ' cur' : '') + '">' + (open ? '<button class="bkb" data-act="cinech" data-i="' + i + '">' : '<div class="bkb">') + '<span class="bkn">' + (i + 1) + '</span><span class="bkt"><i class="bkk k-' + st.kind + '">' + ({ open: 'Milestone', fix: 'Fixing up', kit: 'New kit', seat: 'More seats', guest: 'New customer' })[st.kind] + '</i><b>' + (open ? esc(x[1]) : 'Locked') + '</b><small>' + (open ? esc(x[2]) : esc(st.teaser || '')) + '</small>' + (open ? '' : '<em>Unlocks at ' + x[0] + ' waffles · ' + (x[0] - S.n) + ' to go</em>') + '</span><span class="bkp">' + (open ? '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>') + '</span>' + (open ? '</button>' : '</div>') + '</li>'; }).join('') + '</ol>';
+  const cast = '<h3 class="sh rise" style="--i:3">Customers <span class="shs">' + CAST.filter(c => S.n >= c.at).length + ' of ' + CAST.length + ' met</span></h3><div class="castg rise" style="--i:4">' + CAST.map(c => { const met = S.n >= c.at; return '<button class="who-card' + (met ? '' : ' locked') + '" data-act="' + (met ? 'castopen' : 'castlock') + '" data-k="' + c.k + '">' + portrait(c.k, !met) + '<b>' + (met ? esc(c.name) : '???') + '</b><small>' + (met ? esc(c.role) : 'Arrives in chapter ' + c.ch) + '</small></button>'; }).join('') + '</div>';
+  return hero + book + cast + brunchCard(true) + cafeRecord(S) ;
+}
+function cafeRecord(S) {
+  const A = [...areasT(), NOCAT], maxBy = Math.max(1, ...S.by.values());
+  const cats = [...S.by.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => { const a = A.find(x => x[0] === k) || NOCAT; return '<div class="rbar" style="--h:' + a[1] + '"><span>' + esc(k) + '</span><i style="width:' + Math.max(4, v / maxBy * 100) + '%"></i><b>' + v + '</b></div>'; }).join('');
+  const rec = '<h3 class="sh rise" style="--i:5">Your record</h3><section class="rec card rise" style="--i:6"><div class="rbig"><b>' + S.n + '</b><span>waffles served to date</span></div><div class="rgrid"><div><b>' + S.thisW + '</b><span>this week</span></div><div><b>' + S.lastW + '</b><span>last week</span></div><div><b>' + S.best + '</b><span>best week</span></div><div><b>' + S.squares + '</b><span>squares ticked</span></div></div>' + (cats ? '<h4>By category</h4><div class="rbars">' + cats + '</div>' : '') + '</section>';
+  const shelf = '<h3 class="sh rise" style="--i:7">Topping shelf <span class="shs">' + unlockedAt(S.n).length + ' of ' + TOPS.length + '</span></h3><div class="shelf card rise" style="--i:8">' + TOPS.map(x => { const ok = S.n >= x[2]; return '<button class="jar' + (ok ? ' ok' : '') + '" data-act="' + (ok ? 'tryTop' : 'lockTop') + '" data-k="' + x[0] + '" title="' + esc(x[1] + (ok ? ': ' + x[3] + '. Tap to watch.' : ': unlocks at ' + x[2] + ' waffles')) + '">' + (ok ? topIcon(x[0]) : '<span class="lock">' + x[2] + '</span>') + '<small>' + x[1] + '</small></button>'; }).join('') + '</div><p class="meta mhelp">Each finished task is a waffle served. New toppings and chapters unlock as you go, and nothing ever goes down.</p>';
+  return rec + shelf;
+}
+function castSheet(k) {
+  const c = CAST.find(x => x.k === k); if (!c) return;
+  const lines = (REGULARS.find(r => r[1] === c.name) || [0, 0, 0, []])[3];
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">Customer</span><button class="btn sm ghost" data-act="close">Close</button></div><div class="castd"><div class="castp">' + portrait(c.k) + '</div><h2 class="castn">' + esc(c.name) + '</h2><p class="meta">' + esc(c.role) + ' · first seen in chapter ' + c.ch + '</p><blockquote>“' + esc(c.quote) + '”</blockquote><p>' + esc(c.bio) + '</p><div class="castf"><span>Favourite</span>' + topIcon(c.top) + '<b>' + esc(TOPS.find(t => t[0] === c.top)[1]) + '</b></div>' + (lines.length ? '<h2>Overheard</h2><ul class="log">' + lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>' : '') + '<div class="acts"><button class="btn go sm" data-act="cinech" data-i="' + (c.ch - 1) + '">Watch their chapter</button></div></div>';
+}
+// Sunday brunch: a look back at the week. On Home on Sundays, always on the café page.
+function brunchCard(always) {
+  const T = today(), dow = pd(T).getDay(), ws = weekStart(T);
+  if (!always && (dow !== 0 || localStorage.getItem('waffle.brunch') === ws)) return '';
+  const wk = served().filter(t => weekStart(ds(new Date(t.doneAt || now()))) === ws);
+  if (!wk.length && !always) return '';
+  const by = new Map(); wk.forEach(t => { const k = t.area || ''; by.set(k, (by.get(k) || 0) + 1); });
+  const top = [...by.entries()].filter(([k]) => k).sort((a, b) => b[1] - a[1])[0];
+  const line = !wk.length ? 'Nothing served yet this week. The week is young.' : wk.length + ' waffle' + (wk.length === 1 ? '' : 's') + ' this week' + (top ? ', ' + top[1] + ' of them ' + top[0] + '.' : '.') + ' ' + (wk.length >= 6 ? 'Someone’s been busy. I’ve saved you the good syrup.' : wk.length >= 3 ? 'A respectable week. I approve, quietly.' : 'Small weeks count too.');
+  return '<section class="brunch card rise" style="--i:1"><div class="bt"><b>' + (dow === 0 ? 'Sunday brunch' : 'This week so far') + '</b>' + (always ? '' : '<button class="lnk" data-act="brunchx">Close</button>') + '</div><div class="btable">' + wk.slice(-10).map(t => '<span title="' + esc(t.title) + '">' + topIcon(toppingFor(t)) + '</span>').join('') + (wk.length ? '' : '<span class="empty-plate"></span>') + '</div><p>' + esc(line) + '</p></section>';
+}
+
+// Topping animations on the serve card: each topping lands its own way
+function topFx(k) {
+  const R = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+  const ic = (x, y, d, extra) => '<i style="--x:' + x + 'px;--y:' + y + 'px;--d:' + d + 'ms' + (extra || '') + '">' + topIcon(k) + '</i>';
+  switch (k) {
+    case 'butter': return '<div class="fx fx-butter">' + ic(0, -6, 700) + '</div>';
+    case 'honey': return '<div class="fx fx-honey"><svg viewBox="0 0 120 70"><path d="M10 12 L30 50 L48 14 L66 52 L84 16 L104 50"/></svg></div>';
+    case 'blue': return '<div class="fx fx-drop fx-bounce">' + R(6, i => ic([-34, -12, 10, 30, -22, 20][i], [-10, 8, -14, 6, 22, 20][i], 650 + i * 110)) + '</div>';
+    case 'straw': return '<div class="fx fx-fan">' + R(5, i => ic(-8 + i * 4, -4, 650 + i * 100, ';--r:' + (-50 + i * 25) + 'deg')) + '</div>';
+    case 'banana': return '<div class="fx fx-hop">' + R(5, i => ic(-36 + i * 18, (i % 2 ? 6 : -8), 650 + i * 140)) + '</div>';
+    case 'choc': return '<div class="fx fx-rain">' + R(10, i => ic(-40 + (i * 37) % 80, -20 + (i * 23) % 44, 600 + i * 70)) + '</div>';
+    case 'cream': return '<div class="fx fx-cream"><svg viewBox="0 0 60 60"><path d="M10 46c0-10 40-10 40 0M14 38c2-10 30-10 32 0M20 30c2-9 18-9 20 0M26 22c2-6 8-6 8-12"/></svg>' + ic(10, -34, 1500) + '</div>';
+    case 'sprink': return '<div class="fx fx-sprink">' + R(26, i => '<b style="--x:' + ((i * 41) % 110 - 55) + 'px;--y:' + ((i * 29) % 70 - 30) + 'px;--d:' + (600 + (i * 37) % 600) + 'ms;--c:' + ['#ff6b9a', '#5bc0eb', '#ffd23f', '#7bd389', '#9b5de5', '#ff8c42'][i % 6] + ';--r:' + (i * 47 % 180) + 'deg"></b>') + '</div>';
+    case 'maple': return '<div class="fx fx-maple">' + ic(0, -10, 900) + '</div>';
+    case 'ice': return '<div class="fx fx-ice">' + ic(0, -12, 700) + '</div>';
+    case 'sugar': return '<div class="fx fx-sugar">' + R(30, i => '<b style="--x:' + ((i * 37) % 110 - 55) + 'px;--y:' + ((i * 53) % 60 - 24) + 'px;--d:' + (500 + (i * 61) % 900) + 'ms"></b>') + '</div>';
+    case 'gold': return '<div class="fx fx-gold"><span class="shine"></span></div>';
+  }
+  return '';
+}
+function serveCard(t, k, title, sub) {
+  const done = { ...t, done: true, steps: t.steps.map(s => ({ ...s, done: true })) };
+  const el = document.createElement('div'); el.className = 'serve sv-' + k; el.setAttribute('role', 'status');
+  el.innerHTML = '<div class="sv"><div class="svplate"><span class="svw">' + waffle({ ...done, done: false }, 110) + '</span>' + (k === 'maple' || k === 'honey' ? '' : '<svg class="svsyrup" viewBox="0 0 120 40"><path d="M14 8c14 10 26-6 40 4s22-8 36 2 16 0 18 2"/></svg>') + topFx(k) + '</div><b>' + esc(title) + '</b><span>' + sub + '</span></div>';
+  return el;
+}
+function serve(t) {
+  const k = toppingFor({ ...t, done: true }), name = TOPS.find(x => x[0] === k)[1];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return showToast(t.title + ': served with ' + name.toLowerCase(), true);
+  document.querySelector('.serve')?.remove();
+  const el = serveCard(t, k, 'Waffle served', esc(t.title) + ' · ' + esc(name.toLowerCase()));
+  el.onclick = () => el.remove(); document.body.append(el); setTimeout(() => el.classList.add('out'), 2300); setTimeout(() => el.remove(), 2700);
+}
+// After a finish: did that waffle open a new topping or chapter? Toffee brings it out.
+function afterServe(before) {
+  const n = served().length, newTop = TOPS.find(x => x[2] > before && x[2] <= n), newCh = CHAPTERS.findIndex(x => x[0] > before && x[0] <= n);
+  if (newTop) setTimeout(() => unlockCard(newTop, newCh >= 0 ? CHAPTERS[newCh] : null), 2800);
+  else if (newCh >= 0) setTimeout(() => chapterCard(newCh), 2800);
+  else { const regs = REGULARS.filter(r => n >= r[0]); if (regs.length && hashN(n) % 4 === 0) setTimeout(() => buddySay(pickLine(regs[n % regs.length][3])), 2500); else setTimeout(() => buddySay(pickLine(QUIPS.finish)), 2500); }
+}
+function chapterCard(i) {
+  document.querySelector('.serve')?.remove();
+  const el = document.createElement('div'); el.className = 'serve unlock'; el.setAttribute('role', 'status');
+  el.innerHTML = '<div class="sv chnew"><small class="newon">New chapter at the café</small><div class="stage still mini">' + stageSVG(flagsAt(i), [], CH[i].night) + '</div><b>Chapter ' + (i + 1) + ': ' + esc(CHAPTERS[i][1]) + '</b><span>' + esc(CHAPTERS[i][2]) + '</span><div class="acts"><button class="btn go sm" data-act="cinech" data-i="' + i + '">Watch it</button><button class="btn sm ghost" data-act="svx">Later</button></div></div>';
+  el.onclick = e => { if (e.target === el) el.remove(); }; document.body.append(el);
+}
+function unlockCard(x, chap) {
+  document.querySelector('.serve')?.remove();
+  const el = document.createElement('div'); el.className = 'serve unlock'; el.setAttribute('role', 'status');
+  el.innerHTML = '<div class="sv"><small class="newon">New on the menu</small><span class="ubig">' + topIcon(x[0]) + '</span><b>' + x[1] + '</b><span>' + esc(pickLine(['Try not to finish everything at once.', 'I tested it. Extensively. For quality.', 'Fresh from the back. Don’t tell Mrs Hedgehog.'])) + '</span>' + (chap ? '<span class="uch">And a new café chapter: ' + chap[1] + '</span>' : '') + '<div class="acts"><button class="btn go sm" data-act="tryTop" data-k="' + x[0] + '">Watch it</button>' + (chap ? '<button class="btn sm" data-act="cinech" data-i="' + CHAPTERS.indexOf(chap) + '">Play chapter</button>' : '') + '<button class="btn sm ghost" data-act="svx">Lovely</button></div></div>';
+  el.onclick = e => { if (e.target === el) el.remove(); }; document.body.append(el);
+  const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); }
+}
+function tryTop(k) {
+  document.querySelector('.serve')?.remove();
+  const x = TOPS.find(y => y[0] === k), demo = { id: 'demo', title: x[1], steps: Array.from({ length: 9 }, () => ({ done: true })) };
+  const el = serveCard(demo, k, x[1], esc(x[3]) + '.'); el.onclick = () => el.remove(); document.body.append(el);
+  if (k === 'ice') { const bd = $('#buddy'); bd?.classList.add('lick'); setTimeout(() => bd?.classList.remove('lick'), 2200); }
+  setTimeout(() => el.classList.add('out'), 2600); setTimeout(() => el.remove(), 3000);
+}
+// Toffee eats along with you: one bite per step ticked today, the whole waffle when today's plate is clear
+function buddyBites() {
+  const bd = $('#buddy'); if (!bd) return;
+  const w = wins(today()).length, left = todayTodo().length;
+  bd.dataset.bites = Math.min(4, w); bd.classList.toggle('full', w > 0 && !left);
+}
+function chomp() { const bd = $('#buddy'); if (!bd) return; bd.classList.remove('chomp'); void bd.offsetWidth; bd.classList.add('chomp'); setTimeout(() => { bd.classList.remove('chomp'); buddyBites(); }, 900); }
 
 /* ---------- sheets ---------- */
 function openSheet(id) { openId = id; delArm = false; renderSheet(); $('#scrim').hidden = false; }
@@ -552,7 +1012,7 @@ function calBox() {
   const tok = profile?.calendar;
   if (!tok) return '<p class="meta">Show your dated tasks and follow-up days in Google Calendar. They update on their own.</p><div class="acts"><button class="btn go sm" data-act="calmake">Connect Google Calendar</button></div>';
   const u = calUrl(tok), g = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(u.replace(/^https?:/, 'webcal:'));
-  return '<p class="meta">Your dated tasks and follow-ups show in a calendar called “Chain Tracker”. Google refreshes it every few hours.</p><div class="acts"><a class="btn go sm" href="' + esc(g) + '" target="_blank" rel="noopener">Open in Google Calendar</a><button class="btn sm" data-act="calcopy">Copy link</button><button class="btn ghost sm" data-act="calmake">Make a new link</button></div><p class="meta">Keep the link private. Making a new one stops the old one working.</p>';
+  return '<p class="meta">Your dated tasks and follow-ups show in a calendar called “Waffle”. Google refreshes it every few hours.</p><div class="acts"><a class="btn go sm" href="' + esc(g) + '" target="_blank" rel="noopener">Open in Google Calendar</a><button class="btn sm" data-act="calcopy">Copy link</button><button class="btn ghost sm" data-act="calmake">Make a new link</button></div><p class="meta">Keep the link private. Making a new one stops the old one working.</p>';
 }
 async function calMake() {
   const { data, error } = await sb.rpc('new_cal_token'); if (error) return showToast('Could not connect: ' + error.message);
@@ -607,12 +1067,36 @@ function nextChoices(t) {
   return '<div class="nxq">' + (lastDone ? '🎉 <b>“' + esc(lastDone.text) + '” is done.</b> What happens next?' : '<b>What’s the first step?</b>') + '</div><div class="nxopts">' +
     '<button class="nxo ok" data-act="finish"><span class="nxi">✓</span><span class="nxt"><b>That’s it, task complete</b><small>Move “' + esc(t.title) + '” to Done</small></span><span class="nxc">›</span></button>' +
     '<form class="nxo add" data-form="next"><span class="nxi">＋</span><input name="s" placeholder="Type the next step…" aria-label="Next step" autocomplete="off"><button class="addbtn" type="submit">Add</button></form>' +
-    '<button class="nxo" data-act="nwait" data-d="3"><span class="nxi">⏳</span><span class="nxt"><b>Waiting on someone</b><small>I’ll remind you to follow up in 3 days</small></span><span class="nxc">›</span></button>' +
+    '<button class="nxo" data-act="nwait" data-d="3"><span class="nxi"></span><span class="nxt"><b>Waiting on someone</b><small>I’ll remind you to follow up in 3 days</small></span><span class="nxc">›</span></button>' +
     '<button class="nxo" data-act="sz" data-d="1"><span class="nxi">🌙</span><span class="nxt"><b>Decide tomorrow</b><small>Ask me again tomorrow</small></span><span class="nxc">›</span></button></div>';
 }
 function renderNextSheet() {
   const t = tasks.get(openId.slice(2)); if (!t || cur(t) || t.done) { closeSheet(); return; }
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">Step done</span><button class="btn sm ghost" data-act="close">Close</button></div><div class="nxsheet" data-id="' + esc(t.id) + '"><div class="nxhead">' + catIcon(t, ' md') + '<div><div class="meta">' + esc(t.title) + '</div>' + chainBar(t) + '</div></div>' + nextChoices(t) + '</div>';
+}
+// Category in the task sheet: the person's own list, one tap to pick, "+ New" to make one
+function areaPicker(t) {
+  return '<div class="fld"><span>Category</span><div class="areap">' + areasT().map(a => '<button data-act="area" data-a="' + esc(a[0]) + '" style="--h:' + a[1] + '" class="' + (t.area === a[0] ? 'on' : '') + '">' + areaIcon(a) + esc(a[0]) + '</button>').join('') + (newAreaAt === 'sheet' ? '<input class="newarea" id="snewarea" placeholder="Name, then Enter" maxlength="24" aria-label="New category name">' : '<button class="anew" data-act="newarea" data-at="sheet">＋ New</button>') + '</div></div>';
+}
+let newAreaAt = null;
+const areaIcon = a => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + a[3] + '</svg>';
+let menuArea = null;
+// Menu: filter your open tasks by category. Categories are yours; manage them from here.
+function renderMenu() {
+  const act = active(), A = areasT(), by = new Map([...A, NOCAT].map(a => [a[0], []]));
+  for (const t of act) by.get(catOf(t)[0]).push(t);
+  if (menuArea && !by.has(menuArea)) menuArea = null;
+  const chip = (k, label, n, h, icon) => '<button class="fchip' + ((menuArea || '') === k ? ' on' : '') + '" data-act="marea" data-a="' + esc(k) + '"' + (h != null ? ' style="--h:' + h + '"' : '') + '>' + (icon || '') + esc(label) + '<b>' + n + '</b></button>';
+  const chips = '<div class="fchips">' + chip('', 'All', act.length) + A.map(a => chip(a[0], a[0], by.get(a[0]).length, a[1], areaIcon(a))).join('') + (by.get(NOCAT[0]).length && A.length ? chip(NOCAT[0], 'No category', by.get(NOCAT[0]).length, null) : '') + '<button class="fchip edit" data-act="areas">' + (A.length ? 'Edit' : '＋ Make categories') + '</button></div>';
+  const intro = A.length ? '' : '<div class="mintro"><b>Sort tasks your way.</b><span>Make a few categories, then pick one when you add a task. It’s optional.</span><div class="msug">' + ['Health', 'Money', 'Home', 'Family', 'Work', 'Travel'].map(n => '<button data-act="sugarea" data-a="' + n + '">＋ ' + n + '</button>').join('') + '</div></div>';
+  const list = (menuArea ? by.get(menuArea) : act).sort((x, y) => score(y) - score(x));
+  const groups = !menuArea && A.length ? [...A, NOCAT].filter(a => by.get(a[0]).length).map(a => '<h2 class="mh" style="--h:' + a[1] + '"><span class="mdot"></span>' + esc(a[0]) + ' <small>' + by.get(a[0]).length + '</small></h2><div class="list card">' + by.get(a[0]).sort((x, y) => score(y) - score(x)).map(row).join('') + '</div>').join('') : (list.length ? '<div class="list card">' + list.map(row).join('') + '</div>' : empty('Nothing here', 'Open a task and pick this category, or choose it when you add one.'));
+  return chips + intro + groups;
+}
+// Manage categories: rename, recolour, delete, add
+function renderAreasSheet() {
+  const cnt = n => [...tasks.values()].filter(t => t.area === n && !t.done).length;
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">Categories</span><button class="btn sm ghost" data-act="close">Close</button></div><p class="meta">Yours to name. Tap a colour dot to change it. Deleting one leaves its tasks with no category.</p><div class="alist">' + myAreas.map((a, i) => { const T = areaTuple(a); return '<div class="arow" data-ai="' + i + '" style="--h:' + a.h + '"><button class="adot" data-act="acol" aria-label="Change colour">' + areaIcon(T) + '</button><input data-af="n" value="' + esc(a.n) + '" maxlength="24" aria-label="Category name"><span class="meta">' + cnt(a.n) + ' open</span><button class="adel" data-act="adel" aria-label="Delete ' + esc(a.n) + '">✕</button></div>'; }).join('') + '</div><form class="addst" data-form="area"><input name="s" placeholder="New category, e.g. Work" maxlength="24" aria-label="New category"><button class="btn" type="submit">Add</button></form>';
 }
 function whenPicker(t) {
   const w = whenOf(t);
@@ -620,25 +1104,27 @@ function whenPicker(t) {
 }
 function setWhen(t, w) {
   act(t, '', x => { if (w === 'today') { x.priority = 2; x.snoozeUntil = null; } else if (w === 'date') { x.priority = x.priority === 2 ? 0 : x.priority; if (!x.deadline) x.deadline = addDays(today(), 1); } else { x.priority = x.priority === 2 ? 0 : x.priority; x.deadline = null; } log(x, w === 'today' ? 'Set for today' : w === 'date' ? 'Set for ' + fmt(x.deadline) : 'Moved to Anytime'); });
-  showToast(w === 'today' ? '🔥 On Today: ' + t.title : w === 'date' ? '📅 ' + t.title + ': ' + fmt(t.deadline) : '🗂️ Moved to Anytime', true);
+  showToast(w === 'today' ? 'On Today: ' + t.title : w === 'date' ? t.title + ': ' + fmt(t.deadline) : 'Moved to Anytime', true);
   if (openId === t.id) { renderSheet(); if (w === 'date') setTimeout(() => $('#sheet .wdate')?.showPicker?.(), 50); }
 }
 function hero(t) {
   const n = t.steps.length, nd = t.steps.filter(s => s.done).length, age = daysSince(t.created || now()), last = [...t.steps].filter(s => s.doneAt).sort((a, b) => b.doneAt - a.doneAt)[0];
   const ago = d => d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
-  return '<div class="hero">' + catIcon(t, ' lg') + '<div class="hring">' + ring(nd, n, 46) + '<b>' + (n ? Math.round(nd / n * 100) : 0) + '%</b></div><div class="hst"><b>' + nd + ' of ' + n + ' steps</b><span>' + catOf(t)[0] + ' · started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
+  return '<div class="hero" style="--h:' + catOf(t)[1] + '">' + waffle(t, 64, ' big') + '<div class="hst"><b>' + nd + ' of ' + n + ' squares</b><span>' + (t.area ? esc(catOf(t)[0]) + ' · ' : '') + 'started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
 }
 function renderSheet() {
   if (openId === '_import') return renderImport();
   if (openId === '_settings') return renderSettings();
+  if (openId === '_areas') return renderAreasSheet();
+  if (openId.startsWith('_cast')) return castSheet(openId.slice(5));
   if (openId.startsWith('_h')) return renderHabitSheet();
   if (openId.startsWith('_n')) return renderNextSheet();
   const t = tasks.get(openId); if (!t) { closeSheet(); return; }
   const op = others(), c = cur(t), canEdit = t.from === me;
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
-  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + whenPicker(t) + who +
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + whenPicker(t) + areaPicker(t) + who +
     '<h2>Steps <small>' + (t.steps.filter(x => !x.done).length > 1 ? t.steps.filter(x => !x.done).length + ' to go, in order' : 'add as many as you like') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
-    '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark whole chain done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
+    '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark the whole thing done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
 }
 function sheetEdit(fn, rerender) { const t = tasks.get(openId); if (!t) return; fn(t); persist(t, true); if (rerender) renderSheet(); }
@@ -648,11 +1134,13 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act; if (a === 'szd' || a === 'brief') return;
   const host = b.closest('[data-id]'); const t = host ? tasks.get(host.dataset.id) : (openId && b.closest('#sheet') ? tasks.get(openId) : null); const sid = b.closest('[data-sid]')?.dataset.sid;
   if (openId?.startsWith('_n') && ['nwait', 'sz'].includes(a)) setTimeout(closeSheet, 0);
+  if (a.startsWith('cine')) { if (a === 'cinech') { document.querySelector('.serve')?.remove(); if (openId?.startsWith('_cast')) closeSheet(); return playChapter(+b.dataset.i); } return cine && cineAct(a, b); }
+  if (a === 'qarea' || a === 'newarea' && b.dataset.at === 'q') { if (a === 'qarea') { qArea = qArea === b.dataset.a ? null : b.dataset.a; renderParse(); $('#qin').focus(); } else { newAreaAt = 'q'; renderParse(); setTimeout(() => $('#qnewarea')?.focus(), 20); } return; }
   if (a === 'qw') { qWhen = b.dataset.w; if (qWhen !== 'date') qDate = null; renderParse(); if (qWhen === 'date' && $('#qdate')) { $('#qdate').focus(); try { $('#qdate').showPicker(); } catch {} } else $('#qin').focus(); return; }
   if (a.startsWith('b-')) return buddyAct(a, b);
   if (a.startsWith('h-')) { if (b.closest('#bub')) buddyAnswered(b); return habitAct(a, b); }
   if (b.closest('#bub')) buddyAnswered(b);
-  if (a === 'done') { const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); } }
+  if (a === 'done') { const r = b.getBoundingClientRect(), tt = tasks.get(b.closest('[data-id]')?.dataset.id); burst(r.left + r.width / 2, r.top + r.height / 2, 10, topIcon(tt ? toppingFor(tt) : 'honey')); setTimeout(chomp, 250); const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); } }
   switch (a) {
     case 'done': return completeStep(t, cur(t)?.kind === 'wait' ? 'Reply received' : 'Done');
     case 'nudge': return nudge(t);
@@ -672,10 +1160,25 @@ document.addEventListener('click', async e => {
     case 'import': return openImport();
     case 'more': showMore = !showMore; return render();
     case 'wins': showWins = !showWins; return render();
+    case 'go-today': location.hash = 'today'; return;
+    case 'tryTop': return tryTop(b.dataset.k);
+    case 'castopen': return openSheet('_cast' + b.dataset.k);
+    case 'castlock': { const c = CAST.find(x => x.k === b.dataset.k); return showToast('Someone new arrives in chapter ' + c.ch + ', at ' + c.at + ' waffles served.'); }
+    case 'lockTop': { const x = TOPS.find(y => y[0] === b.dataset.k); return showToast(x[1] + ' unlocks at ' + x[2] + ' waffles served. ' + (x[2] - served().length) + ' to go.'); }
+    case 'svx': document.querySelector('.serve')?.remove(); return;
+    case 'brunchx': try { localStorage.setItem('waffle.brunch', weekStart(today())); } catch {} return render();
     case 'hint': try { localStorage.setItem('chains.hint', '1'); } catch {} return render();
     case 'later': menuId = menuId === t.id ? null : t.id; return renderSheet();
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);
     case 'when': return setWhen(t, b.dataset.w);
+    case 'area': return sheetEdit(x => { x.area = x.area === b.dataset.a ? null : b.dataset.a; }, true);
+    case 'marea': menuArea = b.dataset.a || null; render(); return;
+    case 'areas': return openSheet('_areas');
+    case 'sugarea': addArea(b.dataset.a); return render();
+    case 'newarea': newAreaAt = b.dataset.at; if (newAreaAt === 'sheet') renderSheet(); else renderParse(); setTimeout(() => $(newAreaAt === 'sheet' ? '#snewarea' : '#qnewarea')?.focus(), 20); return;
+    case 'qarea': qArea = qArea === b.dataset.a ? null : b.dataset.a; renderParse(); $('#qin').focus(); return;
+    case 'acol': { const i = +b.closest('[data-ai]').dataset.ai, a = myAreas[i]; a.h = AREA_HUES[(AREA_HUES.indexOf(a.h) + 1) % AREA_HUES.length]; saveAreas(); renderSheet(); render(); return; }
+    case 'adel': { const i = +b.closest('[data-ai]').dataset.ai, n = myAreas[i].n; myAreas.splice(i, 1); saveAreas(); for (const x of tasks.values()) if (x.area === n) { x.area = null; persist(x, true); } if (menuArea === n) menuArea = null; renderSheet(); render(); showToast('Deleted ' + n); return; }
     case 'nxopen': return openSheet('_n' + t.id);
     case 'calmake': return calMake();
     case 'calcopy': navigator.clipboard?.writeText(calUrl(profile.calendar)).then(() => showToast('Link copied')); return;
@@ -684,7 +1187,7 @@ document.addEventListener('click', async e => {
     case 'up': case 'dn': return sheetEdit(x => { const i = x.steps.findIndex(s => s.id === sid), j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= x.steps.length) return; [x.steps[i], x.steps[j]] = [x.steps[j], x.steps[i]]; enter(cur(x)); }, true);
     case 'del': return sheetEdit(x => { snap(x, 'Step deleted'); x.steps = x.steps.filter(s => s.id !== sid); enter(cur(x)); }, true);
     case 'delete': if (!delArm) { delArm = true; return renderSheet(); } snap(t, 'Deleted ' + t.title); drop(t.id); openId = null; $('#scrim').hidden = true; return;
-    case 'share': { const f = families.find(x => x.id === b.dataset.fid); const url = inviteUrl(f); const text = 'Join our family on Chain Tracker, so we can share tasks: ' + url; if (navigator.share) { try { await navigator.share({ text }); } catch {} } else { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } return; }
+    case 'share': { const f = families.find(x => x.id === b.dataset.fid); const url = inviteUrl(f); const text = 'Join our family on Waffle, so we can share tasks: ' + url; if (navigator.share) { try { await navigator.share({ text }); } catch {} } else { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } return; }
     case 'linkcode': { const { data, error } = await sb.rpc('new_link_code'); if (error) return showToast('Could not make a code: ' + error.message); const msg = 'LINK ' + data; $('#linkbox').innerHTML = '<p>Send this message to the bot within 30 minutes:</p><div class="codebox">' + esc(msg) + '</div><p><a class="btn go sm" href="https://wa.me/' + esc(cfg.botNumber) + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">Open WhatsApp</a></p><p class="meta">Once it replies, close and reopen settings to see it linked.</p>'; return; }
     case 'unlink': await sb.rpc('unlink_whatsapp'); await loadProfile(); return renderSettings();
     case 'signout': await sb.auth.signOut(); location.href = '/'; return;
@@ -696,6 +1199,7 @@ document.addEventListener('change', async e => {
   if (el.id === 'imfile' && el.files.length) { const f = el.files[0]; return importText(await f.text(), f.name); }
   if (el.dataset.act === 'brief') { await sb.from('profiles').update({ brief: el.checked }).eq('id', me); profile.brief = el.checked; return; }
   if (el.dataset.act === 'szd' && el.value) { const t = tasks.get(el.closest('[data-id]')?.dataset.id || openId); return snoozeTo(t, el.value); }
+  if (el.dataset.af) { const i = +el.closest('[data-ai]').dataset.ai, old = myAreas[i].n, n = el.value.trim().slice(0, 24); if (!n || n === old) return; myAreas[i].n = n; saveAreas(); for (const x of tasks.values()) if (x.area === old) { x.area = n; persist(x, true); } if (menuArea === old) menuArea = n; render(); return; }
   if (!openId || openId[0] === '_') return;
   if (el.dataset.f === 'to') { sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
   if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') { x.deadline = okDate(el.value) ? el.value : null; setTimeout(renderSheet, 0); } else if (f === 'title') x.title = el.value.trim() || x.title; else x[f] = el.value; }); }
@@ -706,9 +1210,11 @@ document.addEventListener('submit', async e => {
   if (f.id === 'qa') {
     const v = $('#qin').value.trim(); if (!v) return; const p = parseQuick(v, today()); const to = $('#qfor').value || me;
     const q = quickWhen(p), pr = q.w === 'today' ? 2 : p.priority === 2 ? 0 : p.priority, dl = q.w === 'date' ? q.date || addDays(today(), 1) : q.w === 'today' ? p.deadline : null;
-    const t = newTask({ title: p.title, from: me, to, deadline: dl, priority: pr, steps: p.steps }, today(), me);
-    $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = null; addOpen = false; persist(t); renderParse(); $('#qbtn').hidden = true;
-    if (to === me) { showToast(q.w === 'today' ? '🔥 Added to Today' : q.w === 'date' ? '📅 Added for ' + fmt(dl) : '🗂️ Added to Anytime', true); return; }
+    let title = p.title, area = qArea; const tag = title.match(/(?:^|\s)#([\p{L}\p{N}_-]{2,24})/u);
+    if (tag) { const m = myAreas.find(a => a.n.toLowerCase() === tag[1].toLowerCase()); if (m) { area = area || m.n; title = title.replace(tag[0], '').trim() || title; } }
+    const t = newTask({ title, from: me, to, deadline: dl, priority: pr, steps: p.steps }, today(), me); t.area = area || null;
+    $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = qArea = null; newAreaAt = null; addOpen = false; persist(t); renderParse(); $('#qbtn').hidden = true; ironPop('Fresh waffle', t.title);
+    if (to === me) { showToast(q.w === 'today' ? 'Added to Today' : q.w === 'date' ? 'Added for ' + fmt(dl) : 'Added to Anytime', true); return; }
     showToast(to !== me ? 'Asked ' + nameOf(to) + '. Follow it under Family.' : 'Added ' + t.title);
     if (!['home', 'today', 'all'].includes(view)) location.hash = 'home';
     return;
@@ -716,26 +1222,35 @@ document.addEventListener('submit', async e => {
   if (f.id === 'emailForm' || f.id === 'phoneForm') return;
   const v = f.s?.value || '';
   if (f.dataset.form === 'habit') return habitSubmit(f);
+  if (f.dataset.form === 'area') { if (addArea(v)) { renderSheet(); render(); setTimeout(() => $('#sheet [data-form=area] input')?.focus(), 20); } return; }
   if (f.dataset.form === 'fam') { const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create family: ' + error.message); await loadFamilies(); render(); return; }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
-  if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); if (!v.trim()) return f.s.focus(); addNext(t, v); if (openId?.startsWith('_n')) closeSheet(); }
-  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
+  if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); if (!v.trim()) return f.s.focus(); addNext(t, v); ironPop('New square', t.title); if (openId?.startsWith('_n')) closeSheet(); }
+  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); ironPop(splitSteps(v).length > 1 ? splitSteps(v).length + ' new squares' : 'New square', tasks.get(openId)?.title || ''); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
 });
 $('#qin').addEventListener('focus', renderParse);
 $('#addBtn').onclick = () => toggleAdd();
 $('#qin').addEventListener('keydown', e => { if (e.key === 'Escape') { $('#qin').value = ''; toggleAdd(false); } });
-$('#parse').addEventListener('mousedown', e => { if (e.target.closest('[data-act=qw]')) e.preventDefault(); });
+$('#parse').addEventListener('mousedown', e => { if (e.target.closest('[data-act=qw],[data-act=qarea],[data-act=newarea]')) e.preventDefault(); });
+// Enter in a "new category" box makes it and selects it; it never submits the task
+document.addEventListener('keydown', e => {
+  if (!e.target.matches?.('.newarea')) return;
+  if (e.key === 'Escape') { newAreaAt = null; e.target.id === 'qnewarea' ? renderParse() : renderSheet(); return; }
+  if (e.key !== 'Enter') return; e.preventDefault();
+  const n = addArea(e.target.value), q = e.target.id === 'qnewarea'; newAreaAt = null;
+  if (q) { if (n) qArea = n; renderParse(); $('#qin').focus(); } else { if (n) sheetEdit(x => { x.area = n; }, true); else renderSheet(); }
+});
 $('#parse').addEventListener('change', e => { if (e.target.id === 'qdate' && okDate(e.target.value)) { qDate = e.target.value; qWhen = 'date'; renderParse(); $('#qin').focus(); } });
 $('#qin').addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.id !== 'qdate') renderParse(); }, 150));
 $('#qin').addEventListener('input', () => { const ty = !!$('#qin').value.trim(); $('#qfor').hidden = !others().length || !ty; $('#qbtn').hidden = !ty; renderParse(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (openId) closeSheet(); else if (menuId) { menuId = null; render(); } } else if ((e.key === 'n' || e.key === '/') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !openId && me) { e.preventDefault(); $('#qin').focus(); } else if (e.key === 'Enter' && e.target.matches('.ev')) { e.target.click(); } });
+document.addEventListener('keydown', e => { if (cine && e.key === 'ArrowRight') return cineGo(cine.k + 1); if (cine && e.key === 'ArrowLeft') return cineGo(cine.k - 1); if (e.key === 'Escape') { if (cine) return cineClose(); if (openId) closeSheet(); else if (menuId) { menuId = null; render(); } } else if ((e.key === 'n' || e.key === '/') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !openId && me) { e.preventDefault(); $('#qin').focus(); } else if (e.key === 'Enter' && e.target.matches('.ev')) { e.target.click(); } });
 $('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeSheet(); });
 $('#gear').onclick = async () => { await loadProfile(); openSheet('_settings'); };
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { view = h; menuId = null; render(); scrollTo(0, 0); } });
 let lastDay = today(); setInterval(() => { if (today() !== lastDay) { lastDay = today(); curPlan = null; render(); } }, 60000);
 
 /* ---------- boot ---------- */
-async function loadProfile() { const { data } = await sb.rpc('me'); profile = data || profile || { name: '' }; if (me) people.set(me, profile.name || 'You'); }
+async function loadProfile() { loadAreas().then(() => { if (mode !== 'loading') render(); }); const { data } = await sb.rpc('me'); profile = data || profile || { name: '' }; if (me) people.set(me, profile.name || 'You'); }
 function showAuth() {
   $('#app').hidden = true; $('#auth').hidden = false;
   const join = new URLSearchParams(location.search).get('join'); if (join) { localStorage.setItem('chains.join', join); $('#joinNote').hidden = false; }
