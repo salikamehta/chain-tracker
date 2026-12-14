@@ -440,8 +440,21 @@ function renderHome() {
   // 3. habits as waffle stacks, 4. what's in the oven
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
   const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>In the oven <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + waffle(t, 46) + '<em class="cnt">' + nd + '/' + n + '</em></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
-  // wide screens: plate and habits on the left, what's in the oven on the right
-  return minis + '<div class="hgrid"><div class="hcol">' + plate(rise(), true) + brunchCard(false) + renderHabits() + '</div><div class="hcol">' + cards + '</div></div>';
+  if (!isWide()) return minis + plate(rise(), true) + brunchCard(false) + renderHabits() + cards;
+  // Wide screens: calm two columns. Counts already sit in the sidebar. In the oven is a slim list, habits are one line each.
+  const oven = chains.length ? '<h3 class="sh">In the oven <a href="#all">All ' + act.length + '</a></h3><div class="oven">' + chains.slice(0, 5).map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length, c = cur(t); return '<div class="ovr" data-id="' + esc(t.id) + '" data-act="open" role="button" tabindex="0"><div class="ovt"><b>' + esc(t.title) + '</b>' + (c && !isAuto(t, c) ? '<span>' + esc(c.text) + '</span>' : '') + '</div><div class="ovp"><i style="width:' + Math.round(nd / Math.max(1, n) * 100) + '%"></i></div><em>' + nd + '/' + n + '</em></div>'; }).join('') + '</div>' : '';
+  return '<div class="hgrid"><div class="hcol">' + plate('', true) + brunchCard(false) + habitsSlim() + '</div><div class="hcol">' + oven + '</div></div>';
+}
+const isWide = () => matchMedia('(min-width:1100px)').matches;
+matchMedia('(min-width:1100px)').addEventListener?.('change', () => { if (view === 'home') render(); });
+function habitsSlim() {
+  const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
+  if (!list.length) return '<h3 class="sh">Habits <button class="hadd" data-act="h-new">＋ New</button></h3><button class="hempty" data-act="h-new">Add a habit you want to keep. Each day you do it fills a pocket with honey.</button>';
+  return '<h3 class="sh">Habits <span class="shs">this week</span><button class="hadd" data-act="h-new">＋ New</button></h3><div class="hslim">' + list.map(h => {
+    const s = hStats(h, T), hot = s.streak >= 2;
+    return '<div class="hsl' + (s.doneToday ? ' today' : '') + '" data-hid="' + esc(h.id) + '"><button class="hsn" data-act="h-open" title="Open month view"><b>' + esc(h.title) + '</b><small>' + (hot ? s.streak + '-' + s.unit + ' streak' : s.wk + ' of ' + s.goal + ' this week') + '</small></button>' + waffleGrid(h, T, 1) +
+      '<button class="hsck' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>';
+  }).join('') + '</div>';
 }
 
 // Today's plate: one waffle for the whole day. Done squares are syruped (with that task's topping on the plate),

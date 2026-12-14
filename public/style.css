@@ -1444,3 +1444,29 @@ button.chip.rmdwa{border:0;cursor:pointer;font:inherit;font-size:inherit}
   .wrap.wide .chains{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));overflow:visible;scroll-snap-type:none;margin:0;padding:2px 0 10px}
   .wrap.wide .chains>*{width:auto;min-width:0}
 }
+
+/* Wide Home v2: calm. Slim In-the-oven list, one-line habits */
+@media(min-width:1100px){
+  .wrap.wide .hgrid{gap:48px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .wrap.wide .sh{margin-top:28px}
+  .wrap.wide .hcol:last-child .sh:first-child{margin-top:0}
+}
+.oven{display:grid}
+.ovr{display:grid;grid-template-columns:minmax(0,1fr) 90px 34px;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.ovr:last-child{border-bottom:0}
+.ovr:hover .ovt b{color:var(--acc)}
+.ovt{min-width:0;display:grid;gap:2px}
+.ovt b{font-weight:550;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovt span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovp{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.ovp i{display:block;height:100%;background:linear-gradient(90deg,#f0b860,#e08a1e);border-radius:2px}
+.ovr em{font-style:normal;font-size:12px;color:var(--mute);text-align:right}
+.hslim{display:grid}
+.hsl{display:grid;grid-template-columns:minmax(0,1fr) 150px 30px;align-items:center;gap:14px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.hsl:last-child{border-bottom:0}
+.hsn{border:0;background:none;padding:0;text-align:left;cursor:pointer;color:var(--ink);font:inherit;min-width:0;display:grid;gap:1px}
+.hsn b{font-weight:550;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsn small{font-size:12px;color:var(--mute)}
+.hsck{width:28px;height:28px;border-radius:50%;border:1.5px solid #e2b671;background:none;color:#e2b671;display:grid;place-items:center;cursor:pointer;padding:0}
+.hsck.on{background:linear-gradient(180deg,#ffcf5a,#e8920f);border-color:#d98208;color:#fff}
+@media(min-width:1100px){.wrap.wide .hgrid{margin-top:22px}}
