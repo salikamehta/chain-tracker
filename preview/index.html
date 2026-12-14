@@ -485,6 +485,78 @@ body[data-view=home] .qa{margin-top:14px}
 .ask .nxq{font-size:14px}
 .wchip.pull{height:28px;margin-top:8px;font-size:12.5px;padding:0 10px}
 
+/* ---------- v3 home: lead with the next thing, little text, quiet game layer ---------- */
+.addb{height:38px;padding:0 16px 0 12px;border:0;border-radius:12px;background:linear-gradient(135deg,#5b6cff,#8b5cf6);color:#fff;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(91,108,255,.3);transition:transform .15s,box-shadow .15s}
+.addb span{font-size:19px;line-height:1;font-weight:500;transition:transform .2s}
+.addb:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(91,108,255,.38)}
+.addb.on span{transform:rotate(45deg)}
+.qa{animation:drop .22s cubic-bezier(.2,.8,.3,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+body[data-view=home] #vt{display:block}
+body[data-view=home] h1{font-size:24px}
+.head .goal{background:none;box-shadow:none;padding:0}
+.lvl{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.lvl b{font-weight:700;color:var(--ink);font-size:12.5px;letter-spacing:.02em}
+.xpbar{width:64px;height:6px;border-radius:3px;background:light-dark(#e7e5f3,#26263a);overflow:hidden}
+.xpbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#5b6cff,#a78bfa);transition:width .8s cubic-bezier(.2,.8,.3,1)}
+.lvl.gain .xpbar{box-shadow:0 0 0 3px rgba(139,92,246,.18),0 0 14px rgba(139,92,246,.45);transition:box-shadow .3s}
+.xpf{position:fixed;z-index:41;transform:translate(-50%,-50%);font-size:13px;font-weight:700;color:#7c5cff;pointer-events:none;animation:xpf 1.05s cubic-bezier(.2,.7,.3,1) forwards;text-shadow:0 1px 0 var(--bg)}
+@keyframes xpf{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}20%{opacity:1;transform:translate(-50%,-80%) scale(1.05)}100%{opacity:0;transform:translate(-50%,-230%)}}
+.conf{width:5px;height:5px;border-radius:50%}
+@media(max-width:520px){.addb{height:36px;padding:0 13px 0 10px}.lvl .xpbar{width:44px}}
+.up2{margin-top:16px;padding:18px;border-radius:22px;background:var(--bg);box-shadow:0 1px 2px rgba(20,24,40,.04),0 10px 30px light-dark(hsl(var(--h,250) 60% 50% / .1),rgba(0,0,0,.35));position:relative;overflow:hidden}
+.up2::before{content:'';position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,hsl(var(--h,250) 70% 62%),hsl(calc(var(--h,250) + 40) 70% 66%))}
+.up2.calm{text-align:center;color:var(--mute)}
+.u2top{display:flex;gap:14px;align-items:center;cursor:pointer}
+.u2txt{display:grid;gap:2px;min-width:0}
+.u2task{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u2step{font-size:19px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.u2bar{margin:12px 0 0 54px}
+.u2btns{display:flex;gap:8px;margin-top:16px}
+.u2btns .bigbtn{flex:1;height:46px;border-radius:14px;font-size:15px}
+.ib{width:46px;height:46px;flex:none;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-size:17px}
+.ib:hover{border-color:var(--mute)}
+.queue{margin-top:10px}
+.qrow{display:flex;align-items:center;gap:12px;padding:11px 14px}
+.qrow+.qrow{border-top:1px solid var(--line)}
+.qrow .tick{margin:0}
+.qt{flex:1;font-size:14.5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qmore{display:block;padding:10px 14px 12px 48px;font-size:13px;color:var(--mute);text-decoration:none;border-top:1px solid var(--line)}
+.tiles2{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.t2{display:grid;justify-items:center;gap:2px;padding:12px 4px 10px;border-radius:16px;text-decoration:none;color:var(--ink);background:var(--bg);box-shadow:var(--shadow);transition:transform .15s}
+.t2:hover{transform:translateY(-2px)}
+.t2 .ti{width:30px;height:30px;margin:0 0 4px;color:light-dark(hsl(var(--h) 60% 42%),hsl(var(--h) 70% 72%));background:light-dark(hsl(var(--h) 85% 94%),hsl(var(--h) 30% 20%))}
+.t2 b{font-size:20px;font-weight:700;line-height:1.1}
+.t2 span:last-child{font-size:11.5px;color:var(--mute)}
+.hrings{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}
+.hrings::-webkit-scrollbar{display:none}
+.hr2{flex:none;display:grid;justify-items:center;gap:6px;width:68px}
+.hrb{position:relative;width:64px;height:64px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:transform .15s}
+.hrb:active{transform:scale(.92)}
+.hrb svg{width:64px;height:64px;transform:rotate(-90deg)}
+.hrb .trk{fill:none;stroke:light-dark(hsl(var(--h) 40% 92%),hsl(var(--h) 18% 22%));stroke-width:6}
+.hrb .prg{fill:none;stroke:hsl(var(--h) 70% 58%);stroke-width:6;stroke-linecap:round;transition:stroke-dasharray .6s cubic-bezier(.2,.8,.3,1)}
+.hre{position:absolute;inset:11px;border-radius:50%;display:grid;place-items:center;font-size:21px;background:var(--bg);transition:background .25s}
+.hr2.on .hre{background:light-dark(hsl(var(--h) 85% 92%),hsl(var(--h) 35% 24%))}
+.hr2.full .hrb{filter:drop-shadow(0 0 8px hsl(var(--h) 80% 60% / .45))}
+.hrn{border:0;background:none;padding:0;cursor:pointer;font-size:12px;text-align:center;line-height:1.25;color:var(--ink);max-width:68px;overflow:hidden;text-overflow:ellipsis}
+.hrn small{display:block;color:var(--mute);font-size:11px}
+.hr2.add .hre{background:none;border:1.5px dashed var(--line);color:var(--mute);inset:6px}
+.hr2.add .hrn{color:var(--mute)}
+.pal{filter:drop-shadow(0 6px 10px rgba(80,50,20,.22))}
+.pal .ears{transform-origin:32px 20px;animation:ears 5s ease-in-out infinite}
+@keyframes ears{0%,90%,100%{transform:none}94%{transform:scaleY(.94)}}
+.pal .eyes{transform-origin:32px 26px}
+.bub.quip{width:auto;max-width:min(290px,calc(100vw - 100px));padding:11px 14px;font-size:14px}
+.bub .say{margin:0;line-height:1.45}
+.u2task{display:flex;align-items:center;gap:8px}
+.u2task>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib.txt{width:auto;padding:0 16px;font-size:14px;font-weight:500;color:var(--ink)}
+.hr2{width:76px}
+.hrn{max-width:76px}
+.hrn span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hr2{align-content:start}
+
 .pv{background:var(--faint);color:var(--mute);font-size:13px;padding:8px max(16px,4vw);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pv button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 </style>
 </head>
@@ -520,6 +592,7 @@ body[data-view=home] .qa{margin-top:14px}
     <header class="head">
       <div><div class="hello" id="hello"></div><h1 id="vt">Today</h1><div class="date" id="date"></div></div>
       <div class="goal" id="goal" hidden></div>
+      <button class="addb" id="addBtn" type="button" aria-expanded="false"><span aria-hidden="true">+</span> Add</button>
       <button class="icon" id="gear" type="button" aria-label="Settings">⚙︎</button>
     </header>
     <div class="week" id="week" hidden></div>
@@ -965,11 +1038,11 @@ function completeStep(t, verb) {
   if (n) { justDid = { id: t.id, msg: nd + ' of ' + t.steps.length + ' steps done' + (left === 1 ? '. One to go.' : '. Next: ' + n.text) }; setTimeout(() => { if (justDid?.id === t.id) { justDid = null; render(); } }, 6000); render(); }
   const g = goalN(), w = wins(today()).length;
   showToast(w === g ? 'Daily goal met: ' + g + ' steps today' : n ? 'Step done' : 'Step done', true); pulse(t.id);
-  if (!n && !t.done) setTimeout(() => openSheet('_n' + t.id), 450);
+  if (!n && !t.done) setTimeout(() => openSheet('_n' + t.id), 450); else buddySay(pickLine(w === g ? QUIPS.goal : QUIPS.step));
 }
 function nudge(t) { act(t, 'Follow-up logged. Reminding you again in 3 days.', x => { const c = cur(x); c.nudges++; c.followUp = addDays(today(), 3); log(x, 'Followed up on: ' + c.text); }); }
 function snoozeTo(t, d) { menuId = null; act(t, 'Snoozed until ' + fmt(d), x => { x.snoozeUntil = d; log(x, 'Snoozed until ' + d); }); }
-function finish(t) { act(t, 'Finished “' + t.title + '” in ' + t.steps.length + ' step' + (t.steps.length === 1 ? '' : 's'), x => { x.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = now(); } }); x.done = true; x.doneAt = now(); log(x, 'Completed'); }); }
+function finish(t) { setTimeout(() => buddySay(pickLine(QUIPS.finish)), 400); act(t, 'Finished “' + t.title + '” in ' + t.steps.length + ' step' + (t.steps.length === 1 ? '' : 's'), x => { x.steps.forEach(s => { if (!s.done) { s.done = true; s.doneAt = now(); } }); x.done = true; x.doneAt = now(); log(x, 'Completed'); }); }
 function addNext(t, text) { const parts = splitSteps(text); if (!parts.length) return; act(t, '', x => { parts.forEach((p, i) => { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); x.steps.push(s); if (i === 0) enter(s); log(x, 'Added step: ' + s.text); }); }); showToast(parts.length > 1 ? parts.length + ' steps added. Next up: ' + parts[0] : 'Next up: ' + parts[0], true); pulse(t.id); }
 function poke(t) { act(t, 'Nudged ' + nameOf(t.to) + '. It shows on their Today list.', x => { x.nudgedAt = now(); x.nudgedBy = me; log(x, 'Sent a nudge'); }); }
 function pulse(id) { requestAnimationFrame(() => { const el = document.querySelector('[data-card="' + CSS.escape(id) + '"]'); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }); }
@@ -1158,7 +1231,7 @@ function goalRing(n, g) {
 function render() {
   if (!me) return;
   const T = today();
-  $('#date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#date').textContent = new Date().toLocaleDateString(undefined, view === 'home' ? { day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' });
   const act = active(), td = act.filter(inToday), wt = act.filter(t => cur(t)?.kind === 'wait');
   const famN = [...tasks.values()].filter(t => t.to === me && t.from !== me && !t.done).length;
   const qf = $('#qfor'), op = others(), qv = qf.value;
@@ -1169,7 +1242,8 @@ function render() {
   $('#btabs').innerHTML = ['home', 'all', 'family', 'done'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'anytime', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
   $('#sfoot').innerHTML = '<button class="lnk" data-act="import">Bring in bills</button><span class="lnk" id="sync2">' + esc(syncText) + '</span>';
   $('.foot').innerHTML = '<a class="lnk" href="#done">Done</a><button class="lnk" data-act="import">Bring in bills</button><span id="sync">' + esc(syncText) + '</span>';
-  $('#vt').textContent = VIEWS[view];
+  $('#vt').textContent = view === 'home' ? new Date().toLocaleDateString(undefined, { weekday: 'long' }) : VIEWS[view];
+  $('#qa').hidden = !addOpen; if (!addOpen) $('#parse').hidden = true; $('#addBtn').setAttribute('aria-expanded', addOpen); $('#addBtn').classList.toggle('on', addOpen);
   const hr = new Date().getHours(), fn = /^you$/i.test(profile?.name || '') ? '' : (profile?.name || '').split(' ')[0];
   document.body.dataset.view = view;
   $('#hello').innerHTML = view !== 'home' ? '<a href="#home" class="back">‹ Home</a>' : '';
@@ -1177,8 +1251,8 @@ function render() {
   if (mode === 'loading') { $('#view').innerHTML = '<div class="empty">Loading…</div>'; return; }
   // progress: today's goal ring + a forgiving 7-day strip (no streaks to lose)
   const w = wins(T).length, g = goalN(), gl = $('#goal');
-  gl.hidden = view !== 'today';
-  renderBuddy(); gl.innerHTML = goalRing(w, g) + '<span><b>' + w + ' of ' + g + '</b><br>' + (w >= g ? 'goal met 🎉' : 'steps today') + '</span>';
+  gl.hidden = view !== 'home'; gl.innerHTML = levelChip();
+  renderBuddy();
   const days = []; for (let i = 6; i >= 0; i--) { const d = addDays(T, -i); days.push({ d, on: wins(d).length > 0 }); }
   const active7 = days.filter(x => x.on).length, wk = $('#week');
   wk.hidden = view !== 'today' || !tasks.size;
@@ -1190,10 +1264,10 @@ function render() {
 }
 /* ---------- Home: one glance at everything, tap through ---------- */
 const TILES = [
-  { k: 'today', label: 'Today', sub: 'urgent or due', h: 12, icon: IC.today },
-  { k: 'upcoming', label: 'Coming up', sub: 'on a date', h: 205, icon: IC.upcoming },
-  { k: 'anytime', label: 'Anytime', sub: 'no rush', h: 152, icon: IC.anytime },
-  { k: 'waiting', label: 'Waiting on others', sub: '', h: 38, icon: IC.waiting },
+  { k: 'today', short: 'Today', label: 'Today', sub: 'urgent or due', h: 12, icon: IC.today },
+  { k: 'upcoming', short: 'Dated', label: 'Coming up', sub: 'on a date', h: 205, icon: IC.upcoming },
+  { k: 'anytime', short: 'Anytime', label: 'Anytime', sub: 'no rush', h: 152, icon: IC.anytime },
+  { k: 'waiting', short: 'Waiting', label: 'Waiting on others', sub: '', h: 38, icon: IC.waiting },
 ];
 function tileItems(k) {
   const T = today(), act = active();
@@ -1202,23 +1276,34 @@ function tileItems(k) {
   if (k === 'waiting') return act.filter(t => cur(t)?.kind === 'wait').map(t => cur(t).who ? whoLabel(cur(t).who) + ': ' + t.title : t.title);
   return act.filter(t => t.deadline && t.deadline > T).sort((a, b) => a.deadline.localeCompare(b.deadline)).map(t => relDay(t.deadline, T).replace(/^./, c => c.toUpperCase()) + ' · ' + t.title);
 }
+// Levels: every step done is +10 XP, every habit tick +5. A quiet game layer, not a scoreboard.
+function xpNow() {
+  let x = 0; for (const t of tasks.values()) if (mine(t)) for (const st of t.steps) if (st.done) x += 10;
+  for (const h of habits.values()) x += 5 * h.days.length;
+  return x;
+}
+const levelOf = x => { let lv = 1, need = 100, base = 0; while (x >= base + need) { base += need; lv++; need = Math.round(need * 1.25); } return { lv, into: x - base, need }; };
+function levelChip() { const L = levelOf(xpNow()); return '<span class="lvl" title="' + L.into + ' of ' + L.need + ' XP to level ' + (L.lv + 1) + '"><b>Lv ' + L.lv + '</b><span class="xpbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></span></span>'; }
+
 function renderHome() {
-  const T = today(), act = active(), w = wins(T).length, g = goalN(), left = Math.max(0, g - w);
-  const hr = new Date().getHours(), fn = /^you$/i.test(profile?.name || '') ? '' : (profile?.name || '').split(' ')[0];
-  const days = []; for (let i = 6; i >= 0; i--) { const d = addDays(T, -i); days.push({ d, n: wins(d).length }); }
-  const on7 = days.filter(x => x.n).length, max = Math.max(3, ...days.map(x => x.n));
-  let next = ranked(act.filter(inToday)).find(t => cur(t)) || null, spare = false;
+  const T = today(), act = active();
+  const todayList = ranked(act.filter(inToday));
+  let next = todayList.find(t => cur(t)) || null, spare = false;
   if (!next) { next = act.filter(isAnytime).sort((a, b) => score(b) - score(a))[0] || null; spare = !!next; }
   const c = next && cur(next);
   let i = 0; const rise = () => ' style="--i:' + (i++) + '"';
-  const hero = '<section class="hero2 rise"' + rise() + '><div class="hgt"><div class="hello2">' + (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + (fn ? ', ' + esc(fn) : '') + '</div><div class="big">' + (w >= g ? 'Daily goal met 🎉' : left === g ? 'Let’s get one step done' : left + ' more step' + (left > 1 ? 's' : '') + ' to your goal') + '</div><div class="hsub">' + w + ' done today · active ' + on7 + ' of the last 7 days</div></div><div class="gring">' + goalRing(w, g) + '<b>' + w + '<small>/' + g + '</small></b></div></section>';
-  const up = next ? '<section class="upnext rise"' + rise() + ' data-id="' + esc(next.id) + '" style="--h:' + catOf(next)[1] + ';--i:' + (i - 1) + '"><div class="ulabel">' + (spare ? 'Nothing urgent today · got a few minutes?' : 'Up next') + '</div><div class="ubody" data-act="open">' + catIcon(next, ' md') + '<div><div class="utask">' + esc(next.title) + (chainBar(next) ? ' ' + chainBar(next) : '') + '</div><div class="ustep">' + esc(c.text) + '</div></div></div><div class="ubtns"><button class="bigbtn" data-act="done">' + (c.kind === 'wait' ? '✓ Heard back' : '✓ Done') + '</button>' + (spare ? '<button class="pill" data-act="when" data-w="today">🔥 Do it today</button>' : '<button class="pill" data-act="sz" data-d="1">Not today</button>') + '<button class="pill" data-act="open">Details</button></div></section>'
-    : '<section class="upnext rise calm"' + rise() + '><div class="ulabel">Up next</div><div class="ustep">Nothing needs you right now. Enjoy it.</div></section>';
-  const tiles = '<div class="tiles">' + TILES.map(x => { const it = tileItems(x.k); return '<a class="tile rise" href="#' + x.k + '" style="--h:' + x.h + ';--i:' + (i++) + '"><span class="ti">' + x.icon + '</span><b>' + it.length + '</b><span class="tl">' + x.label + (x.sub ? ' <small>' + x.sub + '</small>' : '') + '</span><span class="tp">' + (it.length ? it.slice(0, 2).map(esc).join('<br>') : 'All clear') + '</span></a>'; }).join('') + '</div>';
+  // 1. the one thing to do now
+  const up = next ? '<section class="up2 rise" data-id="' + esc(next.id) + '" style="--h:' + catOf(next)[1] + ';--i:' + (i++) + '"><div class="u2top" data-act="open">' + catIcon(next, ' md') + '<div class="u2txt"><span class="u2task"><span>' + (spare ? 'Anytime · ' : '') + esc(next.title) + '</span>' + chainBar(next) + '</span><span class="u2step">' + esc(c.text) + '</span></div></div><div class="u2btns"><button class="bigbtn" data-act="done">' + (c.kind === 'wait' ? 'Heard back' : 'Done') + '</button>' + (spare ? '<button class="ib txt" data-act="when" data-w="today">🔥 Today</button>' : '<button class="ib txt" data-act="sz" data-d="1">Later</button>') + '</div></section>'
+    : '<section class="up2 calm rise"' + rise() + '><span class="u2step">All clear for now ✓</span></section>';
+  // 2. the rest of today, as a short queue
+  const rest = todayList.filter(t => t !== next).slice(0, 3);
+  const queue = rest.length ? '<div class="queue card rise"' + rise() + '>' + rest.map(t => { const cc = cur(t); return '<div class="qrow" data-id="' + esc(t.id) + '">' + (cc ? '<button class="tick' + pcls(t) + (cc.kind === 'wait' ? ' wait' : '') + '" data-act="done" aria-label="Done: ' + esc(cc.text) + '"></button>' : '<button class="tick ask-on" data-act="nxopen" aria-label="What next"></button>') + '<span class="qt" data-act="' + (cc ? 'open' : 'nxopen') + '">' + esc(cc ? cc.text : t.title + ': what’s next?') + '</span>' + catIcon(t) + '</div>'; }).join('') + (todayList.length - 1 > rest.length ? '<a class="qmore" href="#today">+' + (todayList.length - 1 - rest.length) + ' more today</a>' : '') + '</div>' : '';
+  // 3. counts you can tap into
+  const tiles = '<div class="tiles2 rise"' + rise() + '>' + TILES.map(x => '<a class="t2" href="#' + x.k + '" style="--h:' + x.h + '"><span class="ti">' + x.icon + '</span><b>' + tileItems(x.k).length + '</b><span>' + x.short + '</span></a>').join('') + '</div>';
+  // 4. habits as rings, 5. chains
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
-  const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>Your chains <a href="#all">See all ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(s => s.done).length, cc = cur(t); return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + catIcon(t) + '<span class="cring">' + ring(nd, n, 34) + '<em>' + nd + '/' + n + '</em></span></span><span class="ctitle">' + esc(t.title) + '</span><span class="cnext">' + (cc ? (cc.kind === 'wait' ? '⏳ ' : '→ ') + esc(cc.text) : 'Done or next step?') + '</span></button>'; }).join('') + '</div>' : '';
-  const chart = '<section class="wk2 rise"' + rise() + '><div class="wkh"><b>This week</b><span>' + days.reduce((s, x) => s + x.n, 0) + ' steps</span></div><div class="bars">' + days.map(x => '<div class="bar' + (x.d === T ? ' now' : '') + '" title="' + x.n + ' steps"><i style="height:' + Math.max(4, Math.round(x.n / max * 100)) + '%"></i><span>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span></div>').join('') + '</div></section>';
-  return hero + up + renderHabits() + tiles + cards + chart;
+  const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>Chains <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + catIcon(t) + '<span class="cring">' + ring(nd, n, 34) + '<em>' + nd + '/' + n + '</em></span></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
+  return up + queue + tiles + renderHabits() + cards;
 }
 
 /* ---------- Daily habits: tick once a day, see how often you showed up ---------- */
@@ -1246,11 +1331,14 @@ function habitRow(h, T) {
   const s = hStats(h, T), wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return '<div class="habit" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hemo" data-act="h-open" aria-label="Open ' + esc(h.title) + '">' + esc(h.emoji) + '</button><div class="hmain" data-act="h-open"><div class="htitle">' + esc(h.title) + '</div><div class="hline">' + esc(hLine(h, s)) + '</div><div class="hweek">' + s.week.map(d => '<span class="hdy' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + (d > T ? ' fut' : '') + '" title="' + d + '"><i></i>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</span>').join('') + '</div></div><button class="htick' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + (s.doneToday ? 'Undo today' : 'Done today') + ': ' + esc(h.title) + '"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button></div>';
 }
+// Habits on Home: one ring each. The ring is this week's goal; the centre fills when today is done.
+function habitRing(h, T) {
+  const s = hStats(h, T), f = Math.min(1, s.wk / s.goal), r = 26, C = 2 * Math.PI * r;
+  return '<div class="hr2' + (s.doneToday ? ' on' : '') + (f >= 1 ? ' full' : '') + '" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hrb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + r + '" class="trk"/><circle cx="32" cy="32" r="' + r + '" class="prg" stroke-dasharray="' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><span class="hre">' + esc(h.emoji) + '</span></button><button class="hrn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + s.wk + '/' + s.goal + '</small></button></div>';
+}
 function renderHabits() {
   const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  const done = list.filter(h => h.days.includes(T)).length;
-  return '<h3 class="sh rise" style="--i:3">Daily habits <span class="shs">' + (list.length ? done + ' of ' + list.length + ' today' : '') + '</span><button class="lnk" data-act="h-new">+ New habit</button></h3>' +
-    (list.length ? '<div class="habits rise" style="--i:4">' + list.map(h => habitRow(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:4" data-act="h-new"><b>Add something you want to do most days</b><span>Work out, read, drink water… tick it each day and watch the week fill up.</span></button>');
+  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">this week</span></h3><div class="hrings rise" style="--i:5">' + list.map(h => habitRing(h, T)).join('') + '<div class="hr2 add"><button class="hrb" data-act="h-new" aria-label="New habit"><span class="hre">＋</span></button><span class="hrn">New</span></div></div>';
 }
 async function saveHabit(h, isNew) {
   habits.set(h.id, h); render(); if (openId === '_h' + h.id) renderSheet();
@@ -1260,8 +1348,8 @@ async function saveHabit(h, isNew) {
 }
 function toggleHabitDay(h, d, btn) {
   const on = h.days.includes(d); h.days = on ? h.days.filter(x => x !== d) : [...h.days, d].sort().slice(-400);
-  if (!on) { if (btn) { const r = btn.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); } const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); }
-    const s = hStats(h, today()); if (d === today()) showToast(h.emoji + ' ' + (s.wk >= s.goal ? hLine(h, s) : h.title + ': ' + (s.wk === 1 ? 'first time' : s.wk + ' times') + ' this week' + (s.goal < 7 ? ', ' + (s.goal - s.wk) + ' to your goal' : ''))); }
+  if (!on) { if (btn) { const r = btn.getBoundingClientRect(); setTimeout(() => burst(r.left + r.width / 2, r.top + r.height / 2, 5), 30); } const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); }
+    const s = hStats(h, today()); if (d === today()) setTimeout(() => buddySay(h.emoji + ' ' + (s.run >= 2 ? h.title + ' again 🤍 ' + s.run + ' days running.' : s.wk >= s.goal ? 'Weekly goal for ' + h.title.toLowerCase() + ': done. I’m framing this.' : h.title + ': ' + (s.wk === 1 ? 'first one this week. A start is a start.' : s.wk + ' times this week. Quietly impressive.'))), 200); }
   saveHabit(h);
 }
 async function loadHabits() { const { data, error } = await sb.from('habits').select('*'); if (!error && data) { habits = new Map(data.map(r => [r.id, { ...r, days: Array.isArray(r.days) ? r.days : [] }])); render(); } }
@@ -1294,7 +1382,10 @@ function habitSubmit(f) {
 }
 
 /* ---------- Linky: a small helper that asks the "done or next step?" questions ---------- */
-const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b8cff"/><stop offset="1" stop-color="#b06cff"/></linearGradient></defs><g class="ant"><path d="M32 13V7" stroke="#8f7bff" stroke-width="3" stroke-linecap="round"/><rect x="26.5" y="1.5" width="11" height="7" rx="3.5" fill="none" stroke="#ffb347" stroke-width="2.6"/></g><rect x="9" y="12" width="46" height="44" rx="22" fill="url(#pg)"/><ellipse cx="23" cy="44" rx="4" ry="2.4" fill="#ff8fb1" opacity=".55"/><ellipse cx="41" cy="44" rx="4" ry="2.4" fill="#ff8fb1" opacity=".55"/><g class="eyes"><ellipse cx="25" cy="33" rx="4.6" ry="5.6" fill="#fff"/><ellipse cx="39" cy="33" rx="4.6" ry="5.6" fill="#fff"/><circle cx="26" cy="34" r="2.5" fill="#1d1f3a"/><circle cx="40" cy="34" r="2.5" fill="#1d1f3a"/></g><path d="M27 45q5 4 10 0" fill="none" stroke="#1d1f3a" stroke-width="2.2" stroke-linecap="round"/></svg>';
+// Biscuit: a small teddy bear. Voice: dry wit with a soft, sincere cheer underneath. Short lines, never nagging.
+const PAL_NAME = 'Biscuit';
+const pickLine = a => a[Math.floor(Math.random() * a.length)];
+const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="fur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#d9a57a"/><stop offset="1" stop-color="#a8714a"/></radialGradient></defs><ellipse cx="32" cy="60" rx="17" ry="3" fill="#000" opacity=".08"/><path d="M14 62c1-11 8-17 18-17s17 6 18 17z" fill="url(#fur)"/><path d="M24 62c.6-6 3.6-9 8-9s7.4 3 8 9z" fill="#ecd2b6"/><g class="ears"><circle cx="15" cy="15" r="7.5" fill="url(#fur)"/><circle cx="49" cy="15" r="7.5" fill="url(#fur)"/><circle cx="15" cy="15" r="3.8" fill="#e7bfa0"/><circle cx="49" cy="15" r="3.8" fill="#e7bfa0"/></g><circle cx="32" cy="28" r="19" fill="url(#fur)"/><ellipse cx="32" cy="35" rx="9" ry="7" fill="#f1dcc6"/><g class="eyes"><ellipse cx="24.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><ellipse cx="39.5" cy="26.5" rx="2.1" ry="2.5" fill="#2b1d14"/><circle cx="25.2" cy="25.6" r=".7" fill="#fff"/><circle cx="40.2" cy="25.6" r=".7" fill="#fff"/></g><path d="M29.5 32.2q2.5-1.6 5 0q-.5 2.4-2.5 2.6q-2-.2-2.5-2.6z" fill="#3a2619"/><path d="M29.5 37.2q2.5 1.8 5 0" fill="none" stroke="#3a2619" stroke-width="1.3" stroke-linecap="round"/></svg>';
 let buddyMode = null, buddyIdx = 0, buddyMsg = null;
 const bKey = id => 'chains.pal.' + today() + '.' + id;
 const bSeen = id => { try { return !!localStorage.getItem(bKey(id)); } catch { return false; } };
@@ -1303,29 +1394,43 @@ function buddyPrompts() {
   const T = today(), out = [];
   for (const t of active()) {
     const c = cur(t);
-    if (!c) out.push({ id: 'nx' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b>: that was the last step. Is it all done, or is there a next step?', btns: [['finish', '✓ All done', 'ok'], ['nxopen', '＋ Add a next step'], ['sz', 'Ask me tomorrow', '', '', 1]] });
-    else if (c.kind === 'wait' && (c.followUp || T) <= T && !snoozed(t, T)) out.push({ id: 'w' + t.id + c.followUp, tid: t.id, text: 'Has ' + esc(c.who ? whoLabel(c.who) : 'anyone') + ' got back to you about <b>' + esc(t.title) + '</b>?', btns: [['done', '✓ Yes, heard back', 'ok'], ['nudge', 'Not yet, I chased them'], ['sz', 'Later', '', '', 2]] });
-    else if (t.deadline && diff(t.deadline, T) <= 1) out.push({ id: 'd' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> is due ' + (diff(t.deadline, T) < 0 ? 'already' : relDay(t.deadline, T)) + '. Next up: ' + esc(c.text) + '.', btns: [['done', '✓ Did it', 'ok'], ['open', 'Open it']] });
-    else if (daysSince(t.touched) >= 7 && !snoozed(t, T)) out.push({ id: 's' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> hasn’t moved in ' + daysSince(t.touched) + ' days. Still on your list?', btns: [['open', 'Take a look', 'ok'], ['sz', 'Next week', '', '', 7]] });
+    if (!c) out.push({ id: 'nx' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> has run out of steps. Finished, or is it just pretending?', btns: [['finish', '✓ It’s finished', 'ok'], ['nxopen', '＋ There’s more'], ['sz', 'Ask me tomorrow', '', '', 1]] });
+    else if (c.kind === 'wait' && (c.followUp || T) <= T && !snoozed(t, T)) out.push({ id: 'w' + t.id + c.followUp, tid: t.id, text: '<b>' + esc(t.title) + '</b> is still waiting on ' + esc(c.who ? whoLabel(c.who) : 'someone') + '. Shall I glare at it for you, or have they replied?', btns: [['done', '✓ They replied', 'ok'], ['nudge', 'I chased them'], ['sz', 'Glare later', '', '', 2]] });
+    else if (t.deadline && diff(t.deadline, T) <= 1) out.push({ id: 'd' + t.id, tid: t.id, text: (diff(t.deadline, T) < 0 ? '<b>' + esc(t.title) + '</b> is overdue. I won’t tell anyone. Next bit: ' : '<b>' + esc(t.title) + '</b> is due ' + relDay(t.deadline, T) + '. Tiny next bit: ') + esc(c.text) + '.', btns: [['done', '✓ Done it', 'ok'], ['open', 'Show me']] });
+    else if (daysSince(t.touched) >= 7 && !snoozed(t, T)) out.push({ id: 's' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> hasn’t moved in ' + daysSince(t.touched) + ' days. I think it’s napping. Wake it up?', btns: [['open', 'Wake it up', 'ok'], ['sz', 'Let it sleep a week', '', '', 7]] });
   }
-  if (new Date().getHours() >= 17) for (const h of habits.values()) if (!h.archived && !h.days.includes(T)) out.push({ id: 'h' + h.id + T, hid: h.id, text: h.emoji + ' Did you <b>' + esc(h.title.charAt(0).toLowerCase() + h.title.slice(1)) + '</b> today?', btns: [['h-yes', '✓ Yes!', 'ok'], ['b-close', 'Not today']] });
+  if (new Date().getHours() >= 17) for (const h of habits.values()) if (!h.archived && !h.days.includes(T)) out.push({ id: 'h' + h.id + T, hid: h.id, text: h.emoji + ' Quick one: did you <b>' + esc(h.title.charAt(0).toLowerCase() + h.title.slice(1)) + '</b> today? No judgement. Some judgement.', btns: [['h-yes', '✓ I did', 'ok'], ['b-close', 'Not today']] });
   return out.filter(p => !bSeen(p.id));
 }
+// Short reactions after you do something: a cheer with a raised eyebrow
+let sayT;
+function buddySay(text) {
+  if (buddyMode || !$('#buddy')) return;
+  const bub = $('#bub'); bub.innerHTML = '<p class="say">' + esc(text) + '</p>'; bub.hidden = false; bub.classList.add('quip'); $('#buddy').classList.add('talk');
+  clearTimeout(sayT); sayT = setTimeout(() => { if (!buddyMode) { bub.hidden = true; bub.classList.remove('quip'); $('#buddy').classList.remove('talk'); } }, 3200);
+}
+const QUIPS = {
+  step: ['One down. Look at you, being a functioning adult.', 'Done. I’d clap but, paws.', 'Lovely. The list trembles.', 'That’s one fewer thing living in your head rent-free.', 'Tidy work 🤍'],
+  goal: ['That’s your daily goal. Anything else is showing off. Encouraged, though.'],
+  finish: ['Whole chain, finished. I’m genuinely proud. Don’t tell anyone.', 'And that’s a wrap. Take a moment. A small one.'],
+  wait: ['Noted. I’ll keep an eye on them. Both eyes, actually.'],
+};
 function renderBuddy() {
   let el = $('#buddy');
-  if (!el) { el = document.createElement('div'); el.id = 'buddy'; el.innerHTML = '<div class="bub" id="bub" hidden></div><button class="pal" data-act="b-pal" aria-label="Linky, your helper">' + PAL + '<span class="dot" hidden></span></button>'; document.body.append(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'buddy'; el.innerHTML = '<div class="bub" id="bub" hidden></div><button class="pal" data-act="b-pal" aria-label="' + PAL_NAME + ', your helper">' + PAL + '<span class="dot" hidden></span></button>'; document.body.append(el); }
   el.hidden = !me || mode === 'loading';
   const ps = buddyPrompts(), bub = $('#bub'); el.querySelector('.dot').hidden = !ps.length || !!buddyMode;
-  if (!buddyMode) { bub.hidden = true; el.classList.remove('talk'); return; }
+  if (!buddyMode) { if (!bub.classList.contains('quip')) { bub.hidden = true; el.classList.remove('talk'); } return; }
+  bub.classList.remove('quip');
   let body = '';
   if (buddyMode === 'ask') {
     if (!ps.length) { buddyMode = 'menu'; return renderBuddy(); }
     const p = ps[buddyIdx % ps.length];
     body = '<div ' + (p.hid ? 'data-hid="' + esc(p.hid) + '"' : 'data-id="' + esc(p.tid) + '"') + ' data-pid="' + esc(p.id) + '"><p>' + p.text + '</p><div class="bbtns">' + p.btns.map(([a, l, cls, f, d]) => '<button class="pill' + (cls ? ' ' + cls : '') + '" data-act="' + a + '"' + (f ? ' data-focus="' + f + '"' : '') + (d ? ' data-d="' + d + '"' : '') + '>' + l + '</button>').join('') + '</div>' + (ps.length > 1 ? '<div class="bfoot"><span>' + (buddyIdx % ps.length + 1) + ' of ' + ps.length + '</span><button class="lnk" data-act="b-skip">Next question ›</button></div>' : '') + '</div>';
   } else if (buddyMode === 'menu') {
-    body = '<p><b>Hi, I’m Linky.</b> ' + (buddyMsg ? esc(buddyMsg) : 'How can I help?') + '</p><div class="bmenu">' + (ps.length ? '<button data-act="b-ask">💬 Check in on ' + ps.length + ' thing' + (ps.length > 1 ? 's' : '') + '</button>' : '') + '<button data-act="b-what">👉 What should I do next?</button><button data-act="b-add">✏️ Add a task</button><button data-act="plan">✨ Plan my day <small>uses Claude</small></button><button data-act="b-how">❓ How does this work?</button></div>';
+    body = '<p><b>' + PAL_NAME + ' here.</b> ' + (buddyMsg ? esc(buddyMsg) : pickLine(['What are we tackling?', 'Reporting for duty. Small duty. I’m a small bear.', 'Need a hand? I have two. They’re paws, but still.'])) + '</p><div class="bmenu">' + (ps.length ? '<button data-act="b-ask">💬 ' + ps.length + ' thing' + (ps.length > 1 ? 's' : '') + ' I’ve been meaning to ask</button>' : '') + '<button data-act="b-what">👉 What should I do now?</button><button data-act="b-add">✏️ Add a task</button><button data-act="plan">✨ Plan my day <small>uses Claude</small></button><button data-act="b-how">❓ How does this work?</button></div>';
   } else if (buddyMode === 'how') {
-    body = '<p><b>Every task is a chain of steps.</b> You only ever see the next step. Tick it when it’s done and I’ll ask what comes next, so nothing gets stuck.</p><p>If you’re waiting on someone, mark the step “waiting” and I’ll check in on the follow-up day. Tap any task to see its whole chain.</p><div class="bbtns"><button class="pill" data-act="b-pal">Back</button></div>';
+    body = '<p><b>Every task is a chain of small steps.</b> You only see the next one. Tick it and I’ll ask what comes next, so nothing quietly dies at the bottom of a list.</p><p>Waiting on someone? Mark the step “waiting” and I’ll remember to be annoying about it on the follow-up day. You’re welcome.</p><div class="bbtns"><button class="pill" data-act="b-pal">Back</button></div>';
   }
   bub.innerHTML = '<button class="bx" data-act="b-close" aria-label="Close">✕</button>' + body; bub.hidden = false; el.classList.add('talk');
 }
@@ -1335,8 +1440,8 @@ function buddyAct(a, b) {
   else if (a === 'b-skip') buddyIdx++;
   else if (a === 'b-ask') { buddyIdx = 0; buddyMode = 'ask'; }
   else if (a === 'b-how') buddyMode = 'how';
-  else if (a === 'b-add') { buddyMode = null; location.hash = 'home'; setTimeout(() => $('#qin').focus(), 50); }
-  else if (a === 'b-what') { const t = ranked(active().filter(inToday)).find(t => cur(t)); buddyMode = null; if (t) openSheet(t.id); else { buddyMode = 'menu'; buddyMsg = 'Nothing is due today. Maybe add something you’ve been putting off?'; } }
+  else if (a === 'b-add') { buddyMode = null; toggleAdd(true); }
+  else if (a === 'b-what') { const t = ranked(active().filter(inToday)).find(t => cur(t)); buddyMode = null; if (t) openSheet(t.id); else { buddyMode = 'menu'; buddyMsg = 'Nothing’s due today. Suspicious. Maybe pull something from Anytime?'; } }
   renderBuddy();
 }
 // after answering a question in the bubble, move on to the next one
@@ -1344,15 +1449,18 @@ function buddyAnswered(b) { const pid = b.closest('[data-pid]')?.dataset.pid; if
 function buddyWake() { if (buddyMode || !buddyPrompts().length) return renderBuddy(); setTimeout(() => { if (!buddyMode && buddyPrompts().length && !openId) { buddyMode = 'ask'; buddyIdx = 0; renderBuddy(); } }, 1400); }
 
 // a small burst of colour when a step is done
-function burst(x, y) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cols = ['#7b8cff', '#ff8fb1', '#ffb347', '#4fd1a5', '#b06cff', '#5ec8ff'];
-  for (let i = 0; i < 14; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 14 + Math.random() * .4, r = 40 + Math.random() * 40; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 800); }
+// A small, quick spark of light and a floating "+XP" when something is done
+function burst(x, y, xp) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce) { const cols = ['#8b7bff', '#5b8cff', '#f5c46b']; for (let i = 0; i < 10; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 10 + Math.random() * .3, r = 26 + Math.random() * 22; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 700); } }
+  const f = document.createElement('span'); f.className = 'xpf'; f.textContent = '+' + (xp || 10) + ' XP'; f.style.cssText = 'left:' + x + 'px;top:' + (y - 14) + 'px'; document.body.append(f); setTimeout(() => f.remove(), 1100);
+  setTimeout(() => { const lv = $('.lvl'); if (lv) lv.classList.add('gain'); }, 60);
 }
 
 // While typing, show what the quick-add understood (deadline, priority, steps)
 // While typing, the add box guesses when the task belongs (Today, a date, Anytime) and shows it as chips you can change with one tap
-let qWhen = null, qDate = null;
+let qWhen = null, qDate = null, addOpen = false;
+function toggleAdd(on) { addOpen = on ?? !addOpen; render(); if (addOpen) setTimeout(() => $('#qin').focus(), 30); }
 function quickWhen(p) { const w = qWhen || (p.priority === 2 ? 'today' : p.deadline ? 'date' : 'anytime'); return { w, date: qDate || p.deadline }; }
 function renderParse() {
   const v = $('#qin').value.trim(), el = $('#parse');
@@ -1495,7 +1603,7 @@ document.addEventListener('submit', async e => {
     const v = $('#qin').value.trim(); if (!v) return; const p = parseQuick(v, today()); const to = $('#qfor').value || me;
     const q = quickWhen(p), pr = q.w === 'today' ? 2 : p.priority === 2 ? 0 : p.priority, dl = q.w === 'date' ? q.date || addDays(today(), 1) : q.w === 'today' ? p.deadline : null;
     const t = newTask({ title: p.title, from: me, to, deadline: dl, priority: pr, steps: p.steps }, today(), me);
-    persist(t); $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = null; renderParse(); $('#qbtn').hidden = true;
+    $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = null; addOpen = false; persist(t); renderParse(); $('#qbtn').hidden = true;
     if (to === me) { showToast(q.w === 'today' ? '🔥 Added to Today' : q.w === 'date' ? '📅 Added for ' + fmt(dl) : '🗂️ Added to Anytime', true); return; }
     showToast(to !== me ? 'Asked ' + nameOf(to) + '. Follow it under Family.' : 'Added ' + t.title);
     if (!['home', 'today', 'all'].includes(view)) location.hash = 'home';
@@ -1510,6 +1618,8 @@ document.addEventListener('submit', async e => {
   else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
 });
 $('#qin').addEventListener('focus', renderParse);
+$('#addBtn').onclick = () => toggleAdd();
+$('#qin').addEventListener('keydown', e => { if (e.key === 'Escape') { $('#qin').value = ''; toggleAdd(false); } });
 $('#parse').addEventListener('mousedown', e => { if (e.target.closest('[data-act=qw]')) e.preventDefault(); });
 $('#parse').addEventListener('change', e => { if (e.target.id === 'qdate' && okDate(e.target.value)) { qDate = e.target.value; qWhen = 'date'; renderParse(); $('#qin').focus(); } });
 $('#qin').addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.id !== 'qdate') renderParse(); }, 150));
