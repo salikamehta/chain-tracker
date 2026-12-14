@@ -1470,3 +1470,12 @@ button.chip.rmdwa{border:0;cursor:pointer;font:inherit;font-size:inherit}
 .hsck{width:28px;height:28px;border-radius:50%;border:1.5px solid #e2b671;background:none;color:#e2b671;display:grid;place-items:center;cursor:pointer;padding:0}
 .hsck.on{background:linear-gradient(180deg,#ffcf5a,#e8920f);border-color:#d98208;color:#fff}
 @media(min-width:1100px){.wrap.wide .hgrid{margin-top:22px}}
+
+/* password */
+.pwf{display:flex;gap:8px;flex-wrap:wrap}
+.pwf input{flex:1;min-width:180px;height:38px;border-radius:10px;border:1.5px solid var(--line);padding:0 12px;font:inherit;background:var(--bg);color:var(--ink)}
+.pwn{display:grid;gap:10px;padding:14px 16px;margin:0 0 16px;border-radius:16px;background:hsl(var(--k-who) 85% 97%);border-left:4px solid hsl(var(--k-who) 60% 60%)}
+.pwn>div{display:grid;gap:2px}.pwn span{font-size:13.5px;color:var(--mute)}
+.pwn .lnk{justify-self:start}
+@media (prefers-color-scheme:dark){.pwn{background:hsl(var(--k-who) 30% 18%)}}
+#pwToggle{margin-top:2px;justify-self:center}

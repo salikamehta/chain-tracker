@@ -84,7 +84,7 @@ function createClient() {
       if (fn === 'create_family') { const fam = { id: 'f' + Date.now(), name: a.fname || 'Family', invite_code: 'sample' }; db.families.push(fam); db.family_members.push({ family_id: fam.id, user_id: ME }); save(); return { data: fam }; }
       return { data: null };
     },
-    auth: { getSession: async () => ({ data: { session } }), onAuthStateChange() {}, signOut: async () => {} },
+    auth: { getSession: async () => ({ data: { session } }), onAuthStateChange() {}, signOut: async () => {}, updateUser: async (u) => { session.user = { ...session.user, user_metadata: { ...(session.user.user_metadata || {}), ...(u.data || {}) } }; return { data: { user: session.user }, error: null }; } },
     channel: () => ({ on() { return this; }, subscribe() { return this; } }),
   };
 }
