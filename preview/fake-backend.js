@@ -74,7 +74,7 @@ function q(table) {
   return b;
 }
 function createClient() {
-  const session = { access_token: 'preview', user: { id: ME } };
+  const session = { access_token: 'preview', user: { id: ME, created_at: new Date().toISOString() } };
   return {
     from: q,
     rpc: async (fn, a) => {

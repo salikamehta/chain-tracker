@@ -1148,6 +1148,7 @@ function renderSettings() {
     '<h2>Meetings from Google Calendar</h2>' + gcalBox() +
     '<h2>Show Waffle in Google Calendar</h2>' + calBox() +
     '<h2>Bring in your old tracker</h2><p class="meta">Pick the file Claude made from your earlier tracker (old-tracker.json). Each task comes in once.</p><label class="btn sm file">Choose file<input type="file" accept=".json,application/json" id="oldImp" hidden></label>' +
+    '<h2>Tour</h2><p class="meta">A one-minute walk round Waffle with Toffee.</p><div class="acts"><button class="btn sm" data-act="tour">Show me around again</button></div>' +
     '<h2>Install on your phone</h2><p class="meta">iPhone: open this page in Safari, tap Share, then “Add to Home Screen”. Android: open the Chrome menu and tap “Install app”.</p>' +
     '<div class="acts"><button class="btn" data-act="signout">Sign out</button></div>';
 }
@@ -1349,6 +1350,7 @@ document.addEventListener('click', async e => {
     case 'adel': { const i = +b.closest('[data-ai]').dataset.ai, n = myAreas[i].n; myAreas.splice(i, 1); saveAreas(); for (const x of tasks.values()) if (x.area === n) { x.area = null; persist(x, true); } if (menuArea === n) menuArea = null; renderSheet(); render(); showToast('Deleted ' + n); return; }
     case 'nxopen': return openSheet('_n' + t.id);
     case 'calmake': return calMake();
+    case 'tour': closeSheet(); return tourStart();
     case 'gcheck': return gcalSync(true);
     case 'gcancel': gcalPick = null; return renderSheet();
     case 'gadd': { const keys = gcalPick.filter(e => e.on).map(e => e.key); gcalBusy = true; renderSheet(); try { const r = await api('/api/gcal', { action: 'add', keys }); showToast(r.added + ' added'); await loadAll(); } catch (e) { showToast(e.message); } gcalBusy = false; gcalPick = null; return renderSheet(); }
@@ -1438,6 +1440,43 @@ $('#gear').onclick = async () => { await loadProfile(); openSheet('_settings'); 
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { view = h; menuId = null; render(); scrollTo(0, 0); } });
 let lastDay = today(); setInterval(() => { if (today() !== lastDay) { lastDay = today(); curPlan = null; render(); } }, 60000);
 
+/* ---------- first-time tour, led by Toffee ---------- */
+const TOUR = [
+  [null, 'Welcome to Waffle', 'I’m Toffee. I run the café. Every task you finish is a waffle served. Six quick stops and you’re set.'],
+  ['#addBtn', 'Add anything', 'Tap Add and type the task in one line. Then pick When (amber), Who (violet) and, if you like, a Category (teal). That’s it.'],
+  ['.plate3', 'Today’s plate', 'What needs you today sits here. Tap the circle when you’ve done the step on show. I’ll ask what comes next.'],
+  ['.minis a[href="#waiting"]', 'Waiting', 'Someone else doing it? Pick “Someone else” when you add it. It waits here, and on the check-in day I’ll ask you if it’s done.'],
+  ['.hwfs2, .hempty', 'Habits', 'Each habit is a little waffle for this week. Log today, or tap a day you forgot. Month shows the full calendar.'],
+  ['#btabs a[href="#family"]', 'Groups', 'Make groups for family, flatmates or work. Invite people with a link, ask each other to do things, and both of you see every step.'],
+  ['.srvd', 'The café', 'Finished tasks are waffles served. They unlock toppings and new chapters of the café story. Tap me any time for help.'],
+];
+let tourI = -1;
+function tourStart() { if (view !== 'home') location.hash = 'home'; closeSheet?.(); tourI = 0; setTimeout(tourShow, 250); }
+function tourEnd() { tourI = -1; $('#tour')?.remove(); try { localStorage.setItem('waffle.tour', '1'); } catch {} }
+function tourShow() {
+  let el = $('#tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  const [sel, h, txt] = TOUR[tourI], tgt = sel && [...document.querySelectorAll(sel)].find(x => x.getBoundingClientRect().width);
+  if (tgt) tgt.scrollIntoView({ block: 'center', behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
+  const r = tgt?.getBoundingClientRect(), pad = 8, last = tourI === TOUR.length - 1;
+  const hole = r ? '<div class="thole" style="top:' + (r.top - pad) + 'px;left:' + (r.left - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + (r.height + pad * 2) + 'px"></div>' : '<div class="thole none"></div>';
+  const below = r && r.top + r.height / 2 < innerHeight / 2;
+  const pos = !r ? 'top:50%;transform:translate(-50%,-50%)' : below ? 'top:' + Math.min(r.bottom + 18, innerHeight - 240) + 'px' : 'bottom:' + Math.min(innerHeight - r.top + 18, innerHeight - 240) + 'px';
+  el.innerHTML = hole + '<div class="tcard" style="' + pos + '"><div class="tbear" aria-hidden="true">' + PAL_FACE + '</div><div class="tbody"><small>' + (tourI + 1) + ' of ' + TOUR.length + '</small><h3>' + esc(h) + '</h3><p>' + esc(txt) + '</p>' +
+    '<div class="tdots">' + TOUR.map((_, i) => '<i class="' + (i === tourI ? 'on' : '') + '"></i>').join('') + '</div><div class="tacts"><button class="lnk quiet" data-tour="skip">Skip tour</button><span></span>' + (tourI ? '<button class="btn sm ghost" data-tour="back">Back</button>' : '') + '<button class="btn sm go" data-tour="next">' + (last ? 'Let’s go' : 'Next') + '</button></div></div></div>';
+  el.querySelector('[data-tour=next]').focus();
+}
+const PAL_FACE = '<svg viewBox="0 0 40 40"><circle cx="9" cy="10" r="6" fill="#a8692e"/><circle cx="31" cy="10" r="6" fill="#a8692e"/><circle cx="9" cy="10" r="3" fill="#e9b98a"/><circle cx="31" cy="10" r="3" fill="#e9b98a"/><circle cx="20" cy="22" r="15" fill="#b87736"/><ellipse cx="20" cy="27" rx="7" ry="5.5" fill="#ecc79c"/><circle cx="14.5" cy="19" r="1.8" fill="#2b1a0e"/><circle cx="25.5" cy="19" r="1.8" fill="#2b1a0e"/><ellipse cx="20" cy="24.5" rx="2.4" ry="1.7" fill="#2b1a0e"/><path d="M17.5 28.5q2.5 2 5 0" stroke="#2b1a0e" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>';
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tour]'); if (!b) return; e.stopPropagation();
+  const a = b.dataset.tour; if (a === 'skip') return tourEnd();
+  if (a === 'back') tourI = Math.max(0, tourI - 1); else if (tourI >= TOUR.length - 1) return tourEnd(); else tourI++;
+  tourShow();
+}, true);
+document.addEventListener('keydown', e => { if (tourI < 0) return; if (e.key === 'Escape') tourEnd(); else if (e.key === 'ArrowRight') $('#tour [data-tour=next]')?.click(); else if (e.key === 'ArrowLeft' && tourI) $('#tour [data-tour=back]')?.click(); });
+addEventListener('resize', () => { if (tourI >= 0) tourShow(); });
+// New accounts see it once; anyone can replay it from Settings
+function tourMaybe() { let seen = false; try { seen = !!localStorage.getItem('waffle.tour'); } catch {} const fresh = Date.now() - Date.parse(session?.user?.created_at || 0) < 3 * 864e5; if (!seen && fresh) setTimeout(tourStart, 900); }
+
 /* ---------- voice typing ---------- */
 // A mic appears inside whichever text box you're in. Uses the browser's own speech recognition (free, no key).
 // Chrome/Edge send the audio to Google or Microsoft to turn it into text; Safari does it on Apple's side. Firefox has none, so no mic.
@@ -1503,7 +1542,7 @@ async function start(s) {
   $('#auth').hidden = true; $('#app').hidden = false;
   const join = new URLSearchParams(location.search).get('join') || localStorage.getItem('chains.join');
   if (join) { localStorage.removeItem('chains.join'); const { data, error } = await sb.rpc('join_family', { code: join }); history.replaceState(null, '', '/' + location.hash); if (!error) { view = 'family'; setTimeout(() => showToast('You joined ' + data.name), 300); } else setTimeout(() => showToast(error.message), 300); }
-  render(); await loadProfile(); await loadAll(); subscribe(); await loadHabits(); buddyWake(); gcalSync(false);
+  render(); await loadProfile(); await loadAll(); subscribe(); await loadHabits(); buddyWake(); gcalSync(false); tourMaybe();
   if (profile && !profile.tz) { /* default set in DB */ }
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz && profile?.tz !== tz) sb.from('profiles').update({ tz }).eq('id', me);
 }
