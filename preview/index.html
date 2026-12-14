@@ -1230,6 +1230,41 @@ button.bkb:hover{transform:translateX(2px);box-shadow:var(--shadow)}
 .castd .log{text-align:left;align-self:stretch}
 @media(prefers-reduced-motion:reduce){.stage *,.cine,.cbox,.cap .line{animation:none!important;transition:none!important}.ent{opacity:1}}
 
+/* ---------- Storybook v2: generic entrances + new cues ---------- */
+.stage .ent{opacity:0}
+.stage .ent.shown{opacity:1;animation:e-pop .9s cubic-bezier(.3,1.6,.5,1) both;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes e-pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+.stage .ent.e-drop.shown{animation:entdrop .9s cubic-bezier(.3,1.5,.5,1) both}
+.stage .ent.e-rise.shown{animation:entup .9s cubic-bezier(.3,1.4,.5,1) both}
+.stage .ent.e-slide.shown{animation:e-slide 1.8s cubic-bezier(.3,.8,.4,1) both}
+@keyframes e-slide{from{opacity:0;transform:translateX(90px)}20%{opacity:1}to{opacity:1;transform:none}}
+.stage .ent.e-wipe.shown{animation:e-wipe 1.8s ease both}
+@keyframes e-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.stage .ent.e-fade.shown{animation:e-fade 1.4s ease both}
+@keyframes e-fade{from{opacity:0}}
+.stage .ent.e-lights.shown{animation:none}
+.stage .ent.e-lights.shown circle{animation:lighton .4s calc(var(--i)*120ms) both,twinkle 2s calc(1.4s + var(--i)*170ms) ease-in-out infinite}
+.stage .ent-pip.ent,.stage .ent-hedge.ent,.stage .ent-owl.ent,.stage .ent-tortoise.ent{opacity:0}
+.go-pip .ent-pip,.go-hedge .ent-hedge,.go-owl .ent-owl{opacity:1}
+.go-tort .ent-tortoise{animation:crawl 10s linear forwards}
+@keyframes crawl{0%{opacity:0;transform:translateX(190px)}4%{opacity:1}100%{opacity:1;transform:none}}
+.go-tort .tort{animation:trudge .9s ease-in-out infinite alternate}
+@keyframes trudge{to{transform:translateY(-1px) rotate(1.5deg)}}
+.go-torttalk .tort,.go-mabeltalk .goat,.go-squirtalk .squir{animation:bounce .3s ease 2 alternate}
+.go-squirtalk .sq2{animation-delay:.15s}
+.go-brew .brew{animation:puff 1s ease 3}
+.notes text{font-size:9px;animation:note 3s ease-in-out infinite;animation-delay:calc(var(--i)*1.4s);opacity:0}
+@keyframes note{0%{opacity:0;transform:translateY(4px)}30%{opacity:.9}100%{opacity:0;transform:translate(6px,-12px)}}
+.snow circle,.snowfall circle{animation:snow 4s linear infinite;animation-delay:calc(var(--i)*-.33s)}
+@keyframes snow{from{transform:translateY(-10px)}to{transform:translateY(40px)}}
+.bulb{fill:#ffe39a;filter:drop-shadow(0 0 2px #ffd36b)}
+.go-serve .plate-out{animation:serveout2 1.6s ease forwards}
+@keyframes serveout2{0%{opacity:0;transform:translate(240px,96px)}30%{opacity:1;transform:translate(240px,96px)}100%{opacity:1;transform:translate(258px,96px)}}
+.bkk{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.bkk.k-guest{color:#9b5de5}.bkk.k-kit{color:#4f81bd}.bkk.k-fix{color:#4f9a4a}.bkk.k-seat{color:#d9534f}.bkk.k-open{color:var(--syrup)}
+.who.w-goat{background:#9c6b4a}.who.w-tort{background:#5c7a3e}.who.w-squir{background:#c0703a}
+@media(prefers-reduced-motion:reduce){.stage .ent{opacity:1!important;clip-path:none!important}}
+
 .pv{background:var(--faint);color:var(--mute);font-size:13px;padding:8px max(16px,4vw);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pv button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 </style>
 </head>
@@ -2253,19 +2288,113 @@ const TOPSVG = {
   gold: '<rect x="5" y="5" width="14" height="14" rx="3" fill="#f4c542" stroke="#c9961a"/><g fill="#d9a520"><rect x="7.5" y="7.5" width="3.5" height="3.5" rx=".8"/><rect x="13" y="7.5" width="3.5" height="3.5" rx=".8"/><rect x="7.5" y="13" width="3.5" height="3.5" rx=".8"/><rect x="13" y="13" width="3.5" height="3.5" rx=".8"/></g><path d="M17 4l.8 1.6 1.6.8-1.6.8L17 9l-.8-1.8L14.6 6.4l1.6-.8z" fill="#fff"/>',
 };
 const topIcon = (k, cls) => '<svg class="tico' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (TOPSVG[k] || TOPSVG.butter) + '</svg>';
-const CHAPTERS = [
-  [0, 'Opening day', 'An empty café, one waffle iron, and a bear with ambitions.'],
-  [5, 'The sign goes up', 'Toffee hangs the sign. It’s slightly crooked. He’s decided that’s charming.'],
-  [15, 'The first regular', 'Mrs Hedgehog arrives. She only wants berries, and she has opinions.'],
-  [30, 'A second iron', 'Business is good enough for a second waffle iron. Toffee has named it Gerald.'],
-  [50, 'Fairy lights', 'Fairy lights and a window seat. Pip the rabbit claimed it immediately.'],
-  [75, 'The late shift', 'Mr Owl starts coming in after dark. Honey, no conversation.'],
-  [100, 'A queue out the door', 'There’s a queue. Toffee is pretending to be calm about it.'],
+// The café story: chapters unlock as waffles are served. Upgrades, fix-ups, more seats and new customers, in turn.
+// kind: open | fix | kit (appliance) | seat | guest. adds = what the chapter brings into the café.
+// A beat: who speaks, the line, and cues: "go-x" puts a class on the stage, "in-x" brings in thing x.
+const CH = [
+  { at: 0, kind: 'open', title: 'Opening day', sum: 'An empty café, one waffle iron, and a bear with ambitions.', adds: [], pre: 'pre-open', beats: [
+    ['', 'A quiet street. A little shop with the shutters down.', 'go-open'], ['Toffee', 'Right. A café. How hard can it be.', 'go-shutter'],
+    ['', 'The waffle iron coughs, splutters, and puffs out one hopeful cloud of steam.', 'go-iron1'], ['Toffee', 'That’s the spirit.', 'go-nod'],
+    ['Toffee', 'First waffle goes to whoever finishes the first thing on their list. That’s you, by the way.', 'go-wave']] },
+  { at: 3, kind: 'fix', title: 'A fresh coat of paint', sum: 'The walls were grey and cracked. Not any more.', teaser: 'Those walls have seen better days.', adds: ['paint'], beats: [
+    ['', 'Three waffles in. Toffee stares at the walls. The walls stare back, grey and cracked.', 'go-squint'], ['Toffee', 'We can do better than this.', 'go-nod'],
+    ['', 'A roller, a tin of buttercream yellow, and a very long afternoon.', 'in-paint'], ['Toffee', 'There. Now it smells like paint and waffles. Mostly waffles.', 'go-wave']] },
+  { at: 6, kind: 'fix', title: 'The sign goes up', sum: 'Toffee hangs the sign. It’s slightly crooked. He’s decided that’s charming.', teaser: 'Every café needs a name above the door.', adds: ['sign'], beats: [
+    ['', 'Toffee drags a stool to the front of the shop.', 'go-stool'], ['Toffee', 'Up you go.', 'in-sign'], ['', 'The sign settles. Slightly to the left.', 'go-tilt'],
+    ['Toffee', 'It’s crooked.', 'go-squint'], ['Toffee', 'No. It’s charming. We’re keeping it.', 'go-nod']] },
+  { at: 10, kind: 'guest', title: 'The first regular', sum: 'Mrs Hedgehog arrives. She only wants berries, and she has opinions.', teaser: 'Someone small and prickly is reading the menu outside.', adds: ['hedge'], beats: [
+    ['', 'Ding. The door opens for the very first time.', 'go-bell go-door'], ['', 'In walks a hedgehog with a very sensible handbag.', 'go-hedge'],
+    ['Mrs Hedgehog', 'Blueberries. No syrup. No conversation.', 'go-hedgetalk'], ['Toffee', 'Coming right up.', 'go-cook'],
+    ['', 'She counts the blueberries. All twelve. She takes one bite.', 'go-serve'], ['Mrs Hedgehog', '…Acceptable.', 'go-hedgenod'],
+    ['Toffee', 'She’ll be back. They always come back for the blueberries.', 'go-wink']] },
+  { at: 15, kind: 'kit', title: 'A proper coffee machine', sum: 'Waffles need coffee. Toffee finally gets a real machine.', teaser: 'Mrs Hedgehog has been asking about coffee. Pointedly.', adds: ['coffee'], beats: [
+    ['Mrs Hedgehog', 'A café. With no coffee.', 'go-hedgetalk'], ['Toffee', 'It’s on its way. Probably.', 'go-squint'],
+    ['', 'A gleaming espresso machine, all chrome and opinions.', 'in-coffee'], ['', 'It hisses. It gurgles. It produces one perfect cup.', 'go-brew'],
+    ['Mrs Hedgehog', 'Finally.', 'go-hedgenod']] },
+  { at: 20, kind: 'fix', title: 'Plants in the window', sum: 'A little green makes everything better.', teaser: 'The windowsill looks lonely.', adds: ['plants'], beats: [
+    ['', 'Twenty waffles. Toffee comes back from the market with his arms full of leaves.', 'go-wave'], ['', 'A fern for the sill. A fat little succulent. Something with flowers.', 'in-plants'],
+    ['Toffee', 'I’ve named them all. I won’t be telling you the names.', 'go-nod']] },
+  { at: 25, kind: 'kit', title: 'A second iron', sum: 'Business is good enough for a second waffle iron. Toffee has named it Gerald.', teaser: 'There’s a delivery with far too much tape on it.', adds: ['gerald'], beats: [
+    ['', 'A box arrives, with far too much tape.', 'in-box'], ['Toffee', 'Ah. Reinforcements.', 'go-unbox'],
+    ['', 'A second waffle iron. It looks at Toffee. Toffee looks at it.', 'in-gerald'], ['Toffee', 'I’ll call you Gerald.', 'go-nod'],
+    ['Gerald', '(steams, once, meaningfully)', 'go-geraldsteam'], ['Mrs Hedgehog', 'He seems reliable.', 'go-hedgenod']] },
+  { at: 30, kind: 'seat', title: 'Two more tables', sum: 'Two little tables and four chairs. Room for company.', teaser: 'Mrs Hedgehog keeps eating standing up.', adds: ['tables'], beats: [
+    ['Mrs Hedgehog', 'I have been standing for twenty waffles.', 'go-hedgetalk'], ['Toffee', 'Say no more.', 'go-cook'],
+    ['', 'Two round tables, four wobbly chairs, and a folded napkin under one leg.', 'in-tables'], ['Mrs Hedgehog', 'The left one wobbles.', 'go-hedgenod'],
+    ['Toffee', 'That’s its personality.', 'go-wink']] },
+  { at: 40, kind: 'guest', title: 'Fairy lights and Pip', sum: 'Fairy lights and a window seat. Pip the rabbit claimed it immediately.', teaser: 'Someone keeps pressing their nose against the window.', adds: ['lights', 'seat', 'pip'], beats: [
+    ['', 'Forty waffles. The evenings are drawing in.', 'go-dusk'], ['Toffee', 'A little atmosphere never hurt anyone.', 'in-lights'],
+    ['', 'A window seat, with a cushion that is far too comfortable.', 'in-seat'], ['', 'Ding. Something fast and fluffy bounces straight past the counter.', 'go-bell go-door go-pip'],
+    ['Pip', 'Is this seat taken? It is now. Strawberries please. And banana. And chocolate. And—', 'go-piptalk'], ['Toffee', 'One topping at a time, Pip.', 'go-squint'],
+    ['Mrs Hedgehog', 'Youth.', 'go-hedgenod']] },
+  { at: 50, kind: 'kit', title: 'The cake stand', sum: 'A glass dome on the counter, with something sweet under it.', teaser: 'Pip keeps asking what else is on the menu.', adds: ['cake'], beats: [
+    ['Pip', 'Do you have anything that isn’t a waffle?', 'go-piptalk'], ['Toffee', 'Do I have anything that isn’t a waffle.', 'go-squint'],
+    ['', 'A glass cake stand, with a single honey cake under the dome.', 'in-cake'], ['Toffee', 'It’s for looking at. Mostly.', 'go-nod'],
+    ['Pip', '(looks at it very, very hard)', 'go-piptalk']] },
+  { at: 60, kind: 'guest', title: 'The late shift', sum: 'Mr Owl starts coming in after dark. Honey, no conversation.', teaser: 'The café stays open a little later. Someone wise is watching.', adds: ['owl'], night: 1, beats: [
+    ['', 'Sixty waffles. The café stays open after dark now.', 'go-night'], ['', 'Pip is asleep in the window seat. Mrs Hedgehog has gone home.', 'go-sleepers'],
+    ['', 'A soft flutter. Someone lands on the windowsill without a sound.', 'go-owl'], ['Mr Owl', 'Honey.', 'go-owltalk'], ['Toffee', 'Anything else?', 'go-cook'],
+    ['Mr Owl', '…Hoo.', 'go-owlblink'], ['', 'He leaves a coin, and one approving blink. Then he’s gone.', 'go-coin']] },
+  { at: 70, kind: 'fix', title: 'New floor tiles', sum: 'Black and cream tiles, laid one square at a time. Like everything else.', teaser: 'The floorboards have started squeaking in a minor key.', adds: ['tiles'], beats: [
+    ['', 'Seventy waffles. The floorboards squeak. Gerald steams disapprovingly.', 'go-geraldsteam'], ['Toffee', 'One square at a time. That’s how we do things here.', 'go-nod'],
+    ['', 'Black. Cream. Black. Cream. All the way to the door.', 'in-tiles'], ['Pip', 'It looks like a giant waffle!', 'go-piptalk'], ['Toffee', 'That was entirely on purpose.', 'go-wink']] },
+  { at: 80, kind: 'guest', title: 'Mabel brings flowers', sum: 'Mabel the goat runs the flower stall next door. She pays in daisies.', teaser: 'There’s a smell of fresh flowers coming from next door.', adds: ['mabel', 'flowers'], beats: [
+    ['', 'Ding. A goat in gardening gloves, carrying an armful of daisies.', 'go-bell go-door in-mabel'], ['Mabel', 'I run the flower stall. I couldn’t help noticing you have no flowers.', 'go-mabeltalk'],
+    ['', 'A little vase on every table.', 'in-flowers'], ['Mabel', 'One waffle, any topping. I’ll eat the napkin too, if that’s all right.', 'go-mabeltalk'],
+    ['Toffee', 'It is not all right, Mabel.', 'go-squint']] },
+  { at: 90, kind: 'fix', title: 'The bookshelf', sum: 'Mrs Hedgehog donates her favourite books. They are alphabetised.', teaser: 'Mrs Hedgehog has been carrying a very heavy bag.', adds: ['books'], beats: [
+    ['Mrs Hedgehog', 'A café should have books. I have brought some books.', 'go-hedgetalk'], ['', 'A small shelf on the wall, and twelve books in perfect order.', 'in-books'],
+    ['Toffee', 'Thank you. That’s very—', 'go-nod'], ['Mrs Hedgehog', 'They are for reading, not for crumbs.', 'go-hedgenod']] },
+  { at: 100, kind: 'guest', title: 'A queue out the door', sum: 'There’s a queue. Toffee is pretending to be calm about it.', teaser: 'Word is getting out.', adds: ['queue'], beats: [
+    ['', 'One hundred waffles. The bell will not stop ringing.', 'go-bell go-door'], ['', 'A cat in a hurry. A duck in a scarf. Someone behind them, and someone behind them.', 'in-queue'],
+    ['Toffee', 'I am perfectly calm. Gerald, are you calm?', 'go-juggle'], ['Gerald', '(steams frantically)', 'go-geraldsteam'],
+    ['Mrs Hedgehog', 'I was here first. Spiritually.', 'go-hedgetalk'], ['Toffee', 'A queue. For waffles. For things you got done.', 'go-nod']] },
+  { at: 120, kind: 'kit', title: 'The copper press', sum: 'The old iron retires to a shelf. A shining copper press takes its place.', teaser: 'The first waffle iron has been coughing again.', adds: ['copper'], beats: [
+    ['', 'The first waffle iron gives one last cough, and a very small puff.', 'go-iron1'], ['Toffee', 'You’ve earned a rest, old friend.', 'go-nod'],
+    ['', 'In its place: a copper waffle press, polished until it glows.', 'in-copper'], ['Gerald', '(steams, slightly jealous)', 'go-geraldsteam'], ['Toffee', 'Don’t be like that, Gerald.', 'go-squint']] },
+  { at: 140, kind: 'fix', title: 'Music', sum: 'A record player in the window. Slow songs, mostly about breakfast.', teaser: 'It’s a bit too quiet in here.', adds: ['music'], beats: [
+    ['Pip', 'It’s too quiet. I can hear Gerald thinking.', 'go-piptalk'], ['', 'A little record player on the windowsill. Toffee lowers the needle.', 'in-music'],
+    ['', 'Something slow and warm, with a trumpet.', 'go-music'], ['Mr Owl', '(hums, very quietly, from somewhere)', '']] },
+  { at: 160, kind: 'guest', title: 'Professor Tortoise', sum: 'A very old tortoise arrives. It takes him the whole chapter to reach a table.', teaser: 'Someone set off for the café a long time ago. He’s nearly here.', adds: ['tortoise'], beats: [
+    ['', 'Ding. The door opens. Nothing happens for a while.', 'go-bell go-door'], ['', 'Then, very slowly, a tortoise in a tweed hat.', 'go-tort'],
+    ['Professor Tortoise', 'Good… morning.', 'go-torttalk'], ['Toffee', 'It’s the afternoon, Professor.', 'go-squint'], ['Professor Tortoise', 'It was morning… when I set off.', 'go-torttalk'],
+    ['', 'He orders one waffle, and finishes it eventually. Slow and steady. He would know.', 'go-nod']] },
+  { at: 180, kind: 'seat', title: 'The terrace', sum: 'Tables outside, under a striped awning. Summer has arrived.', teaser: 'It’s getting crowded. There’s space outside, though.', adds: ['terrace'], beats: [
+    ['', 'One hundred and eighty waffles. There isn’t a free chair in the place.', 'go-juggle'], ['Toffee', 'Right. Outside it is.', 'go-nod'],
+    ['', 'A striped awning, and a little table on the pavement.', 'in-terrace'], ['Mabel', 'I could put geraniums out there. Lots of geraniums.', 'go-mabeltalk'], ['Toffee', 'Some geraniums, Mabel.', 'go-wink']] },
+  { at: 200, kind: 'fix', title: 'A chandelier', sum: 'A little brass chandelier, because why not.', teaser: 'Toffee has been looking at the ceiling a lot.', adds: ['chand'], beats: [
+    ['', 'Two hundred waffles. Toffee looks up at the bare ceiling.', 'go-squint'], ['Toffee', 'It needs something.', 'go-nod'],
+    ['', 'A small brass chandelier, with five warm bulbs.', 'in-chand'], ['Pip', 'Fancy!', 'go-piptalk'], ['Mrs Hedgehog', 'Ostentatious. I approve.', 'go-hedgenod']] },
+  { at: 225, kind: 'guest', title: 'The squirrel twins', sum: 'Hazel and Nut, who share everything except their waffles.', teaser: 'Two small someones are arguing outside.', adds: ['squir'], beats: [
+    ['', 'Ding. Two squirrels, mid-argument.', 'go-bell go-door in-squir'], ['Hazel', 'I want chocolate.', 'go-squirtalk'], ['Nut', 'We always get what you want.', 'go-squirtalk'],
+    ['Toffee', 'Two waffles. Two toppings. Nobody has to share.', 'go-cook'], ['', 'Silence. Then, at exactly the same moment:', 'go-squirtalk'], ['Hazel', 'Can I try yours?', 'go-squirtalk']] },
+  { at: 250, kind: 'kit', title: 'An apprentice', sum: 'Pip starts helping behind the counter. Mostly helping themselves.', teaser: 'Pip has been watching Toffee cook very closely.', adds: ['appr'], beats: [
+    ['Pip', 'Can I help? I’ve been watching. I know everything.', 'go-piptalk'], ['Toffee', 'Everything.', 'go-squint'],
+    ['', 'A tiny chef’s hat, and a step stool behind the counter.', 'in-appr'], ['Pip', 'Order up! Strawberry, banana, chocolate and—', ''], ['Toffee', 'One topping at a time, Pip.', 'go-nod']] },
+  { at: 275, kind: 'fix', title: 'Winter in the café', sum: 'Snow outside, a garland inside, and a wreath on the door.', teaser: 'It’s getting colder outside.', adds: ['winter'], beats: [
+    ['', 'Two hundred and seventy-five waffles. The first snow.', 'in-winter'], ['Toffee', 'Hot chocolate on the house. Don’t tell anyone.', 'go-cook'],
+    ['Mr Owl', '(accepts a hot chocolate, blinks twice, which means a lot)', 'go-owlblink']] },
+  { at: 300, kind: 'open', title: 'The golden anniversary', sum: 'Everyone comes back for the three-hundredth waffle.', teaser: 'Something golden is coming.', adds: ['tower'], beats: [
+    ['', 'Three hundred waffles. Everyone is here. The lights go down.', 'go-dim'], ['', 'Toffee carries out a tower of waffles, with a golden one on top.', 'in-tower'],
+    ['Toffee', 'Three hundred. Every single one was something you got done.', 'go-speech'], ['Mrs Hedgehog', 'I suppose that deserves a smile.', 'go-hedgenod'],
+    ['', 'And for the first time in public, she smiles.', 'go-smile go-confetti'], ['Toffee', 'Right. Back to it. Those waffles won’t serve themselves.', 'go-wave']] },
+  { at: 350, kind: 'kit', title: 'The waffle tower', sum: 'Three irons now, stacked like a tower. Gerald is the boss.', teaser: 'Gerald seems to be expecting someone.', adds: ['iron3'], beats: [
+    ['', 'Another box, with even more tape.', 'go-unbox'], ['', 'A third iron, and a little shelf so they stack.', 'in-iron3'], ['Toffee', 'Gerald, meet Geraldine.', 'go-nod'], ['Gerald', '(steams, shyly)', 'go-geraldsteam']] },
+  { at: 400, kind: 'open', title: 'The waffle festival', sum: 'Bunting from the café to the end of the street. Everyone you’ve met, and more.', teaser: 'Mabel is planning something big.', adds: ['fest'], beats: [
+    ['Mabel', 'Four hundred waffles! We should have a festival.', 'go-mabeltalk'], ['', 'Bunting goes up from the sign to the door.', 'in-fest'],
+    ['Pip', 'Can there be a waffle-eating contest?', 'go-piptalk'], ['Professor Tortoise', 'I’ll… enter.', 'go-torttalk'],
+    ['Toffee', 'Thank you for every one of them. Now, who’s hungry?', 'go-speech go-confetti']] },
 ];
+const CHAPTERS = CH.map(c => [c.at, c.title, c.sum]);
+// what the café holds once chapter i has happened
+const flagsAt = i => { const f = {}; for (let j = 0; j <= i && j < CH.length; j++) CH[j].adds.forEach(k => f[k] = 1); return f; };
 const REGULARS = [
-  [15, 'Mrs Hedgehog', 'blue', ['Mrs Hedgehog says the berries were acceptable. High praise.', 'Mrs Hedgehog counted her blueberries. All present.', 'Mrs Hedgehog nodded at your progress. Once. Briefly.']],
-  [50, 'Pip the rabbit', 'straw', ['Pip has reserved the window seat. Again.', 'Pip wants to know if strawberries count as a vegetable. They don’t.', 'Pip says you’re on a roll. Pip says that about everyone.']],
-  [75, 'Mr Owl', 'honey', ['Mr Owl took his honey waffle and left without a word. A rave review, for him.', 'Mr Owl blinked approvingly at your list.']],
+  [10, 'Mrs Hedgehog', 'blue', ['Mrs Hedgehog says the berries were acceptable. High praise.', 'Mrs Hedgehog counted her blueberries. All present.', 'Mrs Hedgehog nodded at your progress. Once. Briefly.']],
+  [40, 'Pip', 'straw', ['Pip has reserved the window seat. Again.', 'Pip wants to know if strawberries count as a vegetable. They don’t.', 'Pip says you’re on a roll. Pip says that about everyone.']],
+  [60, 'Mr Owl', 'honey', ['Mr Owl took his honey waffle and left without a word. A rave review, for him.', 'Mr Owl blinked approvingly at your list.']],
+  [80, 'Mabel', 'straw', ['Mabel left daisies on every table. And ate one.', 'Mabel says your list looks like a well-kept garden.']],
+  [160, 'Professor Tortoise', 'maple', ['Professor Tortoise has nearly finished yesterday’s waffle.', 'The Professor says slow and steady. He would know.']],
+  [225, 'The squirrel twins', 'choc', ['Hazel and Nut are arguing about toppings again.', 'The twins agreed on something. Toffee is writing down the date.']],
 ];
 // served = tasks you finished, oldest first
 function served() { return [...tasks.values()].filter(t => mine(t) && t.done).sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0)); }
@@ -2303,6 +2432,9 @@ const ACT = {
   owl: () => '<g class="owl"><g class="wing wl"><path d="M-10-20c-6 4-7 14-3 18l4-2z" fill="#6f5238"/></g><g class="wing wr"><path d="M10-20c6 4 7 14 3 18l-4-2z" fill="#6f5238"/></g><ellipse cx="0" cy="-15" rx="11" ry="14" fill="#8a6a4a"/><ellipse cx="0" cy="-10" rx="7" ry="8" fill="#cbb08c"/><g fill="#a88b68"><path d="M-3-12l1.5 1.5 1.5-1.5M1-8l1.5 1.5 1.5-1.5M-4-6l1.5 1.5 1.5-1.5"/></g><path d="M-9-27l3 5M9-27l-3 5" stroke="#6a4e34" stroke-width="2.4" stroke-linecap="round"/><circle cx="-4.2" cy="-21" r="4" fill="#f4ead8"/><circle cx="4.2" cy="-21" r="4" fill="#f4ead8"/><g class="blink"><circle cx="-4.2" cy="-21" r="1.9" fill="#1c110a"/><circle cx="4.2" cy="-21" r="1.9" fill="#1c110a"/></g><path d="M-1.5-18h3l-1.5 2.8z" fill="#e0a040"/><path d="M-8-9h16v3h-16z" fill="#9c3b4a"/><path d="M-4-1h2v2h-2zM2-1h2v2h-2z" fill="#e0a040"/></g>',
   gerald: () => '<g class="gerald"><rect x="-15" y="-8" width="30" height="8" rx="3" fill="#4a4a52"/><path d="M-14-8c0-9 28-9 28 0z" fill="#5f5f6a"/><rect x="-3" y="-16" width="6" height="3" rx="1.5" fill="#2e2e34"/><circle cx="-5" cy="-4" r="1.2" fill="#fff"/><circle cx="5" cy="-4" r="1.2" fill="#fff"/><circle cx="-5" cy="-4" r=".6" fill="#111"/><circle cx="5" cy="-4" r=".6" fill="#111"/><path d="M-2-2q2 1.4 4 0" stroke="#ddd" stroke-width=".7" fill="none"/><g class="steam"><path d="M-5-20q-3-4 0-8M3-21q-3-4 0-8" stroke="#fff" stroke-width="1.6" fill="none" opacity=".75" stroke-linecap="round"/></g></g>',
   iron: () => '<g><rect x="-15" y="-8" width="30" height="8" rx="3" fill="#4a4a52"/><path d="M-14-8c0-9 28-9 28 0z" fill="#5c5c66"/><rect x="-3" y="-16" width="6" height="3" rx="1.5" fill="#2e2e34"/><g class="steam"><path d="M-5-20q-3-4 0-8M3-21q-3-4 0-8" stroke="#fff" stroke-width="1.6" fill="none" opacity=".75" stroke-linecap="round"/></g></g>',
+  goat: () => '<g class="goat"><path d="M-6-34q-6-6-3-12M6-34q6-6 3-12" stroke="#b9a58c" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-12" rx="11" ry="12" fill="#efe8dc"/><path d="M-9-18q9 5 18 0l1 5q-10 5-20 0z" fill="#d97a5a"/><ellipse cx="-12" cy="-29" rx="5" ry="2.2" fill="#e6dccd" transform="rotate(-20 -12 -29)"/><ellipse cx="12" cy="-29" rx="5" ry="2.2" fill="#e6dccd" transform="rotate(20 12 -29)"/><ellipse cx="0" cy="-27" rx="8" ry="9.5" fill="#f5efe6"/><circle cx="-3.4" cy="-29" r="1.3" fill="#1c110a"/><circle cx="3.4" cy="-29" r="1.3" fill="#1c110a"/><ellipse cx="0" cy="-21" rx="4" ry="2.6" fill="#e7cdbf"/><path d="M-1.6-17q1.6 5 3.2 0z" fill="#d8ccb8"/><g transform="translate(9 -12)"><path d="M0 0l3-9M2 0l5-7M-1 0l0-10" stroke="#5b8f4a" stroke-width="1"/><circle cx="3" cy="-9" r="2" fill="#fff" stroke="#f0d860" stroke-width="1.2"/><circle cx="7" cy="-7" r="2" fill="#fff" stroke="#f0d860" stroke-width="1.2"/><circle cx="-1" cy="-10" r="2" fill="#fff" stroke="#f0d860" stroke-width="1.2"/></g></g>',
+  tort: () => '<g class="tort"><ellipse cx="-14" cy="-6" rx="6" ry="4.5" fill="#9cb87a"/><circle cx="-17" cy="-7" r="1" fill="#1c110a"/><path d="M-16-11h7l-1-5h-5z" fill="#8a6b4a"/><rect x="-18" y="-12" width="11" height="1.6" rx=".8" fill="#6b5236"/><path d="M-10-2c0-12 6-16 12-16s12 4 12 16z" fill="#7d6a3e"/><g fill="none" stroke="#5c4c2a" stroke-width="1"><path d="M-4-14l6 4 6-4M2-10v8M-7-6h18"/></g><rect x="-6" y="-3" width="4" height="3" rx="1" fill="#9cb87a"/><rect x="6" y="-3" width="4" height="3" rx="1" fill="#9cb87a"/></g>',
+  squir: () => '<g class="squir"><path d="M6-6c10-2 12-16 4-22c-4-3-8 0-6 4c3 4 2 10-2 12z" fill="#c0703a"/><ellipse cx="-1" cy="-8" rx="6" ry="7.5" fill="#d0844a"/><circle cx="-2" cy="-18" r="5.5" fill="#d0844a"/><path d="M-6-22l-1-4 3 2M1-22l1-4-3 2" fill="#d0844a"/><circle cx="-4" cy="-19" r="1" fill="#1c110a"/><circle cx="-7.5" cy="-17" r=".9" fill="#3a2a20"/><ellipse cx="-1" cy="-6" rx="3.2" ry="4" fill="#f0c9a0"/></g>',
   cat: () => '<g class="cat"><path d="M-9-30l3-8 4 6M9-30l-3-8-4 6" fill="#6b6b74"/><ellipse cx="0" cy="-12" rx="10" ry="12" fill="#7a7a84"/><circle cx="0" cy="-27" r="9" fill="#7a7a84"/><circle cx="-3.4" cy="-28" r="1.3" fill="#e7d36b"/><circle cx="3.4" cy="-28" r="1.3" fill="#e7d36b"/><path d="M-1-25h2l-1 1z" fill="#e89aa8"/><path d="M10-6q8-2 6-12" stroke="#7a7a84" stroke-width="3" fill="none" stroke-linecap="round"/></g>',
   duck: () => '<g class="duck"><ellipse cx="0" cy="-10" rx="11" ry="10" fill="#f4f1e6"/><circle cx="-3" cy="-24" r="7.5" fill="#f4f1e6"/><path d="M-10-24h-6l3 3h3z" fill="#f0a030"/><circle cx="-5" cy="-26" r="1.2" fill="#1c110a"/><rect x="-5" y="-1" width="3" height="2" fill="#f0a030"/><rect x="2" y="-1" width="3" height="2" fill="#f0a030"/><path d="M-4-31q4-3 8 0" stroke="#7b4a9c" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>',
 };
@@ -2310,141 +2442,108 @@ const actor = (k, x, y, cls, s) => '<g transform="translate(' + x + ' ' + y + ')
 // Who's who. at = waffles served when they first appear.
 const CAST = [
   { k: 'toffee', name: 'Toffee', role: 'Owner, chef, dishwasher', at: 0, ch: 1, top: 'butter', bio: 'A small bear with a large waffle iron. Dry wit, soft heart. Believes every finished thing deserves a waffle, and most unfinished things deserve one too, as encouragement.', quote: 'Right. A café. How hard can it be.' },
-  { k: 'hedge', name: 'Mrs Hedgehog', role: 'The first regular', at: 15, ch: 3, top: 'blue', bio: 'Retired librarian. Counts her blueberries. Has never once smiled in public, but she comes back every single day, which Toffee says is the same thing.', quote: 'Blueberries. No syrup. No conversation.' },
-  { k: 'gerald', name: 'Gerald', role: 'The second waffle iron', at: 30, ch: 4, top: 'maple', bio: 'Arrived in a box with too much tape. Says nothing. Steams when pleased. Makes the crispiest edges in town and knows it.', quote: '(steams, once, meaningfully)' },
-  { k: 'pip', name: 'Pip', role: 'Window seat, permanently', at: 50, ch: 5, top: 'straw', bio: 'A young rabbit who never sits still, except in the window seat, which Pip considers theirs. Wants every topping at once. Is learning patience, slowly.', quote: 'Is this seat taken? It is now.' },
-  { k: 'owl', name: 'Mr Owl', role: 'The late shift', at: 75, ch: 6, top: 'honey', bio: 'A night-shift nurse. Comes in after dark for a honey waffle and complete silence. Leaves a generous tip and one approving blink.', quote: 'Honey. … Hoo.' },
-  { k: 'cat', name: 'The queue', role: 'Word got out', at: 100, ch: 7, top: 'choc', bio: 'A cat in a hurry, a duck in a scarf, and whoever is behind them. Nobody quite knows how they heard. Toffee suspects Pip.', quote: 'Is it always this busy?' },
+  { k: 'hedge', name: 'Mrs Hedgehog', role: 'The first regular', at: 10, ch: 4, top: 'blue', bio: 'Retired librarian. Counts her blueberries. Has never once smiled in public, but she comes back every single day, which Toffee says is the same thing.', quote: 'Blueberries. No syrup. No conversation.' },
+  { k: 'gerald', name: 'Gerald', role: 'The second waffle iron', at: 25, ch: 7, top: 'maple', bio: 'Arrived in a box with too much tape. Says nothing. Steams when pleased. Makes the crispiest edges in town and knows it.', quote: '(steams, once, meaningfully)' },
+  { k: 'pip', name: 'Pip', role: 'Window seat, permanently', at: 40, ch: 9, top: 'straw', bio: 'A young rabbit who never sits still, except in the window seat, which Pip considers theirs. Wants every topping at once. Is learning patience, slowly.', quote: 'Is this seat taken? It is now.' },
+  { k: 'owl', name: 'Mr Owl', role: 'The late shift', at: 60, ch: 11, top: 'honey', bio: 'A night-shift nurse. Comes in after dark for a honey waffle and complete silence. Leaves a generous tip and one approving blink.', quote: 'Honey. … Hoo.' },
+  { k: 'goat', name: 'Mabel', role: 'The flower stall next door', at: 80, ch: 13, top: 'straw', bio: 'A goat in gardening gloves who pays in daisies. Puts flowers on every table, and occasionally eats one. Thinks big. Thinks festivals.', quote: 'I couldn’t help noticing you have no flowers.' },
+  { k: 'cat', name: 'The queue', role: 'Word got out', at: 100, ch: 15, top: 'choc', bio: 'A cat in a hurry, a duck in a scarf, and whoever is behind them. Nobody quite knows how they heard. Toffee suspects Pip.', quote: 'Is it always this busy?' },
+  { k: 'tort', name: 'Professor Tortoise', role: 'Slow and steady', at: 160, ch: 18, top: 'maple', bio: 'A very old tortoise in a tweed hat. Set off for the café some time ago. Orders one waffle and finishes it eventually. Has opinions about haste.', quote: 'Good… morning.' },
+  { k: 'squir', name: 'Hazel and Nut', role: 'The squirrel twins', at: 225, ch: 21, top: 'choc', alias: ['Hazel', 'Nut'], bio: 'Twins who share everything except their waffles. Argue about toppings, agree about nothing, and always ask to try each other’s.', quote: 'Can I try yours?' },
 ];
-// Each chapter: what's already in the café, who enters, and the script, beat by beat.
-// A beat: who speaks, the line, and the stage cues it starts (CSS classes on the stage).
-const STORY = [
-  { teaser: '', flags: {}, beats: [
-    { cue: 'go-open', who: '', line: 'A quiet street. A little shop with the shutters down.' },
-    { cue: 'go-shutter', who: 'Toffee', line: 'Right. A café. How hard can it be.' },
-    { cue: 'go-iron1', who: '', line: 'The waffle iron coughs, splutters, and puffs out one hopeful cloud of steam.' },
-    { cue: 'go-nod', who: 'Toffee', line: 'That’s the spirit.' },
-    { cue: 'go-wave', who: 'Toffee', line: 'First waffle goes to whoever finishes the first thing on their list. That’s you, by the way.' } ] },
-  { teaser: 'Every café needs a name above the door.', flags: {}, enter: ['sign'], beats: [
-    { cue: 'go-stool', who: '', line: 'Five waffles in, Toffee drags a stool to the front of the shop.' },
-    { cue: 'go-sign', who: 'Toffee', line: 'Up you go.' },
-    { cue: 'go-tilt', who: '', line: 'The sign settles. Slightly to the left.' },
-    { cue: 'go-squint', who: 'Toffee', line: 'It’s crooked.' },
-    { cue: 'go-nod', who: 'Toffee', line: 'No. It’s charming. We’re keeping it.' } ] },
-  { teaser: 'Someone small and prickly is reading the menu outside.', flags: { sign: 1 }, enter: ['hedge'], beats: [
-    { cue: 'go-bell go-door', who: '', line: 'Ding. The door opens for the very first time.' },
-    { cue: 'go-hedge', who: '', line: 'In walks a hedgehog with a very sensible handbag.' },
-    { cue: 'go-hedgetalk', who: 'Mrs Hedgehog', line: 'Blueberries. No syrup. No conversation.' },
-    { cue: 'go-cook', who: 'Toffee', line: 'Coming right up.' },
-    { cue: 'go-serve', who: '', line: 'She counts the blueberries. All twelve. She takes one bite.' },
-    { cue: 'go-hedgenod', who: 'Mrs Hedgehog', line: '…Acceptable.' },
-    { cue: 'go-wink', who: 'Toffee', line: 'She’ll be back. They always come back for the blueberries.' } ] },
-  { teaser: 'There’s a delivery with far too much tape on it.', flags: { sign: 1, hedge: 1 }, enter: ['box', 'gerald'], beats: [
-    { cue: 'go-box', who: '', line: 'Thirty waffles. A box arrives, with far too much tape.' },
-    { cue: 'go-unbox', who: 'Toffee', line: 'Ah. Reinforcements.' },
-    { cue: 'go-gerald', who: '', line: 'A second waffle iron. It looks at Toffee. Toffee looks at it.' },
-    { cue: 'go-name', who: 'Toffee', line: 'I’ll call you Gerald.' },
-    { cue: 'go-geraldsteam', who: 'Gerald', line: '(steams, once, meaningfully)' },
-    { cue: 'go-hedgenod', who: 'Mrs Hedgehog', line: 'He seems reliable.' } ] },
-  { teaser: 'Someone keeps pressing their nose against the window.', flags: { sign: 1, hedge: 1, iron2: 1 }, enter: ['lights', 'seat', 'pip'], beats: [
-    { cue: 'go-dusk', who: '', line: 'Fifty waffles. The evenings are drawing in.' },
-    { cue: 'go-lights', who: 'Toffee', line: 'A little atmosphere never hurt anyone.' },
-    { cue: 'go-seat', who: '', line: 'A window seat, with a cushion that is far too comfortable.' },
-    { cue: 'go-bell go-door go-pip', who: '', line: 'Ding. Something fast and fluffy bounces straight past the counter.' },
-    { cue: 'go-piptalk', who: 'Pip', line: 'Is this seat taken? It is now. Strawberries please. And banana. And chocolate. And—' },
-    { cue: 'go-squint', who: 'Toffee', line: 'One topping at a time, Pip.' },
-    { cue: 'go-hedgenod', who: 'Mrs Hedgehog', line: 'Youth.' } ] },
-  { teaser: 'The café stays open a little later. Someone wise is watching.', flags: { sign: 1, hedge: 1, iron2: 1, lights: 1, seat: 1, pip: 1 }, enter: ['owl'], night: 1, beats: [
-    { cue: 'go-night', who: '', line: 'Seventy-five waffles. The café stays open after dark now.' },
-    { cue: 'go-sleepers', who: '', line: 'Pip is asleep in the window seat. Mrs Hedgehog has gone home.' },
-    { cue: 'go-owl', who: '', line: 'A soft flutter. Someone lands on the windowsill without a sound.' },
-    { cue: 'go-owltalk', who: 'Mr Owl', line: 'Honey.' },
-    { cue: 'go-cook', who: 'Toffee', line: 'Anything else?' },
-    { cue: 'go-owlblink', who: 'Mr Owl', line: '…Hoo.' },
-    { cue: 'go-coin', who: '', line: 'He leaves a coin, and one approving blink. Then he’s gone.' } ] },
-  { teaser: 'Word is getting out.', flags: { sign: 1, hedge: 1, iron2: 1, lights: 1, seat: 1, pip: 1, owl: 1 }, enter: ['queue'], beats: [
-    { cue: 'go-bell go-door', who: '', line: 'One hundred waffles. The bell will not stop ringing.' },
-    { cue: 'go-queue', who: '', line: 'A cat in a hurry. A duck in a scarf. Someone behind them, and someone behind them.' },
-    { cue: 'go-juggle', who: 'Toffee', line: 'I am perfectly calm. Gerald, are you calm?' },
-    { cue: 'go-geraldsteam', who: 'Gerald', line: '(steams frantically)' },
-    { cue: 'go-hedgetalk', who: 'Mrs Hedgehog', line: 'I was here first. Spiritually.' },
-    { cue: 'go-nod', who: 'Toffee', line: 'A queue. Out the door. For waffles. For things you got done.' } ] },
-  { teaser: 'Something golden is coming. Three hundred waffles from now.', flags: { sign: 1, hedge: 1, iron2: 1, lights: 1, seat: 1, pip: 1, owl: 1, queue: 1 }, enter: ['tower'], beats: [
-    { cue: 'go-dim', who: '', line: 'Three hundred waffles. Everyone is here. The lights go down.' },
-    { cue: 'go-tower', who: '', line: 'Toffee carries out a tower of waffles, with a golden one on top.' },
-    { cue: 'go-speech', who: 'Toffee', line: 'Three hundred. Every single one was something you got done.' },
-    { cue: 'go-hedgenod go-piptalk', who: 'Mrs Hedgehog', line: 'I suppose that deserves a smile.' },
-    { cue: 'go-smile go-confetti', who: '', line: 'And for the first time in public, she smiles.' },
-    { cue: 'go-wave', who: 'Toffee', line: 'Right. Back to it. Those waffles won’t serve themselves.' } ] },
-];
-CHAPTERS.push([300, 'The golden anniversary', 'Everyone comes back for the three-hundredth waffle.']);
-// The café as one SVG stage. flags = what's already there; ent = who enters in this scene (starts off-stage until their cue)
-function stageSVG(flags, ent, night) {
-  const f = flags || {}, E = new Set(ent || []), has = k => f[k] || E.has(k), en = k => E.has(k) ? ' ent ent-' + k : '';
-  const lights = '<g class="lightsg' + en('lights') + '"><path d="M8 14 Q160 30 312 14" stroke="#7a6048" stroke-width=".8" fill="none"/>' + Array.from({ length: 11 }, (_, i) => '<circle cx="' + (20 + i * 28) + '" cy="' + (17 + Math.sin(i / 10 * Math.PI) * 6).toFixed(1) + '" r="2.8" style="--i:' + i + '"/>').join('') + '</g>';
+// The café as one SVG stage. f = what's there; E = what enters in this scene (hidden until its cue)
+function stageSVG(f, ent, night) {
+  f = f || {}; const E = new Set(ent || []), has = k => f[k] || E.has(k);
+  const w = (k, anim, inner) => has(k) ? (E.has(k) ? '<g class="ent ent-' + k + ' e-' + anim + '">' + inner + '</g>' : inner) : '';
+  const at = (x, y, inner, s) => '<g transform="translate(' + x + ' ' + y + ')' + (s ? ' scale(' + s + ')' : '') + '">' + inner + '</g>';
+  const sky = night ? 'N' : 'D', R = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+  const table = x => at(x, 168, '<ellipse cx="0" cy="-1" rx="10" ry="2" fill="#000" opacity=".1"/><rect x="-1.6" y="-17" width="3.2" height="16" fill="#6b4226"/><rect x="-7" y="-2" width="14" height="2.4" rx="1.2" fill="#6b4226"/><ellipse cx="0" cy="-18" rx="15" ry="4" fill="#9a6236"/><ellipse cx="0" cy="-19" rx="15" ry="4" fill="#b5763f"/><g fill="#8a5530"><rect x="-26" y="-16" width="3" height="16" rx="1"/><rect x="-27" y="-17" width="9" height="3" rx="1.5"/><rect x="23" y="-16" width="3" height="16" rx="1"/><rect x="18" y="-17" width="9" height="3" rx="1.5"/></g>');
+  const vase = x => at(x, 149, '<path d="M-3 0h6l-1-7h-4z" fill="#7fb3d5"/><path d="M0-7l-3-6M0-7l0-8M0-7l3-6" stroke="#5b8f4a" stroke-width=".9"/><circle cx="-3" cy="-13" r="2" fill="#fff" stroke="#f0d860"/><circle cx="0" cy="-15.5" r="2" fill="#ffb3c6"/><circle cx="3" cy="-13" r="2" fill="#fff" stroke="#f0d860"/>');
+  const ironAt = (x, y, copper) => at(x, y, copper ? '<g><rect x="-16" y="-8" width="32" height="8" rx="3" fill="#b8642e"/><path d="M-15-8c0-10 30-10 30 0z" fill="#d9823f"/><path d="M-9-12q4-4 9-3" stroke="#ffd7a8" stroke-width="1.4" fill="none" opacity=".8"/><rect x="-3" y="-17" width="6" height="3" rx="1.5" fill="#6b3a1a"/><g class="steam"><path d="M-5-21q-3-4 0-8M3-22q-3-4 0-8" stroke="#fff" stroke-width="1.6" fill="none" opacity=".75" stroke-linecap="round"/></g></g>' : ACT.iron());
   return '<svg class="stage-svg" viewBox="0 0 320 170" role="img" aria-label="Toffee’s café">' +
-    '<defs><linearGradient id="skyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0f2"/><stop offset="1" stop-color="#e6f3fa"/></linearGradient><linearGradient id="skyN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2246"/><stop offset="1" stop-color="#3b3f6e"/></linearGradient><pattern id="wallp" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="var(--wall)"/><path d="M0 8h16M8 0v16" stroke="var(--grid)" stroke-width=".6" opacity=".6"/></pattern></defs>' +
-    '<rect width="320" height="170" fill="url(#wallp)"/><rect class="dimmer" width="320" height="170" fill="#120c20" opacity="0"/>' +
-    '<rect y="132" width="320" height="38" fill="var(--floor)"/><path d="M0 132h320" stroke="#c9ab84"/><g stroke="#d6bb94" stroke-width=".7" opacity=".7"><path d="M40 132l-14 38M100 132l-6 38M160 132v38M220 132l6 38M280 132l14 38"/></g>' +
+    '<defs><linearGradient id="skyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0f2"/><stop offset="1" stop-color="#e6f3fa"/></linearGradient><linearGradient id="skyN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2246"/><stop offset="1" stop-color="#3b3f6e"/></linearGradient><pattern id="wallp" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#f7ead6"/><path d="M0 8h16M8 0v16" stroke="#efdcc0" stroke-width=".8"/></pattern><pattern id="tilep" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#f3e8d6"/><rect width="8" height="8" fill="#4a3a30"/><rect x="8" y="8" width="8" height="8" fill="#4a3a30"/></pattern></defs>' +
+    // walls: bare first, then paint
+    '<rect width="320" height="170" fill="#d9d2c8"/><g stroke="#b9b0a4" stroke-width=".8" fill="none"><path d="M40 60l6 8-3 6M250 30l-5 9 4 5M160 70l3 6"/></g>' +
+    w('paint', 'wipe', '<rect width="320" height="132" fill="url(#wallp)"/><rect y="118" width="320" height="14" fill="#e8cfa8"/><path d="M0 118h320" stroke="#d8bb8e"/>') +
+    '<rect class="dimmer" width="320" height="170" fill="#120c20" opacity="0"/>' +
+    // floor: boards, then tiles
+    '<rect y="132" width="320" height="38" fill="#e3c79f"/><path d="M0 132h320" stroke="#c9ab84"/><g stroke="#cfb08a" stroke-width=".7"><path d="M40 132l-14 38M100 132l-6 38M160 132v38M220 132l6 38M280 132l14 38"/></g>' +
+    w('tiles', 'wipe', '<rect y="132" width="320" height="38" fill="url(#tilep)" opacity=".9"/><path d="M0 132h320" stroke="#a88760"/>') +
+    // awning (terrace)
+    w('terrace', 'drop', '<g><path d="M12 22h94l6 12H6z" fill="#fff"/>' + R(8, i => '<path d="M' + (12 + i * 12) + ' 22h6l' + (i < 4 ? -1 : 1) * 1.5 + ' 12h-6z" fill="#d9534f"/>') + '<path d="M6 34q6 5 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0 12 0" fill="#d9534f"/></g>') +
     // window
-    '<g class="win" transform="translate(20 34)"><rect width="78" height="60" rx="6" class="sky" fill="url(#sky' + (night ? 'N' : 'D') + ')"/><g class="skyN"><rect width="78" height="60" rx="6" fill="url(#skyN)"/><circle cx="58" cy="16" r="7" fill="#f6efc9"/><circle cx="61" cy="14" r="6" fill="#2a2e58"/><g fill="#fff"><circle cx="14" cy="12" r=".9"/><circle cx="30" cy="22" r=".7"/><circle cx="44" cy="9" r=".8"/><circle cx="20" cy="40" r=".6"/></g></g><g class="skyD"><circle cx="58" cy="16" r="7" fill="#fff6c9"/><path d="M8 48q10-8 20 0t20 0" stroke="#fff" stroke-width="4" fill="none" opacity=".7"/></g><rect width="78" height="60" rx="6" fill="none" stroke="#a88760" stroke-width="3.5"/><path d="M39 0v60M0 30h78" stroke="#a88760" stroke-width="2.4"/><rect x="-4" y="58" width="86" height="6" rx="2" fill="#b39069"/></g>' +
+    '<g transform="translate(20 34)"><rect width="78" height="60" rx="6" fill="url(#sky' + sky + ')"/><g class="skyN"><rect width="78" height="60" rx="6" fill="url(#skyN)"/><circle cx="58" cy="16" r="7" fill="#f6efc9"/><circle cx="61" cy="14" r="6" fill="#2a2e58"/><g fill="#fff"><circle cx="14" cy="12" r=".9"/><circle cx="30" cy="22" r=".7"/><circle cx="44" cy="9" r=".8"/><circle cx="20" cy="40" r=".6"/></g></g><g class="skyD"><circle cx="58" cy="16" r="7" fill="#fff6c9"/><path d="M8 48q10-8 20 0t20 0" stroke="#fff" stroke-width="4" fill="none" opacity=".7"/></g>' +
+    w('winter', 'fade', '<g><rect width="78" height="60" rx="6" fill="#dfe9f2" opacity=".55"/><path d="M0 52q20-6 39 0t39 0v8H0z" fill="#fff"/><g class="snow" fill="#fff">' + R(12, i => '<circle cx="' + (5 + i * 6.3) + '" cy="' + ((i * 17) % 40) + '" r="1.1" style="--i:' + i + '"/>') + '</g></g>') +
+    '<rect width="78" height="60" rx="6" fill="none" stroke="#a88760" stroke-width="3.5"/><path d="M39 0v60M0 30h78" stroke="#a88760" stroke-width="2.4"/><rect x="-4" y="58" width="86" height="6" rx="2" fill="#b39069"/></g>' +
+    w('plants', 'rise', '<g>' + at(28, 92, '<path d="M-5 0h10l-1-7h-8z" fill="#c8693a"/><path d="M0-7q-8-6-9-14M0-7q-2-10 2-16M0-7q6-6 10-12M0-7q-6-2-10-4M0-7q7-1 11-6" stroke="#4f9a4a" stroke-width="2" fill="none" stroke-linecap="round"/>') + at(44, 92, '<path d="M-4 0h8l-1-6h-6z" fill="#e8c9a0"/><ellipse cx="0" cy="-9" rx="5" ry="4" fill="#7bb66a"/><ellipse cx="-3" cy="-11" rx="2.5" ry="3" fill="#8fc47c"/><ellipse cx="3" cy="-11" rx="2.5" ry="3" fill="#8fc47c"/><circle cx="0" cy="-14" r="1.6" fill="#ff8fab"/>') + '</g>') +
+    w('music', 'rise', at(62, 92, '<rect x="-9" y="-6" width="18" height="6" rx="1.5" fill="#7a4b2a"/><ellipse cx="-1" cy="-6.6" rx="6" ry="1.6" fill="#1c1c1c"/><path d="M6-6l-3-6" stroke="#ccc" stroke-width="1"/><path d="M3-12h6" stroke="#ccc" stroke-width="1.6"/><g class="notes" fill="#7a4b2a"><text x="-4" y="-16" style="--i:0">♪</text><text x="4" y="-22" style="--i:1">♫</text></g>')) +
     // door + bell
-    '<g transform="translate(276 44)"><rect width="38" height="88" rx="3" fill="#7a4b2a"/><g class="doorp"><rect x="2" y="2" width="34" height="86" rx="2" fill="#9a6236"/><rect x="8" y="8" width="22" height="28" rx="3" fill="url(#sky' + (night ? 'N' : 'D') + ')" opacity=".9"/><circle cx="8" cy="50" r="2" fill="#e8c15a"/></g><g class="bell" transform="translate(-6 4)"><path d="M0 0v4" stroke="#8a6a3a"/><path d="M-4 10c0-5 8-5 8 0z" fill="#e8c15a"/><circle cx="0" cy="10.5" r="1.2" fill="#b88a2a"/></g><text x="19" y="-4" text-anchor="middle" class="opn">' + (night ? 'open late' : 'open') + '</text></g>' +
-    // shutter (opening day)
-    '<g class="shutter"><rect x="0" y="0" width="320" height="132" fill="#8f8a85"/><g stroke="#77726d" stroke-width="2">' + Array.from({ length: 12 }, (_, i) => '<path d="M0 ' + (i * 11 + 6) + 'h320"/>').join('') + '</g></g>' +
+    '<g transform="translate(276 44)"><rect width="38" height="88" rx="3" fill="#7a4b2a"/><g class="doorp"><rect x="2" y="2" width="34" height="86" rx="2" fill="#9a6236"/><rect x="8" y="8" width="22" height="28" rx="3" fill="url(#sky' + sky + ')" opacity=".9"/><circle cx="8" cy="50" r="2" fill="#e8c15a"/></g>' +
+    w('winter', 'fade', '<g transform="translate(19 46)"><circle r="8" fill="none" stroke="#3f7a3a" stroke-width="4"/><circle cx="-4" cy="4" r="1.4" fill="#d9534f"/><circle cx="5" cy="2" r="1.4" fill="#d9534f"/><path d="M-3 7l3 3 3-3" fill="#d9534f"/></g>') +
+    '<g class="bell" transform="translate(-6 4)"><path d="M0 0v4" stroke="#8a6a3a"/><path d="M-4 10c0-5 8-5 8 0z" fill="#e8c15a"/><circle cx="0" cy="10.5" r="1.2" fill="#b88a2a"/></g><text x="19" y="-4" text-anchor="middle" class="opn">' + (night ? 'open late' : 'open') + '</text></g>' +
+    '<g class="shutter"><rect x="0" y="0" width="320" height="132" fill="#8f8a85"/><g stroke="#77726d" stroke-width="2">' + R(12, i => '<path d="M0 ' + (i * 11 + 6) + 'h320"/>') + '</g></g>' +
     // sign
-    (has('sign') ? '<g class="' + en('sign') + '"><g class="signrot"><path d="M134 4v8M194 4v8" stroke="#6b4a2a"/><rect x="118" y="10" width="92" height="25" rx="6" fill="#6b3f1f"/><text x="164" y="27.5" text-anchor="middle" class="signtx">Toffee’s</text></g></g>' : '<g class="nosign"><rect x="132" y="14" width="64" height="18" rx="4" fill="none" stroke="#c9b394" stroke-dasharray="3 3"/><text x="164" y="26" text-anchor="middle" class="soon">opening soon</text></g>') +
-    (has('lights') ? lights : '') +
-    // window seat + Pip
-    (has('seat') ? '<g class="' + en('seat') + '"><rect x="16" y="104" width="86" height="12" rx="5" fill="#d98a6a"/><rect x="16" y="112" width="86" height="20" rx="3" fill="#b5694c"/><circle cx="30" cy="104" r="6" fill="#f2c9a0"/></g>' : '') +
-    (has('pip') ? actor('pip', 62, 108, en('pip').trim()) : '') +
-    (has('owl') ? actor('owl', 82, 96, en('owl').trim(), .9) : '') +
-    // Toffee behind the counter
+    (has('sign') ? w('sign', 'drop', '<g class="signrot"><path d="M134 4v8M194 4v8" stroke="#6b4a2a"/><rect x="118" y="10" width="92" height="25" rx="6" fill="#6b3f1f"/><text x="164" y="27.5" text-anchor="middle" class="signtx">Toffee’s</text></g>') : '<g><rect x="132" y="14" width="64" height="18" rx="4" fill="none" stroke="#b9ab96" stroke-dasharray="3 3"/><text x="164" y="26" text-anchor="middle" class="soon">opening soon</text></g>') +
+    w('lights', 'lights', '<g class="lightsg"><path d="M8 14 Q160 30 312 14" stroke="#7a6048" stroke-width=".8" fill="none"/>' + R(11, i => '<circle cx="' + (20 + i * 28) + '" cy="' + (17 + Math.sin(i / 10 * Math.PI) * 6).toFixed(1) + '" r="2.8" style="--i:' + i + '"/>') + '</g>') +
+    w('winter', 'fade', '<path d="M8 40 Q60 50 112 40" stroke="#3f7a3a" stroke-width="5" fill="none" stroke-linecap="round"/>') +
+    w('fest', 'drop', '<g>' + [[210, 36, 274, 52], [104, 44, 118, 30]].map(([x1, y1, x2, y2]) => '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="#7a6048" stroke-width=".7"/>' + R(5, i => { const t = (i + .5) / 5, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t; return '<path d="M' + (x - 3).toFixed(1) + ' ' + y.toFixed(1) + 'h6l-3 6z" fill="' + ['#ff6b9a', '#5bc0eb', '#ffd23f', '#7bd389', '#e8a23a'][i] + '"/>'; })).join('') + '</g>') +
+    w('chand', 'drop', at(245, 0, '<path d="M0 0v12" stroke="#8a6a3a" stroke-width="1.2"/><path d="M-14 18q14 8 28 0" stroke="#c9a04a" stroke-width="2" fill="none"/><path d="M0 12v10" stroke="#c9a04a" stroke-width="2"/>' + R(5, i => '<g transform="translate(' + (-14 + i * 7) + ' ' + (i === 0 || i === 4 ? 16 : i === 2 ? 22 : 20) + ')"><rect x="-1.5" y="-4" width="3" height="4" fill="#c9a04a"/><circle cy="-6" r="2.4" class="bulb"/></g>'))) +
+    w('books', 'drop', at(222, 64, '<rect x="0" y="0" width="50" height="3" rx="1" fill="#8a5530"/>' + R(9, i => '<rect x="' + (2 + i * 5.2) + '" y="' + (-14 + (i % 3) * 2) + '" width="4.4" height="' + (14 - (i % 3) * 2) + '" rx=".8" fill="' + ['#c0504d', '#4f81bd', '#9bbb59', '#e8a23a', '#8064a2', '#4bacc6', '#c0504d', '#f79646', '#4f81bd'][i] + '"/>'))) +
+    // window seat, Pip, owl
+    w('seat', 'rise', '<g><rect x="16" y="104" width="86" height="12" rx="5" fill="#d98a6a"/><rect x="16" y="112" width="86" height="20" rx="3" fill="#b5694c"/><circle cx="30" cy="104" r="6" fill="#f2c9a0"/></g>') +
+    (has('pip') ? actor('pip', 62, 108, E.has('pip') ? 'ent ent-pip' : '') : '') +
+    (has('owl') ? actor('owl', 84, 96, E.has('owl') ? 'ent ent-owl' : '', .9) : '') +
+    // Toffee, the counter and what's on it
     '<g transform="translate(184 110)"><g class="mv tofmv">' + ACT.toffee() + '</g></g>' +
-    (has('tower') ? '<g transform="translate(124 96)"><g class="' + en('tower') + '"><g class="tw">' + [0, 1, 2, 3, 4].map(i => '<rect x="' + (-13 + i) + '" y="' + (-8 - i * 7) + '" width="' + (26 - i * 2) + '" height="6" rx="2.5" fill="' + (i === 4 ? '#f4c542' : '#e2a95a') + '" stroke="#b96d22" stroke-width=".6"/>').join('') + '<path d="M2-44l1.2 2.4 2.6.6-2 1.6.6 2.6-2.4-1.4-2.4 1.4.6-2.6-2-1.6 2.6-.6z" fill="#fff6c9"/></g></g></g>' : '') +
-    // counter
+    w('appr', 'rise', at(262, 108, '<g class="mv">' + ACT.pip() + '<path d="M-7-40h14l-1-5h-12z" fill="#fff" stroke="#e4d8c6" stroke-width=".6"/><circle cx="-3" cy="-47" r="3.5" fill="#fff" stroke="#e4d8c6" stroke-width=".6"/><circle cx="3" cy="-47.5" r="3.5" fill="#fff" stroke="#e4d8c6" stroke-width=".6"/></g>', .72)) +
     '<rect x="116" y="100" width="148" height="32" rx="5" fill="#8a5530"/><rect x="112" y="96" width="156" height="8" rx="4" fill="#a8693c"/><g stroke="#7a4826" opacity=".5"><path d="M150 104v28M190 104v28M230 104v28"/></g>' +
-    '<g transform="translate(146 96)" class="iron1">' + ACT.iron() + '</g>' +
-    '<g transform="translate(212 92)"><ellipse cx="0" cy="4" rx="10" ry="3" fill="#fff" stroke="#e4d8c6"/><ellipse cx="0" cy="1" rx="10" ry="3" fill="#fff" stroke="#e4d8c6"/></g>' +
-    (has('box') ? '<g class="' + en('box') + '"><g class="boxg" transform="translate(240 96)"><rect x="-14" y="-22" width="28" height="22" rx="2" fill="#c9a06a" stroke="#a07a48"/><path d="M-14-14h28M-3-22v22M3-22v22" stroke="#e8d9b5" stroke-width="2"/></g></g>' : '') +
-    (has('gerald') || f.iron2 ? '<g transform="translate(240 96)"><g class="mv' + en('gerald') + '">' + ACT.gerald() + '</g></g>' : '') +
+    w('coffee', 'pop', at(124, 96, '<rect x="-8" y="-20" width="16" height="20" rx="2" fill="#c9ccd2"/><rect x="-8" y="-22" width="16" height="4" rx="2" fill="#a9adb5"/><rect x="-4" y="-12" width="8" height="2" fill="#6b6f78"/><rect x="-3" y="-6" width="6" height="5" rx="1" fill="#fff"/><circle cx="5" cy="-16" r="1.2" fill="#d9534f"/><g class="steam brew"><path d="M0-30q-3-4 0-8" stroke="#fff" stroke-width="1.4" fill="none" opacity=".8"/></g>')) +
+    (f.copper ? '' : '<g transform="translate(150 96)" class="iron1">' + ACT.iron() + '</g>') + w('copper', 'pop', ironAt(150, 96, 1)) +
+    (has('cake') || has('tower') ? '' : at(212, 92, '<ellipse cx="0" cy="4" rx="10" ry="3" fill="#fff" stroke="#e4d8c6"/><ellipse cx="0" cy="1" rx="10" ry="3" fill="#fff" stroke="#e4d8c6"/>')) +
+    (has('tower') ? '' : w('cake', 'pop', at(212, 96, '<rect x="-1" y="-4" width="2" height="4" fill="#d6c7b0"/><ellipse cx="0" cy="-4" rx="10" ry="2" fill="#fff" stroke="#e4d8c6"/><rect x="-7" y="-11" width="14" height="7" rx="2" fill="#e8b56a"/><path d="M-7-11h14" stroke="#fff6dc" stroke-width="2"/><path d="M-11-4c0-14 22-14 22 0" fill="#e8f4fa" opacity=".45" stroke="#cfe3ee"/><circle cx="0" cy="-17" r="1.4" fill="#cfe3ee"/>'))) +
+    w('tower', 'rise', at(212, 96, '<g class="tw">' + R(5, i => '<rect x="' + (-13 + i) + '" y="' + (-8 - i * 7) + '" width="' + (26 - i * 2) + '" height="6" rx="2.5" fill="' + (i === 4 ? '#f4c542' : '#e2a95a') + '" stroke="#b96d22" stroke-width=".6"/>') + '<path d="M2-44l1.2 2.4 2.6.6-2 1.6.6 2.6-2.4-1.4-2.4 1.4.6-2.6-2-1.6 2.6-.6z" fill="#fff6c9"/></g>')) +
+    (E.has('box') ? '<g class="ent ent-box e-slide"><g class="boxg" transform="translate(240 96)"><rect x="-14" y="-22" width="28" height="22" rx="2" fill="#c9a06a" stroke="#a07a48"/><path d="M-14-14h28M-3-22v22M3-22v22" stroke="#e8d9b5" stroke-width="2"/></g></g>' : '') +
+    w('gerald', 'pop', at(240, 96, ACT.gerald())) + w('iron3', 'drop', at(240, 80, '<rect x="-14" y="-1" width="28" height="3" rx="1" fill="#8a5530"/>' + ACT.iron().replace('#5c5c66', '#7a6fa0').replace('#4a4a52', '#5e5480'))) +
     '<g class="plate-out" transform="translate(240 96)"><ellipse cx="0" cy="-2" rx="9" ry="2.6" fill="#fff" stroke="#e4d8c6"/><rect x="-6" y="-7" width="12" height="5" rx="1.6" fill="#e2a95a"/><g fill="#4a5fc1"><circle cx="-3" cy="-7.6" r="1.4"/><circle cx="0" cy="-8" r="1.4"/><circle cx="3" cy="-7.6" r="1.4"/></g></g>' +
-    (has('hedge') ? actor('hedge', 248, 136, en('hedge').trim()) : '') +
-    (has('queue') ? '<g class="' + en('queue') + '"><g class="qg">' + actor('cat', 292, 140, '', .85) + actor('duck', 312, 140, '', .85) + '</g></g>' : '') +
+    // floor level: tables, guests
+    w('tables', 'rise', '<g>' + table(150) + table(214) + '</g>') + w('flowers', 'pop', '<g>' + vase(150) + vase(214) + '</g>') +
+    (has('hedge') ? actor('hedge', 268, 140, E.has('hedge') ? 'ent ent-hedge' : '') : '') +
+    w('mabel', 'slide', at(120, 168, '<g class="mv">' + ACT.goat() + '</g>', .9)) +
+    w('squir', 'slide', '<g>' + at(236, 168, '<g class="mv">' + ACT.squir() + '</g>', .85) + at(250, 168, '<g class="mv sq2">' + ACT.squir() + '</g>', .78) + '</g>') +
+    (has('tort') || has('tortoise') ? actor('tort', 92, 170, E.has('tortoise') ? 'ent ent-tortoise' : '', .9) : '') +
+    w('queue', 'slide', '<g class="qg">' + actor('cat', 292, 140, '', .85) + actor('duck', 312, 140, '', .85) + '</g>') +
+    w('winter', 'fade', '<g class="snowfall" fill="#fff">' + R(14, i => '<circle cx="' + (282 + (i * 7) % 30) + '" cy="' + (54 + (i * 11) % 30) + '" r=".9" style="--i:' + i + '"/>') + '</g>') +
     '<g class="coin" transform="translate(120 94)"><circle r="3.2" fill="#e8c15a" stroke="#b88a2a"/></g>' +
-    '<g class="confetti">' + Array.from({ length: 24 }, (_, i) => '<rect x="' + (20 + (i * 53) % 280) + '" y="-6" width="3" height="6" rx="1" fill="' + ['#ff6b9a', '#5bc0eb', '#ffd23f', '#7bd389', '#e8a23a'][i % 5] + '" style="--i:' + i + '"/>').join('') + '</g>' +
+    '<g class="confetti">' + R(24, i => '<rect x="' + (20 + (i * 53) % 280) + '" y="-6" width="3" height="6" rx="1" fill="' + ['#ff6b9a', '#5bc0eb', '#ffd23f', '#7bd389', '#e8a23a'][i % 5] + '" style="--i:' + i + '"/>') + '</g>' +
     '</svg>';
 }
-const storyFlags = ch => { const s = STORY[ch]; return s ? { ...s.flags, ...Object.fromEntries((s.enter || []).map(k => [k, 1])) } : {}; };
-const cafeFlagsAt = n => { const ch = chapterAt(n); const f = storyFlags(ch); if (ch === 2) f.hedge = 1; delete f.box; if (ch >= 3) f.iron2 = 1; delete f.gerald; if (ch >= 7) delete f.tower; return f; };
-// The scene player: a stage, a caption, step back / next, replay
+// a chapter's stage: everything from before it, plus what enters now
+function chStage(i) { const c = CH[i], before = i ? flagsAt(i - 1) : {}; return stageSVG(before, [...c.adds, ...(c.extra || [])], c.night); }
 let cine = null;
 function playChapter(i) {
-  const st = STORY[i], C = CHAPTERS[i]; if (!st) return;
+  const c = CH[i]; if (!c) return;
   document.querySelector('.cine')?.remove();
-  const el = document.createElement('div'); el.className = 'cine'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Chapter ' + (i + 1) + ': ' + C[1]);
-  el.innerHTML = '<div class="cbox"><div class="chd"><span><small>Chapter ' + (i + 1) + '</small><b>' + esc(C[1]) + '</b></span><button class="btn sm ghost" data-act="cinex" aria-label="Close">Close</button></div><div class="stage' + (i === 0 ? ' pre-open' : '') + (st.night ? ' night' : '') + '" data-act="cinenext">' + stageSVG(st.flags, st.enter, st.night) + '</div><div class="cap"><span class="who"></span><p class="line"></p></div><div class="cctl"><button class="cbt" data-act="cineprev" aria-label="Back">‹</button><span class="dots">' + st.beats.map((_, k) => '<i data-k="' + k + '"></i>').join('') + '</span><button class="cbt" data-act="cineplay" aria-label="Pause">❚❚</button><button class="cbt" data-act="cinenext" aria-label="Next">›</button></div></div>';
+  const el = document.createElement('div'); el.className = 'cine'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Chapter ' + (i + 1) + ': ' + c.title);
+  el.innerHTML = '<div class="cbox"><div class="chd"><span><small>Chapter ' + (i + 1) + ' · ' + ({ open: 'Milestone', fix: 'Fixing up', kit: 'New kit', seat: 'More seats', guest: 'New customer' })[c.kind] + '</small><b>' + esc(c.title) + '</b></span><button class="btn sm ghost" data-act="cinex" aria-label="Close">Close</button></div><div class="stage" data-act="cinenext"></div><div class="cap"><span class="who"></span><p class="line"></p></div><div class="cctl"><button class="cbt" data-act="cineprev" aria-label="Back">‹</button><span class="dots">' + c.beats.map(() => '<i></i>').join('') + '</span><button class="cbt" data-act="cineplay" aria-label="Pause">❚❚</button><button class="cbt" data-act="cinenext" aria-label="Next">›</button></div></div>';
   document.body.append(el);
   cine = { i, k: -1, el, timer: null, playing: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-  cineGo(0);
+  cineStage(); cineGo(0);
 }
-function cineGo(k, instant) {
-  if (!cine) return; const st = STORY[cine.i]; clearTimeout(cine.timer);
-  if (k >= st.beats.length) { cine.el.querySelector('.cctl').innerHTML = '<button class="btn sm" data-act="cinereplay">Watch again</button>' + (STORY[cine.i + 1] && chapterAt(served().length) > cine.i ? '<button class="btn go sm" data-act="cinech" data-i="' + (cine.i + 1) + '">Next chapter ›</button>' : '<button class="btn go sm" data-act="cinex">Back to the café</button>'); return; }
+function cineStage() { const c = CH[cine.i], st = cine.el.querySelector('.stage'); st.className = 'stage' + (c.pre ? ' ' + c.pre : '') + (c.night ? ' night' : ''); st.innerHTML = chStage(cine.i); return st; }
+function cue(stage, list) { (list || '').split(' ').filter(Boolean).forEach(x => x.startsWith('in-') ? stage.querySelectorAll('.ent-' + x.slice(3)).forEach(e => e.classList.add('shown')) : stage.classList.add(x)); }
+function cineGo(k) {
+  if (!cine) return; const c = CH[cine.i]; clearTimeout(cine.timer);
+  if (k >= c.beats.length) { cine.el.querySelector('.cctl').innerHTML = '<button class="btn sm" data-act="cinereplay">Watch again</button>' + (CH[cine.i + 1] && chapterAt(served().length) > cine.i ? '<button class="btn go sm" data-act="cinech" data-i="' + (cine.i + 1) + '">Next chapter ›</button>' : '<button class="btn go sm" data-act="cinex">Back to the café</button>'); return; }
   k = Math.max(0, k);
-  const stage = cine.el.querySelector('.stage');
-  if (k < cine.k || instant) { // rebuild to that point without replaying animations
-    stage.className = 'stage skip' + (cine.i === 0 ? ' pre-open' : '') + (st.night ? ' night' : '');
-    for (let j = 0; j < k; j++) st.beats[j].cue.split(' ').forEach(c => stage.classList.add(c));
-    void stage.offsetWidth; requestAnimationFrame(() => stage.classList.remove('skip'));
-  }
-  cine.k = k; const b = st.beats[k];
-  b.cue.split(' ').forEach(c => stage.classList.add(c));
-  const who = cine.el.querySelector('.who'), line = cine.el.querySelector('.line'), ch = CAST.find(c => c.name === b.who);
-  who.textContent = b.who || ''; who.className = 'who' + (b.who ? ' on' : '') + (ch ? ' w-' + ch.k : '');
-  line.textContent = b.line; line.className = 'line' + (b.who ? ' said' : ' told'); line.style.animation = 'none'; void line.offsetWidth; line.style.animation = '';
+  let stage = cine.el.querySelector('.stage');
+  if (k < cine.k) { stage = cineStage(); stage.classList.add('skip'); for (let j = 0; j < k; j++) cue(stage, c.beats[j][2]); void stage.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('skip'))); }
+  cine.k = k; const [who, line, cues] = c.beats[k];
+  cue(stage, cues);
+  const W = cine.el.querySelector('.who'), L = cine.el.querySelector('.line'), ch = CAST.find(x => x.name === who || (x.alias || []).includes(who));
+  W.textContent = who; W.className = 'who' + (who ? ' on' : '') + (ch ? ' w-' + ch.k : '');
+  L.textContent = line; L.className = 'line' + (who ? ' said' : ' told'); L.style.animation = 'none'; void L.offsetWidth; L.style.animation = '';
   cine.el.querySelectorAll('.dots i').forEach((d, j) => d.className = j < k ? 'past' : j === k ? 'now' : '');
-  if (cine.playing) cine.timer = setTimeout(() => cineGo(cine.k + 1), 1500 + b.line.length * 38);
+  if (cine.playing) cine.timer = setTimeout(() => cineGo(cine.k + 1), 1600 + line.length * 38);
 }
 function cineClose() { if (!cine) return; clearTimeout(cine.timer); cine.el.remove(); cine = null; }
 function cineAct(a, b) {
@@ -2455,15 +2554,15 @@ function cineAct(a, b) {
   if (a === 'cinereplay') return playChapter(cine.i);
   if (a === 'cinech') return playChapter(+b.dataset.i);
 }
-const portrait = (k, locked) => '<svg viewBox="-30 -66 60 70" class="port' + (locked ? ' locked' : '') + '" aria-hidden="true">' + (k === 'cat' ? '<g transform="translate(-10 0) scale(.85)">' + ACT.cat() + '</g><g transform="translate(14 0) scale(.85)">' + ACT.duck() + '</g>' : '<g transform="' + (k === 'gerald' ? 'translate(0 -16) scale(1.5)' : k === 'hedge' ? 'translate(2 -6) scale(1.3)' : k === 'owl' ? 'translate(0 -4) scale(1.5)' : 'scale(1)') + '">' + ACT[k]() + '</g>') + '</svg>';
+const portrait = (k, locked) => '<svg viewBox="-30 -66 60 70" class="port' + (locked ? ' locked' : '') + '" aria-hidden="true">' + (k === 'cat' ? '<g transform="translate(-10 0) scale(.85)">' + ACT.cat() + '</g><g transform="translate(14 0) scale(.85)">' + ACT.duck() + '</g>' : k === 'squir' ? '<g transform="translate(-8 0) scale(1.4)">' + ACT.squir() + '</g><g transform="translate(14 0) scale(1.2)">' + ACT.squir() + '</g>' : '<g transform="' + (k === 'gerald' ? 'translate(0 -16) scale(1.5)' : k === 'hedge' ? 'translate(2 -6) scale(1.3)' : k === 'owl' ? 'translate(0 -4) scale(1.5)' : k === 'tort' ? 'translate(2 -14) scale(1.8)' : k === 'goat' ? 'scale(1.3)' : 'scale(1)') + '">' + ACT[k]() + '</g>') + '</svg>';
 let cafeMsg = null;
 function renderCafe() {
   const S = cafeStats(), ch = chapterAt(S.n), C = CHAPTERS[ch], nx = CHAPTERS[ch + 1];
   const prog = nx ? Math.round((S.n - C[0]) / (nx[0] - C[0]) * 100) : 100;
   const regs = REGULARS.filter(r => S.n >= r[0]);
   const msg = cafeMsg || (regs.length ? pickLine(regs[hashN(today()) % regs.length][3]) : 'No regulars yet. Toffee is practising his “welcome” face.');
-  const hero = '<section class="cafe card rise" style="--i:0"><div class="stage still' + (ch >= 5 && ch < 6 ? ' night' : '') + '">' + stageSVG(cafeFlagsAt(S.n), [], false) + '<button class="playb" data-act="cinech" data-i="' + ch + '" aria-label="Play chapter ' + (ch + 1) + '"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>Play chapter ' + (ch + 1) + '</button></div><div class="chap"><small>Chapter ' + (ch + 1) + ' of ' + CHAPTERS.length + '</small><b>' + esc(C[1]) + '</b><p>' + esc(C[2]) + '</p>' + (nx ? '<div class="chbar"><i style="width:' + prog + '%"></i></div><span class="meta">' + (nx[0] - S.n) + ' more waffle' + (nx[0] - S.n === 1 ? '' : 's') + ' until chapter ' + (ch + 2) + '</span>' : '<span class="meta">Every chapter open. The café is a legend.</span>') + '</div><p class="cmsg">' + esc(msg) + '</p></section>';
-  const book = '<h3 class="sh rise" style="--i:1">The story so far <span class="shs">tap a chapter to watch it</span></h3><ol class="book rise" style="--i:2">' + CHAPTERS.map((x, i) => { const open = i <= ch, cur2 = i === ch, st = STORY[i]; return '<li class="bk' + (open ? ' open' : ' shut') + (cur2 ? ' cur' : '') + '">' + (open ? '<button class="bkb" data-act="cinech" data-i="' + i + '">' : '<div class="bkb">') + '<span class="bkn">' + (i + 1) + '</span><span class="bkt"><b>' + (open ? esc(x[1]) : 'Locked') + '</b><small>' + (open ? esc(x[2]) : esc(st.teaser || '')) + '</small>' + (open ? '' : '<em>Unlocks at ' + x[0] + ' waffles · ' + (x[0] - S.n) + ' to go</em>') + '</span><span class="bkp">' + (open ? '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>') + '</span>' + (open ? '</button>' : '</div>') + '</li>'; }).join('') + '</ol>';
+  const hero = '<section class="cafe card rise" style="--i:0"><div class="stage still' + '' + '">' + stageSVG(flagsAt(ch), [], false) + '<button class="playb" data-act="cinech" data-i="' + ch + '" aria-label="Play chapter ' + (ch + 1) + '"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>Play chapter ' + (ch + 1) + '</button></div><div class="chap"><small>Chapter ' + (ch + 1) + ' of ' + CHAPTERS.length + '</small><b>' + esc(C[1]) + '</b><p>' + esc(C[2]) + '</p>' + (nx ? '<div class="chbar"><i style="width:' + prog + '%"></i></div><span class="meta">' + (nx[0] - S.n) + ' more waffle' + (nx[0] - S.n === 1 ? '' : 's') + ' until chapter ' + (ch + 2) + '</span>' : '<span class="meta">Every chapter open. The café is a legend.</span>') + '</div><p class="cmsg">' + esc(msg) + '</p></section>';
+  const book = '<h3 class="sh rise" style="--i:1">The story so far <span class="shs">tap a chapter to watch it</span></h3><ol class="book rise" style="--i:2">' + CHAPTERS.map((x, i) => { const open = i <= ch, cur2 = i === ch, st = CH[i]; return '<li class="bk' + (open ? ' open' : ' shut') + (cur2 ? ' cur' : '') + '">' + (open ? '<button class="bkb" data-act="cinech" data-i="' + i + '">' : '<div class="bkb">') + '<span class="bkn">' + (i + 1) + '</span><span class="bkt"><i class="bkk k-' + st.kind + '">' + ({ open: 'Milestone', fix: 'Fixing up', kit: 'New kit', seat: 'More seats', guest: 'New customer' })[st.kind] + '</i><b>' + (open ? esc(x[1]) : 'Locked') + '</b><small>' + (open ? esc(x[2]) : esc(st.teaser || '')) + '</small>' + (open ? '' : '<em>Unlocks at ' + x[0] + ' waffles · ' + (x[0] - S.n) + ' to go</em>') + '</span><span class="bkp">' + (open ? '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>') + '</span>' + (open ? '</button>' : '</div>') + '</li>'; }).join('') + '</ol>';
   const cast = '<h3 class="sh rise" style="--i:3">Customers <span class="shs">' + CAST.filter(c => S.n >= c.at).length + ' of ' + CAST.length + ' met</span></h3><div class="castg rise" style="--i:4">' + CAST.map(c => { const met = S.n >= c.at; return '<button class="who-card' + (met ? '' : ' locked') + '" data-act="' + (met ? 'castopen' : 'castlock') + '" data-k="' + c.k + '">' + portrait(c.k, !met) + '<b>' + (met ? esc(c.name) : '???') + '</b><small>' + (met ? esc(c.role) : 'Arrives in chapter ' + c.ch) + '</small></button>'; }).join('') + '</div>';
   return hero + book + cast + brunchCard(true) + cafeRecord(S) ;
 }
@@ -2534,7 +2633,7 @@ function afterServe(before) {
 function chapterCard(i) {
   document.querySelector('.serve')?.remove();
   const el = document.createElement('div'); el.className = 'serve unlock'; el.setAttribute('role', 'status');
-  el.innerHTML = '<div class="sv chnew"><small class="newon">New chapter at the café</small><div class="stage still mini">' + stageSVG(storyFlags(i), [], STORY[i].night) + '</div><b>Chapter ' + (i + 1) + ': ' + esc(CHAPTERS[i][1]) + '</b><span>' + esc(CHAPTERS[i][2]) + '</span><div class="acts"><button class="btn go sm" data-act="cinech" data-i="' + i + '">Watch it</button><button class="btn sm ghost" data-act="svx">Later</button></div></div>';
+  el.innerHTML = '<div class="sv chnew"><small class="newon">New chapter at the café</small><div class="stage still mini">' + stageSVG(flagsAt(i), [], CH[i].night) + '</div><b>Chapter ' + (i + 1) + ': ' + esc(CHAPTERS[i][1]) + '</b><span>' + esc(CHAPTERS[i][2]) + '</span><div class="acts"><button class="btn go sm" data-act="cinech" data-i="' + i + '">Watch it</button><button class="btn sm ghost" data-act="svx">Later</button></div></div>';
   el.onclick = e => { if (e.target === el) el.remove(); }; document.body.append(el);
 }
 function unlockCard(x, chap) {

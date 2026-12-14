@@ -1215,3 +1215,38 @@ button.bkb:hover{transform:translateX(2px);box-shadow:var(--shadow)}
 .castf span{color:var(--mute)}
 .castd .log{text-align:left;align-self:stretch}
 @media(prefers-reduced-motion:reduce){.stage *,.cine,.cbox,.cap .line{animation:none!important;transition:none!important}.ent{opacity:1}}
+
+/* ---------- Storybook v2: generic entrances + new cues ---------- */
+.stage .ent{opacity:0}
+.stage .ent.shown{opacity:1;animation:e-pop .9s cubic-bezier(.3,1.6,.5,1) both;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes e-pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+.stage .ent.e-drop.shown{animation:entdrop .9s cubic-bezier(.3,1.5,.5,1) both}
+.stage .ent.e-rise.shown{animation:entup .9s cubic-bezier(.3,1.4,.5,1) both}
+.stage .ent.e-slide.shown{animation:e-slide 1.8s cubic-bezier(.3,.8,.4,1) both}
+@keyframes e-slide{from{opacity:0;transform:translateX(90px)}20%{opacity:1}to{opacity:1;transform:none}}
+.stage .ent.e-wipe.shown{animation:e-wipe 1.8s ease both}
+@keyframes e-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.stage .ent.e-fade.shown{animation:e-fade 1.4s ease both}
+@keyframes e-fade{from{opacity:0}}
+.stage .ent.e-lights.shown{animation:none}
+.stage .ent.e-lights.shown circle{animation:lighton .4s calc(var(--i)*120ms) both,twinkle 2s calc(1.4s + var(--i)*170ms) ease-in-out infinite}
+.stage .ent-pip.ent,.stage .ent-hedge.ent,.stage .ent-owl.ent,.stage .ent-tortoise.ent{opacity:0}
+.go-pip .ent-pip,.go-hedge .ent-hedge,.go-owl .ent-owl{opacity:1}
+.go-tort .ent-tortoise{animation:crawl 10s linear forwards}
+@keyframes crawl{0%{opacity:0;transform:translateX(190px)}4%{opacity:1}100%{opacity:1;transform:none}}
+.go-tort .tort{animation:trudge .9s ease-in-out infinite alternate}
+@keyframes trudge{to{transform:translateY(-1px) rotate(1.5deg)}}
+.go-torttalk .tort,.go-mabeltalk .goat,.go-squirtalk .squir{animation:bounce .3s ease 2 alternate}
+.go-squirtalk .sq2{animation-delay:.15s}
+.go-brew .brew{animation:puff 1s ease 3}
+.notes text{font-size:9px;animation:note 3s ease-in-out infinite;animation-delay:calc(var(--i)*1.4s);opacity:0}
+@keyframes note{0%{opacity:0;transform:translateY(4px)}30%{opacity:.9}100%{opacity:0;transform:translate(6px,-12px)}}
+.snow circle,.snowfall circle{animation:snow 4s linear infinite;animation-delay:calc(var(--i)*-.33s)}
+@keyframes snow{from{transform:translateY(-10px)}to{transform:translateY(40px)}}
+.bulb{fill:#ffe39a;filter:drop-shadow(0 0 2px #ffd36b)}
+.go-serve .plate-out{animation:serveout2 1.6s ease forwards}
+@keyframes serveout2{0%{opacity:0;transform:translate(240px,96px)}30%{opacity:1;transform:translate(240px,96px)}100%{opacity:1;transform:translate(258px,96px)}}
+.bkk{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.bkk.k-guest{color:#9b5de5}.bkk.k-kit{color:#4f81bd}.bkk.k-fix{color:#4f9a4a}.bkk.k-seat{color:#d9534f}.bkk.k-open{color:var(--syrup)}
+.who.w-goat{background:#9c6b4a}.who.w-tort{background:#5c7a3e}.who.w-squir{background:#c0703a}
+@media(prefers-reduced-motion:reduce){.stage .ent{opacity:1!important;clip-path:none!important}}
