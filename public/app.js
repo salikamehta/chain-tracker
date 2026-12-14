@@ -21,7 +21,7 @@ const log = (t, text) => log0(t, text, me);
 let sb, cfg, me = null, session = null, profile = null;
 let tasks = new Map(), saved = new Set(), families = [], people = new Map();
 let expanded = new Set(), openId = null, menuId = null, undo = null, delArm = false, mode = 'loading';
-const VIEWS = { home: 'Home', today: 'Today', anytime: 'Anytime', waiting: 'Waiting', upcoming: 'Coming up', family: 'Family', all: 'All', done: 'Done' };
+const VIEWS = { home: 'Home', menu: 'Menu', today: 'Today', anytime: 'Anytime', waiting: 'Waiting', upcoming: 'Coming up', family: 'Family', all: 'All', done: 'Done' };
 let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
 let curPlan = (() => { try { const p = JSON.parse(localStorage.getItem('chains.plan') || 'null'); return p && p.date === today() ? p : null; } catch { return null; } })();
 
@@ -185,6 +185,7 @@ const IC = {
   waiting: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
   upcoming: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 9.5h2M9 9.5h2M5 12h2"/></svg>',
   family: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5.5" cy="5.5" r="2.2"/><circle cx="11" cy="6.5" r="1.8"/><path d="M1.8 13.5c.5-2.4 2-3.6 3.7-3.6s3.2 1.2 3.7 3.6M9.6 13.5c.3-1.8 1.2-2.8 2.4-2.8 1.2 0 2 .9 2.3 2.8"/></svg>',
+  menu: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><path d="M6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>',
   all: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.6" cy="4" r=".9" fill="currentColor"/><circle cx="2.6" cy="8" r=".9" fill="currentColor"/><circle cx="2.6" cy="12" r=".9" fill="currentColor"/></svg>',
   done: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M5.3 8.2l1.9 1.9 3.6-3.8"/></svg>',
 };
@@ -200,7 +201,8 @@ const CATS = [
   ['People', 272, /call|meet|birthday|papa|daddy|mummy|mom|dad|family|friend|wedding|gift/i, '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/>', '🍒', 'Cherry'],
 ];
 const OTHER = ['Errand', 36, null, '<circle cx="8" cy="8" r="5.5"/><path d="M8 5.5V8l1.8 1.2"/>', '🍯', 'Honey'];
-function catOf(t) { const s = t.title + ' ' + (t.notes || '').slice(0, 80); return CATS.find(c => c[2].test(s)) || OTHER; }
+const AREAS = [...CATS, OTHER];
+function catOf(t) { if (t.area) { const a = AREAS.find(c => c[0] === t.area); if (a) return a; } const s = t.title + ' ' + (t.notes || '').slice(0, 80); return CATS.find(c => c[2].test(s)) || OTHER; }
 const catIcon = (t, cls) => { const c = catOf(t); return '<span class="cat' + (cls || '') + '" style="--h:' + c[1] + '" title="' + c[0] + '"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + c[3] + '</svg></span>'; };
 // A task as a waffle: one square per step. Done squares fill with syrup, the next one glows, a finished waffle gets its topping.
 function waffle(t, size, cls) {
@@ -319,9 +321,9 @@ function render() {
   const qf = $('#qfor'), op = others(), qv = qf.value;
   qf.innerHTML = '<option value="">For me</option>' + op.map(i => '<option value="' + esc(i) + '">Ask ' + esc(nameOf(i)) + '</option>').join(''); qf.value = op.includes(qv) ? qv : '';
   const typing = !!$('#qin').value.trim(); qf.hidden = !op.length || !typing; $('#qbtn').hidden = !typing;
-  const lists = { home: ['Home', ''], today: ['Today', td.length], anytime: ['Anytime', act.filter(isAnytime).length], waiting: ['Waiting', wt.length], upcoming: ['Coming up', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
+  const lists = { home: ['Home', ''], today: ['Today', td.length], anytime: ['Anytime', act.filter(isAnytime).length], waiting: ['Waiting', wt.length], upcoming: ['Coming up', ''], menu: ['Menu', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
   $('#tabs').innerHTML = Object.entries(lists).map(([k, [v, n]]) => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"' + (k === view ? ' aria-current="page"' : '') + '><i>' + IC[k] + '</i>' + v + (n ? '<span>' + n + '</span>' : '') + '</a>').join('');
-  $('#btabs').innerHTML = ['home', 'all', 'family', 'done'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'anytime', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
+  $('#btabs').innerHTML = ['home', 'menu', 'all', 'family'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'anytime', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
   $('#sfoot').innerHTML = '<button class="lnk" data-act="import">Bring in bills</button><span class="lnk" id="sync2">' + esc(syncText) + '</span>';
   $('.foot').innerHTML = '<a class="lnk" href="#done">Done</a><button class="lnk" data-act="import">Bring in bills</button><span id="sync">' + esc(syncText) + '</span>';
   $('#vt').textContent = view === 'home' ? new Date().toLocaleDateString(undefined, { weekday: 'long' }) : VIEWS[view];
@@ -341,7 +343,7 @@ function render() {
   wk.innerHTML = '<span class="days">' + days.map(x => '<span class="d' + (x.on ? ' on' : '') + (x.d === T ? ' now' : '') + '" title="' + x.d + '"><i></i>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span>').join('') + '</span><span>' + (active7 ? 'Active ' + active7 + ' of the last 7 days' : 'One step today starts your week') + '</span>';
   const p = $('#plan'); if (curPlan?.brief && view === 'today') { p.hidden = false; p.innerHTML = '<b>Today’s plan.</b> ' + esc(curPlan.brief); } else p.hidden = true;
   const qa = $('#qa'), pz = $('#parse'), hadF = document.activeElement === $('#qin'); if (qa.parentNode !== $('.wrap')) { $('.wrap').insertBefore(qa, $('#plan')); $('.wrap').insertBefore(pz, $('#plan')); }
-  $('#view').innerHTML = { home: renderHome, today: renderToday, anytime: renderAnytime, waiting: renderWaiting, upcoming: renderUpcoming, family: renderFamily, all: renderAll, done: renderDone }[view]();
+  $('#view').innerHTML = { home: renderHome, today: renderToday, anytime: renderAnytime, waiting: renderWaiting, upcoming: renderUpcoming, menu: renderMenu, family: renderFamily, all: renderAll, done: renderDone }[view]();
   if (view === 'home' && $('#view .hero2')) { $('#view .hero2').after(qa, pz); if (hadF) $('#qin').focus(); }
 }
 /* ---------- Home: one glance at everything, tap through ---------- */
@@ -646,6 +648,23 @@ function renderNextSheet() {
   const t = tasks.get(openId.slice(2)); if (!t || cur(t) || t.done) { closeSheet(); return; }
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">Step done</span><button class="btn sm ghost" data-act="close">Close</button></div><div class="nxsheet" data-id="' + esc(t.id) + '"><div class="nxhead">' + catIcon(t, ' md') + '<div><div class="meta">' + esc(t.title) + '</div>' + chainBar(t) + '</div></div>' + nextChoices(t) + '</div>';
 }
+// Life area: guessed from the words, changed with one tap here. Never asked when adding.
+function areaPicker(t) {
+  const c = catOf(t);
+  return '<div class="fld"><span>Life area' + (t.area ? '' : ' <em class="meta">guessed</em>') + '</span><div class="areap">' + AREAS.map(a => '<button data-act="area" data-a="' + a[0] + '" style="--h:' + a[1] + '" class="' + (a === c ? 'on' : '') + '">' + areaIcon(a) + a[0] + '</button>').join('') + '</div></div>';
+}
+const areaIcon = a => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + a[3] + '</svg>';
+let menuArea = null;
+// Menu: every open task, grouped by life area. Tap an area to see just that one.
+function renderMenu() {
+  const act = active(), by = new Map(AREAS.map(a => [a[0], []]));
+  for (const t of act) by.get(catOf(t)[0]).push(t);
+  const used = AREAS.filter(a => by.get(a[0]).length);
+  if (!used.length) return empty('Nothing on the menu', 'Add a task above. Waffle sorts it into a life area for you.');
+  const cards = '<div class="menug">' + used.map((a, i) => { const L = by.get(a[0]), sq = L.slice(0, 8).map(t => '<i class="' + (cur(t)?.kind === 'wait' ? 'w' : inToday(t) ? 't' : '') + '"></i>').join(''); return '<button class="marea' + (menuArea === a[0] ? ' on' : '') + '" data-act="marea" data-a="' + a[0] + '" style="--h:' + a[1] + ';--i:' + i + '"><span class="mi">' + areaIcon(a) + '</span><b>' + a[0] + '</b><small>' + L.length + ' open · ' + a[5] + '</small><span class="msq">' + sq + '</span></button>'; }).join('') + '</div>';
+  const show = menuArea && by.get(menuArea)?.length ? [AREAS.find(a => a[0] === menuArea)] : used;
+  return cards + show.map(a => '<h2 class="mh" style="--h:' + a[1] + '"><span class="mdot"></span>' + a[0] + ' <small>' + by.get(a[0]).length + '</small></h2><div class="list card">' + by.get(a[0]).sort((x, y) => score(y) - score(x)).map(row).join('') + '</div>').join('') + '<p class="meta mhelp">Waffle guesses the area from the words. Open a task to change it.</p>';
+}
 function whenPicker(t) {
   const w = whenOf(t);
   return '<div class="fld"><span>When</span><div class="whenp">' + WHEN.map(([k, e, l]) => '<button data-act="when" data-w="' + k + '" class="' + (w === k ? 'on' : '') + '"><i>' + e + '</i>' + l + '</button>').join('') + '</div>' + (w === 'date' ? '<input type="date" class="wdate" data-f="deadline" value="' + esc(t.deadline || '') + '" min="' + today() + '" aria-label="Date">' : '') + '<p class="meta whelp">' + (w === 'today' ? 'Stays on Today until it’s done.' : w === 'date' ? 'Moves to Today ' + (t.deadline && diff(t.deadline, today()) <= 1 ? esc(fmt(t.deadline)) : 'on ' + esc(fmt(t.deadline) || 'that day')) + '.' : 'Lives in your Anytime list, off Today, until you pull it in.') + '</p></div>';
@@ -668,7 +687,7 @@ function renderSheet() {
   const t = tasks.get(openId); if (!t) { closeSheet(); return; }
   const op = others(), c = cur(t), canEdit = t.from === me;
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
-  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + whenPicker(t) + who +
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + whenPicker(t) + areaPicker(t) + who +
     '<h2>Steps <small>' + (t.steps.filter(x => !x.done).length > 1 ? t.steps.filter(x => !x.done).length + ' to go, in order' : 'add as many as you like') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
     '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark the whole thing done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
@@ -709,6 +728,8 @@ document.addEventListener('click', async e => {
     case 'later': menuId = menuId === t.id ? null : t.id; return renderSheet();
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);
     case 'when': return setWhen(t, b.dataset.w);
+    case 'area': return sheetEdit(x => { x.area = b.dataset.a; }, true);
+    case 'marea': menuArea = menuArea === b.dataset.a ? null : b.dataset.a; render(); return;
     case 'nxopen': return openSheet('_n' + t.id);
     case 'calmake': return calMake();
     case 'calcopy': navigator.clipboard?.writeText(calUrl(profile.calendar)).then(() => showToast('Link copied')); return;

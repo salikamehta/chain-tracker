@@ -224,3 +224,6 @@ grant usage on schema public to anon, authenticated, service_role;
 grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
 grant usage, select on all sequences in schema public to authenticated, service_role;
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated, service_role;
+
+-- Life area chosen by the person (null = guessed from the task's words)
+alter table public.tasks add column if not exists area text;

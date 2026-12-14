@@ -181,6 +181,7 @@ export function fromRow(r) {
     nudgedAt: r.nudged_at ? Date.parse(r.nudged_at) : null,
     nudgedBy: r.nudged_by || null,
     example: !!r.example,
+    area: r.area || null,
     created: r.created_at ? Date.parse(r.created_at) : now(),
     touched: r.updated_at ? Date.parse(r.updated_at) : now(),
   };
@@ -206,6 +207,7 @@ export function toRow(t) {
     nudged_at: iso(t.nudgedAt),
     nudged_by: t.nudgedBy || null,
     example: !!t.example,
+    area: t.area ? String(t.area).slice(0, 30) : null,
   };
 }
 
