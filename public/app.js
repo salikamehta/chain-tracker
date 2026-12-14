@@ -19,8 +19,8 @@ const log = (t, text) => log0(t, text, me);
 let sb, cfg, me = null, session = null, profile = null;
 let tasks = new Map(), saved = new Set(), families = [], people = new Map();
 let expanded = new Set(), openId = null, menuId = null, undo = null, delArm = false, mode = 'loading';
-const VIEWS = { today: 'Today', waiting: 'Waiting', upcoming: 'Upcoming', family: 'Family', all: 'All', done: 'Done' };
-let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'today';
+const VIEWS = { home: 'Home', today: 'Today', waiting: 'Waiting', upcoming: 'Upcoming', family: 'Family', all: 'All', done: 'Done' };
+let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
 let curPlan = (() => { try { const p = JSON.parse(localStorage.getItem('chains.plan') || 'null'); return p && p.date === today() ? p : null; } catch { return null; } })();
 
 /* ---------- people ---------- */
@@ -176,6 +176,7 @@ let showMore = false, showWins = false, justDid = null;
 const goalN = () => { try { return Math.max(1, Math.min(20, +localStorage.getItem('chains.goal') || 5)); } catch { return 5; } };
 // Small line icons for the lists
 const IC = {
+  home: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="5" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/><rect x="9" y="9" width="5" height="5" rx="1.4"/></svg>',
   today: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 1.8v2.4M11 1.8v2.4"/><circle cx="8" cy="10" r="1.3" fill="currentColor" stroke="none"/></svg>',
   waiting: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
   upcoming: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 9.5h2M9 9.5h2M5 12h2"/></svg>',
@@ -298,25 +299,117 @@ function render() {
   const qf = $('#qfor'), op = others(), qv = qf.value;
   qf.innerHTML = '<option value="">For me</option>' + op.map(i => '<option value="' + esc(i) + '">Ask ' + esc(nameOf(i)) + '</option>').join(''); qf.value = op.includes(qv) ? qv : '';
   const typing = !!$('#qin').value.trim(); qf.hidden = !op.length || !typing; $('#qbtn').hidden = !typing;
-  const lists = { today: ['Today', td.length], waiting: ['Waiting', wt.length], upcoming: ['Upcoming', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
+  const lists = { home: ['Home', ''], today: ['Today', td.length], waiting: ['Waiting', wt.length], upcoming: ['Upcoming', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
   $('#tabs').innerHTML = Object.entries(lists).map(([k, [v, n]]) => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"' + (k === view ? ' aria-current="page"' : '') + '><i>' + IC[k] + '</i>' + v + (n ? '<span>' + n + '</span>' : '') + '</a>').join('');
-  $('#btabs').innerHTML = ['today', 'waiting', 'upcoming', 'family', 'all'].map(k => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'All' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
+  $('#btabs').innerHTML = ['home', 'all', 'family', 'done'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
   $('#sfoot').innerHTML = '<button class="lnk" data-act="import">Bring in bills</button><span class="lnk" id="sync2">' + esc(syncText) + '</span>';
   $('.foot').innerHTML = '<a class="lnk" href="#done">Done</a><button class="lnk" data-act="import">Bring in bills</button><span id="sync">' + esc(syncText) + '</span>';
   $('#vt').textContent = VIEWS[view];
   const hr = new Date().getHours(), fn = /^you$/i.test(profile?.name || '') ? '' : (profile?.name || '').split(' ')[0];
-  $('#hello').textContent = view === 'today' ? (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + (fn ? ', ' + fn : '') : '';
+  document.body.dataset.view = view;
+  $('#hello').innerHTML = view !== 'home' ? '<a href="#home" class="back">‹ Home</a>' : '';
+  if (0) $('#hello').textContent = view === 'today' ? (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + (fn ? ', ' + fn : '') : '';
   if (mode === 'loading') { $('#view').innerHTML = '<div class="empty">Loading…</div>'; return; }
   // progress: today's goal ring + a forgiving 7-day strip (no streaks to lose)
   const w = wins(T).length, g = goalN(), gl = $('#goal');
-  gl.hidden = view !== 'today'; gl.innerHTML = goalRing(w, g) + '<span><b>' + w + ' of ' + g + '</b><br>' + (w >= g ? 'goal met 🎉' : 'steps today') + '</span>';
+  gl.hidden = view !== 'today';
+  renderBuddy(); gl.innerHTML = goalRing(w, g) + '<span><b>' + w + ' of ' + g + '</b><br>' + (w >= g ? 'goal met 🎉' : 'steps today') + '</span>';
   const days = []; for (let i = 6; i >= 0; i--) { const d = addDays(T, -i); days.push({ d, on: wins(d).length > 0 }); }
   const active7 = days.filter(x => x.on).length, wk = $('#week');
   wk.hidden = view !== 'today' || !tasks.size;
   wk.innerHTML = '<span class="days">' + days.map(x => '<span class="d' + (x.on ? ' on' : '') + (x.d === T ? ' now' : '') + '" title="' + x.d + '"><i></i>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span>').join('') + '</span><span>' + (active7 ? 'Active ' + active7 + ' of the last 7 days' : 'One step today starts your week') + '</span>';
   const p = $('#plan'); if (curPlan?.brief && view === 'today') { p.hidden = false; p.innerHTML = '<b>Today’s plan.</b> ' + esc(curPlan.brief); } else p.hidden = true;
-  $('#view').innerHTML = { today: renderToday, waiting: renderWaiting, upcoming: renderUpcoming, family: renderFamily, all: renderAll, done: renderDone }[view]();
+  const qa = $('#qa'), pz = $('#parse'), hadF = document.activeElement === $('#qin'); if (qa.parentNode !== $('.wrap')) { $('.wrap').insertBefore(qa, $('#plan')); $('.wrap').insertBefore(pz, $('#plan')); }
+  $('#view').innerHTML = { home: renderHome, today: renderToday, waiting: renderWaiting, upcoming: renderUpcoming, family: renderFamily, all: renderAll, done: renderDone }[view]();
+  if (view === 'home' && $('#view .hero2')) { $('#view .hero2').after(qa, pz); if (hadF) $('#qin').focus(); }
 }
+/* ---------- Home: one glance at everything, tap through ---------- */
+const TILES = [
+  { k: 'today', label: 'To do today', h: 12, icon: IC.today },
+  { k: 'waiting', label: 'Waiting on others', h: 38, icon: IC.waiting },
+  { k: 'upcoming', label: 'Due this week', h: 205, icon: IC.upcoming },
+  { k: 'family', label: 'Family', h: 265, icon: IC.family },
+];
+function tileItems(k) {
+  const T = today(), act = active();
+  if (k === 'today') return ranked(act.filter(inToday)).map(t => cur(t)?.text || t.title);
+  if (k === 'waiting') return act.filter(t => cur(t)?.kind === 'wait').map(t => cur(t).who ? whoLabel(cur(t).who) + ': ' + t.title : t.title);
+  if (k === 'upcoming') return act.filter(t => t.deadline && t.deadline > T && t.deadline <= addDays(T, 7)).sort((a, b) => a.deadline.localeCompare(b.deadline)).map(t => t.title + ' · ' + relDay(t.deadline, T));
+  return [...tasks.values()].filter(t => !t.done && t.from !== t.to && (t.to === me || t.from === me)).map(t => (t.to === me ? 'From ' + nameOf(t.from) : nameOf(t.to)) + ': ' + t.title);
+}
+function renderHome() {
+  const T = today(), act = active(), w = wins(T).length, g = goalN(), left = Math.max(0, g - w);
+  const hr = new Date().getHours(), fn = /^you$/i.test(profile?.name || '') ? '' : (profile?.name || '').split(' ')[0];
+  const days = []; for (let i = 6; i >= 0; i--) { const d = addDays(T, -i); days.push({ d, n: wins(d).length }); }
+  const on7 = days.filter(x => x.n).length, max = Math.max(3, ...days.map(x => x.n));
+  const next = ranked(act.filter(inToday)).find(t => cur(t)) || null, c = next && cur(next);
+  let i = 0; const rise = () => ' style="--i:' + (i++) + '"';
+  const hero = '<section class="hero2 rise"' + rise() + '><div class="hgt"><div class="hello2">' + (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + (fn ? ', ' + esc(fn) : '') + '</div><div class="big">' + (w >= g ? 'Daily goal met 🎉' : left === g ? 'Let’s get one step done' : left + ' more step' + (left > 1 ? 's' : '') + ' to your goal') + '</div><div class="hsub">' + w + ' done today · active ' + on7 + ' of the last 7 days</div></div><div class="gring">' + goalRing(w, g) + '<b>' + w + '<small>/' + g + '</small></b></div></section>';
+  const up = next ? '<section class="upnext rise"' + rise() + ' data-id="' + esc(next.id) + '" style="--h:' + catOf(next)[1] + ';--i:' + (i - 1) + '"><div class="ulabel">Up next</div><div class="ubody" data-act="open">' + catIcon(next, ' md') + '<div><div class="utask">' + esc(next.title) + (chainBar(next) ? ' ' + chainBar(next) : '') + '</div><div class="ustep">' + esc(c.text) + '</div></div></div><div class="ubtns"><button class="bigbtn" data-act="done">' + (c.kind === 'wait' ? '✓ Heard back' : '✓ Done') + '</button><button class="pill" data-act="sz" data-d="1">Not today</button><button class="pill" data-act="open">Details</button></div></section>'
+    : '<section class="upnext rise calm"' + rise() + '><div class="ulabel">Up next</div><div class="ustep">Nothing needs you right now. Enjoy it.</div></section>';
+  const tiles = '<div class="tiles">' + TILES.map(x => { const it = tileItems(x.k); return '<a class="tile rise" href="#' + x.k + '" style="--h:' + x.h + ';--i:' + (i++) + '"><span class="ti">' + x.icon + '</span><b>' + it.length + '</b><span class="tl">' + x.label + '</span><span class="tp">' + (it.length ? it.slice(0, 2).map(esc).join('<br>') : 'All clear') + '</span></a>'; }).join('') + '</div>';
+  const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
+  const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>Your chains <a href="#all">See all ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(s => s.done).length, cc = cur(t); return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + catIcon(t) + '<span class="cring">' + ring(nd, n, 34) + '<em>' + nd + '/' + n + '</em></span></span><span class="ctitle">' + esc(t.title) + '</span><span class="cnext">' + (cc ? (cc.kind === 'wait' ? '⏳ ' : '→ ') + esc(cc.text) : 'Done or next step?') + '</span></button>'; }).join('') + '</div>' : '';
+  const chart = '<section class="wk2 rise"' + rise() + '><div class="wkh"><b>This week</b><span>' + days.reduce((s, x) => s + x.n, 0) + ' steps</span></div><div class="bars">' + days.map(x => '<div class="bar' + (x.d === T ? ' now' : '') + '" title="' + x.n + ' steps"><i style="height:' + Math.max(4, Math.round(x.n / max * 100)) + '%"></i><span>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span></div>').join('') + '</div></section>';
+  return hero + up + tiles + cards + chart;
+}
+
+/* ---------- Linky: a small helper that asks the "done or next step?" questions ---------- */
+const PAL = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b8cff"/><stop offset="1" stop-color="#b06cff"/></linearGradient></defs><g class="ant"><path d="M32 13V7" stroke="#8f7bff" stroke-width="3" stroke-linecap="round"/><rect x="26.5" y="1.5" width="11" height="7" rx="3.5" fill="none" stroke="#ffb347" stroke-width="2.6"/></g><rect x="9" y="12" width="46" height="44" rx="22" fill="url(#pg)"/><ellipse cx="23" cy="44" rx="4" ry="2.4" fill="#ff8fb1" opacity=".55"/><ellipse cx="41" cy="44" rx="4" ry="2.4" fill="#ff8fb1" opacity=".55"/><g class="eyes"><ellipse cx="25" cy="33" rx="4.6" ry="5.6" fill="#fff"/><ellipse cx="39" cy="33" rx="4.6" ry="5.6" fill="#fff"/><circle cx="26" cy="34" r="2.5" fill="#1d1f3a"/><circle cx="40" cy="34" r="2.5" fill="#1d1f3a"/></g><path d="M27 45q5 4 10 0" fill="none" stroke="#1d1f3a" stroke-width="2.2" stroke-linecap="round"/></svg>';
+let buddyMode = null, buddyIdx = 0, buddyMsg = null;
+const bKey = id => 'chains.pal.' + today() + '.' + id;
+const bSeen = id => { try { return !!localStorage.getItem(bKey(id)); } catch { return false; } };
+const bMark = id => { try { localStorage.setItem(bKey(id), '1'); } catch {} };
+function buddyPrompts() {
+  const T = today(), out = [];
+  for (const t of active()) {
+    const c = cur(t);
+    if (!c) out.push({ id: 'nx' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b>: that was the last step. Is it all done, or is there a next step?', btns: [['finish', '✓ All done', 'ok'], ['open', 'Add a next step', '', 'steps'], ['sz', 'Ask me tomorrow', '', '', 1]] });
+    else if (c.kind === 'wait' && (c.followUp || T) <= T && !snoozed(t, T)) out.push({ id: 'w' + t.id + c.followUp, tid: t.id, text: 'Has ' + esc(c.who ? whoLabel(c.who) : 'anyone') + ' got back to you about <b>' + esc(t.title) + '</b>?', btns: [['done', '✓ Yes, heard back', 'ok'], ['nudge', 'Not yet, I chased them'], ['sz', 'Later', '', '', 2]] });
+    else if (t.deadline && diff(t.deadline, T) <= 1) out.push({ id: 'd' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> is due ' + (diff(t.deadline, T) < 0 ? 'already' : relDay(t.deadline, T)) + '. Next up: ' + esc(c.text) + '.', btns: [['done', '✓ Did it', 'ok'], ['open', 'Open it']] });
+    else if (daysSince(t.touched) >= 7 && !snoozed(t, T)) out.push({ id: 's' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> hasn’t moved in ' + daysSince(t.touched) + ' days. Still on your list?', btns: [['open', 'Take a look', 'ok'], ['sz', 'Next week', '', '', 7]] });
+  }
+  return out.filter(p => !bSeen(p.id));
+}
+function renderBuddy() {
+  let el = $('#buddy');
+  if (!el) { el = document.createElement('div'); el.id = 'buddy'; el.innerHTML = '<div class="bub" id="bub" hidden></div><button class="pal" data-act="b-pal" aria-label="Linky, your helper">' + PAL + '<span class="dot" hidden></span></button>'; document.body.append(el); }
+  el.hidden = !me || mode === 'loading';
+  const ps = buddyPrompts(), bub = $('#bub'); el.querySelector('.dot').hidden = !ps.length || !!buddyMode;
+  if (!buddyMode) { bub.hidden = true; el.classList.remove('talk'); return; }
+  let body = '';
+  if (buddyMode === 'ask') {
+    if (!ps.length) { buddyMode = 'menu'; return renderBuddy(); }
+    const p = ps[buddyIdx % ps.length];
+    body = '<div data-id="' + esc(p.tid) + '" data-pid="' + esc(p.id) + '"><p>' + p.text + '</p><div class="bbtns">' + p.btns.map(([a, l, cls, f, d]) => '<button class="pill' + (cls ? ' ' + cls : '') + '" data-act="' + a + '"' + (f ? ' data-focus="' + f + '"' : '') + (d ? ' data-d="' + d + '"' : '') + '>' + l + '</button>').join('') + '</div>' + (ps.length > 1 ? '<div class="bfoot"><span>' + (buddyIdx % ps.length + 1) + ' of ' + ps.length + '</span><button class="lnk" data-act="b-skip">Next question ›</button></div>' : '') + '</div>';
+  } else if (buddyMode === 'menu') {
+    body = '<p><b>Hi, I’m Linky.</b> ' + (buddyMsg ? esc(buddyMsg) : 'How can I help?') + '</p><div class="bmenu">' + (ps.length ? '<button data-act="b-ask">💬 Check in on ' + ps.length + ' thing' + (ps.length > 1 ? 's' : '') + '</button>' : '') + '<button data-act="b-what">👉 What should I do next?</button><button data-act="b-add">✏️ Add a task</button><button data-act="plan">✨ Plan my day <small>uses Claude</small></button><button data-act="b-how">❓ How does this work?</button></div>';
+  } else if (buddyMode === 'how') {
+    body = '<p><b>Every task is a chain of steps.</b> You only ever see the next step. Tick it when it’s done and I’ll ask what comes next, so nothing gets stuck.</p><p>If you’re waiting on someone, mark the step “waiting” and I’ll check in on the follow-up day. Tap any task to see its whole chain.</p><div class="bbtns"><button class="pill" data-act="b-pal">Back</button></div>';
+  }
+  bub.innerHTML = '<button class="bx" data-act="b-close" aria-label="Close">✕</button>' + body; bub.hidden = false; el.classList.add('talk');
+}
+function buddyAct(a, b) {
+  if (a === 'b-pal') { buddyMsg = null; buddyMode = buddyMode && buddyMode !== 'how' ? null : 'menu'; }
+  else if (a === 'b-close') { const pid = $('#bub [data-pid]')?.dataset.pid; if (pid) bMark(pid); buddyMode = null; }
+  else if (a === 'b-skip') buddyIdx++;
+  else if (a === 'b-ask') { buddyIdx = 0; buddyMode = 'ask'; }
+  else if (a === 'b-how') buddyMode = 'how';
+  else if (a === 'b-add') { buddyMode = null; location.hash = 'home'; setTimeout(() => $('#qin').focus(), 50); }
+  else if (a === 'b-what') { const t = ranked(active().filter(inToday)).find(t => cur(t)); buddyMode = null; if (t) openSheet(t.id); else { buddyMode = 'menu'; buddyMsg = 'Nothing is due today. Maybe add something you’ve been putting off?'; } }
+  renderBuddy();
+}
+// after answering a question in the bubble, move on to the next one
+function buddyAnswered(b) { const pid = b.closest('[data-pid]')?.dataset.pid; if (!pid) return; bMark(pid); setTimeout(() => { buddyMode = buddyPrompts().length ? 'ask' : null; renderBuddy(); }, 350); }
+function buddyWake() { if (buddyMode || !buddyPrompts().length) return renderBuddy(); setTimeout(() => { if (!buddyMode && buddyPrompts().length && !openId) { buddyMode = 'ask'; buddyIdx = 0; renderBuddy(); } }, 1400); }
+
+// a small burst of colour when a step is done
+function burst(x, y) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cols = ['#7b8cff', '#ff8fb1', '#ffb347', '#4fd1a5', '#b06cff', '#5ec8ff'];
+  for (let i = 0; i < 14; i++) { const d = document.createElement('i'); d.className = 'conf'; const a = Math.PI * 2 * i / 14 + Math.random() * .4, r = 40 + Math.random() * 40; d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:' + cols[i % cols.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r + 'px'; document.body.append(d); setTimeout(() => d.remove(), 800); }
+}
+
 // While typing, show what the quick-add understood (deadline, priority, steps)
 function renderParse() {
   const v = $('#qin').value.trim(), el = $('#parse');
@@ -377,6 +470,9 @@ function sheetEdit(fn, rerender) { const t = tasks.get(openId); if (!t) return; 
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act; if (a === 'szd' || a === 'brief') return;
   const host = b.closest('[data-id]'); const t = host ? tasks.get(host.dataset.id) : (openId && b.closest('#sheet') ? tasks.get(openId) : null); const sid = b.closest('[data-sid]')?.dataset.sid;
+  if (a.startsWith('b-')) return buddyAct(a, b);
+  if (b.closest('#bub')) buddyAnswered(b);
+  if (a === 'done') { const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); } }
   switch (a) {
     case 'done': return completeStep(t, cur(t)?.kind === 'wait' ? 'Reply received' : 'Done');
     case 'nudge': return nudge(t);
@@ -467,7 +563,7 @@ async function start(s) {
   $('#auth').hidden = true; $('#app').hidden = false;
   const join = new URLSearchParams(location.search).get('join') || localStorage.getItem('chains.join');
   if (join) { localStorage.removeItem('chains.join'); const { data, error } = await sb.rpc('join_family', { code: join }); history.replaceState(null, '', '/' + location.hash); if (!error) { view = 'family'; setTimeout(() => showToast('You joined ' + data.name), 300); } else setTimeout(() => showToast(error.message), 300); }
-  render(); await loadProfile(); await loadAll(); subscribe();
+  render(); await loadProfile(); await loadAll(); subscribe(); buddyWake();
   if (profile && !profile.tz) { /* default set in DB */ }
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz && profile?.tz !== tz) sb.from('profiles').update({ tz }).eq('id', me);
 }
