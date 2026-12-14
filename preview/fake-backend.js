@@ -78,7 +78,7 @@ function createClient() {
   return {
     from: q,
     rpc: async (fn, a) => {
-      if (fn === 'me') return { data: { id: ME, name: db.profiles[0].name, tz: 'Asia/Kolkata', brief: true, whatsapp: null } };
+      if (fn === 'me') return { data: { id: ME, name: db.profiles[0].name, tz: 'Asia/Kolkata', brief: true, whatsapp: null, gcal: !!db.gcal, gcal_auto: db.gcal_auto !== false, gcal_synced: db.gcal_synced || null } };
       if (fn === 'new_cal_token') return { data: null, error: { message: 'this works once the app is live (the preview has no server)' } };
       if (fn === 'create_family') { const fam = { id: 'f' + Date.now(), name: a.fname || 'Family', invite_code: 'sample' }; db.families.push(fam); db.family_members.push({ family_id: fam.id, user_id: ME }); save(); return { data: fam }; }
       return { data: null };
@@ -93,6 +93,20 @@ window.fetch = async (url, opts) => {
   const ok = j => new Response(JSON.stringify(j), { headers: { 'content-type': 'application/json' } });
   if (u.endsWith('/api/config')) return ok({ supabaseUrl: 'preview', supabaseAnonKey: 'preview', botNumber: null, phoneAuth: false });
   if (u.endsWith('/api/plan')) return ok({ brief: 'In the real app, Claude writes this from your own tasks. Today: chase the insurance quote first, since it’s overdue and unblocks the renewal, then pay the kitchen balance before tomorrow.', top: [], tips: {} });
+  if (u.endsWith('/api/gcal')) {
+    const a = JSON.parse(opts?.body || '{}');
+    if (a.action === 'link') {
+      if (!/^https:\/\/calendar\.google\.com\//.test(a.url || '')) return new Response(JSON.stringify({ error: 'Paste the “Secret address in iCal format” from Google Calendar settings. It starts with https://calendar.google.com/calendar/ical/' }), { status: 400 });
+      const mk = (title, d, notes) => ({ ...task(title, { deadline: day(d), notes: notes + '\nFrom your calendar', src: 'gcal:' + title, age: 0, idle: 0 }, [st(title)]) });
+      db.tasks.push(mk('Team standup', 0, '11:00–11:15 · Google Meet'), mk('Call with CA about taxes', 1, '15:30–16:00'), mk('Dinner at Nani’s', 3, 'All day'));
+      db.gcal = true; db.gcal_synced = new Date().toISOString(); save(); return ok({ ok: true, added: 3 });
+    }
+    if (a.action === 'unlink') { db.gcal = false; save(); return ok({ ok: true }); }
+    if (a.action === 'auto') { db.gcal_auto = !!a.on; save(); return ok({ ok: true }); }
+    if (a.action === 'preview') return ok({ items: [{ key: 'k1', title: 'Physio session', day: day(2), time: '08:00' }, { key: 'k2', title: 'Parent-teacher meeting', day: day(4), time: '17:30' }] });
+    if (a.action === 'add') return ok({ ok: true, added: (a.keys || []).length });
+    return ok({ ok: true, added: 0, removed: 0 });
+  }
   if (u.endsWith('/api/import')) return new Response(JSON.stringify({ error: 'reading bills works in the real app, not in this preview' }), { status: 400 });
   return realFetch(url, opts);
 };

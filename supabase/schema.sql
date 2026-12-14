@@ -230,3 +230,23 @@ alter table public.tasks add column if not exists area text;
 
 -- The person's own task categories: [{n: name, h: hue}]
 alter table public.profiles add column if not exists areas jsonb not null default '[]'::jsonb;
+
+-- Meetings from your own calendar: its private address (only the server reads it), whether new events
+-- come in on their own, and which events were already brought in (so deleted ones don't come back)
+alter table public.profiles add column if not exists gcal_url text;
+alter table public.profiles add column if not exists gcal_auto boolean not null default true;
+alter table public.profiles add column if not exists gcal_seen jsonb not null default '[]'::jsonb;
+alter table public.profiles add column if not exists gcal_synced timestamptz;
+
+-- The broad table grant above re-opened every profile column; family members should only see names and categories
+revoke select, update on public.profiles from authenticated, anon;
+grant select (id, name, created_at, areas) on public.profiles to authenticated;
+grant update (name, tz, brief, areas) on public.profiles to authenticated;
+
+create or replace function public.me() returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('id', id, 'name', name, 'tz', tz, 'brief', brief,
+    'calendar', cal_token, 'gcal', gcal_url is not null, 'gcal_auto', gcal_auto, 'gcal_synced', gcal_synced,
+    'whatsapp', case when phone is null then null else '+' || left(phone, 2) || ' •••• ' || right(phone, 4) end)
+  from profiles where id = auth.uid();
+$$;

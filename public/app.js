@@ -256,6 +256,8 @@ const relDay = (d, T) => { const n = diff(d, T); return n < -1 ? fmt(d) : n === 
 function subline(t) {
   const T = today(), c = cur(t), bits = [];
   if (t.done) return '<div class="sub">' + chip('', 'cal', 'Finished ' + fmt(ds(new Date(t.doneAt || now())))) + '</div>';
+  const mt = t.src?.startsWith('gcal:') && /^(\d\d:\d\d(?:–\d\d:\d\d)?|All day[^·\n]*)/.exec(t.notes || '');
+  if (mt) bits.push(chip('', 'clock', mt[1]));
   if (whenOf(t) === 'today' && !snoozed(t)) bits.push(chip('hot', '', 'Today'));
   if (c?.kind === 'wait' && !asked(t)) { const f = c.followUp || T; bits.push(f <= T ? chip('hot', 'clock', c.who ? 'Follow up with ' + whoLabel(c.who) : 'Follow up now') : chip('wait', 'clock', (c.who ? 'Waiting on ' + whoLabel(c.who) : 'Waiting') + ' · follow up ' + relDay(f, T))); }
   if (t.deadline) { const d = diff(t.deadline, T); bits.push(chip(d < 0 ? 'hot' : d <= 1 ? 'soon' : '', 'cal', d < 0 ? 'Overdue' : 'Due ' + relDay(t.deadline, T))); }
@@ -271,17 +273,49 @@ function row(t, opt) {
   const tip = curPlan?.tips?.[t.id] && !t.done ? '<div class="why">' + esc(curPlan.tips[t.id]) + '</div>' : '';
   let tick, main, extra = '', eye = '';
   // the bold line is always the one thing to do next; the task it belongs to sits above it, with its chain
-  const bar = chainBar(t);
-  if (!t.done) eye = '<div class="eye">' + catIcon(t) + '<span>' + esc(c && c.text !== t.title ? t.title : t.area ? catOf(t)[0] : '') + '</span>' + bar + '</div>';
+  const bar = chainBar(t), sub = subSteps(t), split = !t.done && !asked(t) && c && sub.length && !isAuto(t, c);
+  if (!t.done) eye = '<div class="eye">' + (split ? '' : catIcon(t)) + '<span>' + esc(t.area ? catOf(t)[0] : '') + '</span>' + bar + '</div>';
   if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title) + waffle(t, 22, ' dwf'); }
-  else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
+  else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title) + (c && !isAuto(t, c) ? '<ol class="subs"><li class="sc"><i class="mk"></i><span>' + esc(c.text) + '</span></li></ol>' : ''); }
   else if (!c) {
     tick = '<span class="tick ask-on' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title);
     extra = '<div class="ask">' + nextChoices(t) + '</div>';
   }
-  else { tick = '<button class="tick' + pcls(t) + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" title="' + (c.kind === 'wait' ? 'Heard back' : 'Mark this step done') + '" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>'; main = esc(c.text); }
-  const cel = justDid?.id === t.id ? '<div class="celebrate">' + esc(justDid.msg) + '</div>' : '';
-  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + (pull ? '<button class="wchip pull" data-act="when" data-w="today">Do it today</button>' : '') + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
+  else {
+    const tb = cls => '<button class="tick' + cls + pcls(t) + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" title="' + (c.kind === 'wait' ? 'Heard back' : 'Mark this step done') + '" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>';
+    // One title, with its steps listed under it: the circle sits on the step you're on
+    if (split) { tick = '<span class="rico">' + catIcon(t) + '</span>'; main = esc(t.title); extra = ''; return rowWrap(t, opt, tick, eye, main + subList(t, sub, c, tb(' sm')), tip, pull, extra, c); }
+    tick = tb(''); main = esc(t.title) + (sub.some(s => !s.done) ? subList(t, sub, c, '') : '');
+  }
+  return rowWrap(t, opt, tick, eye, main, tip, pull, extra, c);
+}
+// Anytime rows: a clear "Reschedule" button that opens Today or a date
+let reschId = null;
+const CALI = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function reschBox(t) {
+  const open = reschId === t.id;
+  return '<div class="rsw"><button class="resch' + (open ? ' open' : '') + '" data-act="resch" aria-expanded="' + open + '">' + CALI + '<span>Reschedule</span><i aria-hidden="true">' + (open ? '▴' : '▾') + '</i></button>' +
+    (open ? '<div class="rsm"><button class="rso" data-act="when" data-w="today">Today</button><label class="rso">Pick a date<input type="date" data-act="rsd" min="' + today() + '" aria-label="Pick a date"></label></div>' : '') + '</div>';
+}
+function rowWrap(t, opt, tick, eye, main, tip, pull, extra, c) {
+  const id = esc(t.id), cel = justDid?.id === t.id ? '<div class="celebrate">' + esc(justDid.msg) + '</div>' : '';
+  const i = main.indexOf('<ol class="subs"'), head = i < 0 ? main : main.slice(0, i), list = i < 0 ? '' : main.slice(i);
+  return '<div class="row' + (t.done ? ' fin' : '') + (list ? ' hasubs' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + head + '</div>' + list + subline(t) + tip + (pull ? reschBox(t) : '') + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
+}
+// A one-line task keeps a hidden first step with the same words as its title. It isn't listed as a sub-step.
+const isAuto = (t, s) => !!s && (s.auto || String(s.text).trim().toLowerCase() === String(t.title).trim().toLowerCase());
+const subSteps = t => t.steps.filter(s => !isAuto(t, s));
+// Under the title: the last step done, the one you're on (with its circle), and what's queued after it
+function subList(t, sub, c, tick) {
+  const done = sub.filter(s => s.done), ci = sub.indexOf(c), after = (ci < 0 ? sub : sub.slice(ci + 1)).filter(s => !s.done);
+  const li = (cls, mk, txt) => '<li class="' + cls + '">' + mk + '<span>' + txt + '</span></li>';
+  let h = '';
+  if (done.length > 1) h += li('sd more', '<i class="mk">✓</i>', done.length - 1 + ' earlier step' + (done.length > 2 ? 's' : '') + ' done');
+  if (done.length) h += li('sd', '<i class="mk">✓</i>', esc(done[done.length - 1].text));
+  if (ci >= 0) h += li('sc' + (c.kind === 'wait' ? ' wt' : ''), tick, esc(c.text));
+  after.slice(0, 2).forEach(s => { h += li('sn', '<i class="mk"></i>', esc(s.text)); });
+  if (after.length > 2) h += li('sn more', '<i class="mk"></i>', '+' + (after.length - 2) + ' more');
+  return '<ol class="subs">' + h + '</ol>';
 }
 const empty = (h, p) => '<div class="empty"><span class="ewf" aria-hidden="true"></span><strong>' + h + '</strong>' + p + '</div>';
 function doneToday() {
@@ -302,7 +336,7 @@ function renderToday() {
 }
 function renderAnytime() {
   const list = active().filter(isAnytime).sort((a, b) => score(b) - score(a));
-  return list.length ? '<h2>Anytime <small>no date, no rush. Pull one into today when you have a moment</small></h2><div class="list card">' + list.map(t => row(t, { pull: true })).join('') + '</div>' : empty('Your anytime list is empty', 'Tasks without a date land here, so Today only shows what really needs today.');
+  return list.length ? '<h2>Anytime <small>no date, no rush. Reschedule one when you’re ready</small></h2><div class="list card">' + list.map(t => row(t, { pull: true })).join('') + '</div>' : empty('Your anytime list is empty', 'Tasks without a date land here, so Today only shows what really needs today.');
 }
 function renderWaiting() { const list = active().filter(t => cur(t)?.kind === 'wait').sort((a, b) => (cur(a).followUp || '').localeCompare(cur(b).followUp || '')); return list.length ? '<h2>Waiting on others <small>by follow-up date</small></h2><div class="list card">' + list.map(row).join('') + '</div>' : empty('Nobody to chase', 'When a step is waiting on someone, it rests here until its follow-up day.'); }
 function renderUpcoming() {
@@ -401,11 +435,11 @@ function plate(r, link) {
   const cells = Array.from({ length: sq }, (_, i) => '<b class="' + (i < w.length ? 'f' : i === w.length && todo.length ? 'c' : i < total ? 't' : '') + '"></b>').join('');
   const status = !total ? 'Nothing on it yet' : !todo.length ? 'All done for today' : w.length + ' done · ' + todo.length + ' to go';
   const go = link ? ' data-act="go-today" role="link" tabindex="0" aria-label="See everything for today"' : '';
-  const nx3 = nc ? '<div class="pnext" data-id="' + esc(next.id) + '"><button class="tick' + pcls(next) + '" data-act="done" aria-label="Done: ' + esc(nc.text) + '"></button><span class="pnt" data-act="open"><small>Next' + (todo.length > 1 ? ' · then ' + (todo.length - 1) + ' more' : '') + '</small><span>' + esc(nc.text) + '</span></span></div>' : '<div class="pnext none">' + (total ? 'Plate’s clear. Nice.' : 'Mark a task for Today and it lands here.') + '</div>';
+  const nx3 = nc ? '<div class="pnext" data-id="' + esc(next.id) + '"><button class="tick' + pcls(next) + '" data-act="done" aria-label="Done: ' + esc(nc.text) + '"></button><span class="pnt" data-act="open"><small>Next' + (todo.length > 1 ? ' · then ' + (todo.length - 1) + ' more' : '') + '</small><span>' + esc(nc.text) + '</span>' + (isAuto(next, nc) ? '' : '<em class="pof">' + esc(next.title) + '</em>') + '</span></div>' : '<div class="pnext none">' + (total ? 'Plate’s clear. Nice.' : 'Mark a task for Today and it lands here.') + '</div>';
   return '<section class="plate3 rise"' + r + '><span class="pl"' + go + '><span class="pw" style="--c:' + cols + '">' + cells + '</span><span class="pt">' + tops + '</span></span><div class="pbody"><div class="ptop"' + go + '><b>Today’s plate</b><span>' + status + '</span>' + (link ? '<span class="pgo" aria-hidden="true">›</span>' : '') + '</div>' + nx3 + '</div></section>';
 }
 /* ---------- Daily habits: tick once a day, see how often you showed up ---------- */
-let habits = new Map();
+let habits = new Map(), hMonth = null;
 const EMOJI = ['🏋️', '🏃', '🧘', '📖', '💧', '🥗', '😴', '✍️', '🎸', '🌿', '💊', '📵'];
 const HUES = [12, 38, 152, 205, 265, 320];
 const hHue = h => HUES[[...h.title].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length];
@@ -433,29 +467,35 @@ function habitRow(h, T) {
   const s = hStats(h, T), wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return '<div class="habit" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hemo" data-act="h-open" aria-label="Open ' + esc(h.title) + '">' + esc(h.emoji) + '</button><div class="hmain" data-act="h-open"><div class="htitle">' + esc(h.title) + '</div><div class="hline">' + esc(hLine(h, s)) + '</div><div class="hweek">' + s.week.map(d => '<span class="hdy' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + (d > T ? ' fut' : '') + '" title="' + d + '"><i></i>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</span>').join('') + '</div></div><button class="htick' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + (s.doneToday ? 'Undo today' : 'Done today') + ': ' + esc(h.title) + '"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button></div>';
 }
-// Habits on Home: each habit is a little round waffle cut into 7 wedges, one per day of the last week.
-// Days you did it fill with honey; today's wedge glows until you tap the waffle. The streak sits in the middle.
+// Habits on Home: each habit is a real waffle. Its pockets are the last 4 weeks (a row per week, Monday to Sunday).
+// Days you did it fill with honey. Tap any pocket to fill in a day you forgot; "Log today" does today.
+const WAFW = 7, WAFR = 4, PK = 15, RG = 4, PAD = 6;
+function waffleGrid(h, T, weeks = WAFR) {
+  const s = hStats(h, T), start = addDays(weekStart(T), -7 * (weeks - 1)), gid = 'hw' + esc(h.id).replace(/[^a-z0-9]/gi, '');
+  const W = PAD * 2 + WAFW * PK + (WAFW - 1) * RG, H = PAD * 2 + weeks * PK + (weeks - 1) * RG;
+  let cells = '';
+  for (let r = 0; r < weeks; r++) for (let c = 0; c < WAFW; c++) {
+    const d = addDays(start, r * 7 + c), x = PAD + c * (PK + RG), y = PAD + r * (PK + RG), on = s.set.has(d), now = d === T, fut = d > T;
+    const lbl = pd(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    cells += '<g class="pk' + (on ? ' on' : '') + (now ? ' now' : '') + (fut ? ' fut' : '') + '"' + (fut ? '' : ' data-act="h-day" data-d="' + d + '" role="button" tabindex="0" aria-label="' + esc(lbl + (on ? ', done. Tap to clear' : ', tap to mark done')) + '"') + '><title>' + esc(lbl) + '</title>' +
+      '<rect x="' + x + '" y="' + y + '" width="' + PK + '" height="' + PK + '" rx="3.2" class="pkb"' + (on ? ' style="fill:url(#' + gid + 'h)"' : '') + '/>' +
+      (on ? '<ellipse cx="' + (x + 5) + '" cy="' + (y + 4.3) + '" rx="3" ry="1.6" class="gl"/>' : '<path d="M' + (x + 1.5) + ' ' + (y + PK - 1.2) + 'H' + (x + PK - 1.5) + '" class="lip"/>') + '</g>';
+  }
+  return '<svg class="wgrid" viewBox="0 0 ' + W + ' ' + H + '"><defs><linearGradient id="' + gid + 'd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c46e"/><stop offset="1" stop-color="#df9a3e"/></linearGradient><linearGradient id="' + gid + 'h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd76a"/><stop offset="1" stop-color="#e4870d"/></linearGradient></defs>' +
+    '<rect x="1" y="3" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="11" class="wsh"/><rect x="0.5" y="0.5" width="' + (W - 1) + '" height="' + (H - 2) + '" rx="11" fill="url(#' + gid + 'd)" class="wbody"/>' + cells + '</svg>';
+}
 function habitWaffle(h, T) {
-  const s = hStats(h, T), R = 38, C = 44, gid = 'hw' + esc(h.id).replace(/[^a-z0-9]/gi, '');
-  const pt = (a, r) => [(C + r * Math.sin(a)).toFixed(2), (C - r * Math.cos(a)).toFixed(2)];
-  let wedges = '', labels = '';
-  s.week.forEach((d, i) => {
-    const a0 = i / 7 * 2 * Math.PI, a1 = (i + 1) / 7 * 2 * Math.PI, p0 = pt(a0, R), p1 = pt(a1, R), on = s.set.has(d), now = d === T;
-    wedges += '<path class="wd' + (on ? ' on' : '') + (now ? ' now' : '') + '" style="--i:' + i + (on ? ';fill:url(#' + gid + 'g)' : '') + '" d="M' + C + ' ' + C + 'L' + p0 + 'A' + R + ' ' + R + ' 0 0 1 ' + p1 + 'Z"/>';
-    const m = pt((a0 + a1) / 2, R - 8.5); labels += '<text x="' + m[0] + '" y="' + (+m[1] + 2.6) + '" class="' + (on ? 'on' : '') + (now ? ' now' : '') + '">' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</text>';
-  });
-  let cuts = ''; for (let i = 0; i < 7; i++) { const p = pt(i / 7 * 2 * Math.PI, R); cuts += 'M' + C + ' ' + C + 'L' + p; }
-  const grid = '<g clip-path="url(#' + gid + ')" class="hgrid">' + Array.from({ length: 9 }, (_, k) => '<path d="M' + (8 + k * 9) + ' 4V84M4 ' + (8 + k * 9) + 'H84"/>').join('') + '</g>';
-  const hot = s.streak >= 2, full = s.wk >= s.goal;
-  const svg = '<svg viewBox="0 0 88 88" aria-hidden="true"><defs><clipPath id="' + gid + '"><circle cx="44" cy="44" r="38"/></clipPath><radialGradient id="' + gid + 'g" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#f7b545"/><stop offset="1" stop-color="#d1700f"/></radialGradient></defs>' +
-    '<circle cx="44" cy="46" r="41" class="hrim2"/><circle cx="44" cy="44" r="41" class="hrim"/>' + wedges + grid + '<path d="' + cuts + '" class="hcut"/>' + labels +
-    '<circle cx="44" cy="44" r="13" class="hmid' + (hot ? ' hot' : '') + '"/><text x="44" y="' + (hot ? 46 : 48) + '" class="hnum">' + (hot ? s.streak : s.wk) + '</text>' + (hot ? '<text x="44" y="53.5" class="hunit">' + (s.unit === 'day' ? 'days' : 'wks') + '</text>' : '') + '</svg>';
+  const s = hStats(h, T), hot = s.streak >= 2, full = s.wk >= s.goal;
   const sub = hot ? s.streak + '-' + s.unit + ' streak' : full ? 'Goal hit this week' : s.wk + ' of ' + s.goal + ' this week';
-  return '<div class="hwf' + (s.doneToday ? ' today' : '') + (hot ? ' hot' : '') + '" data-hid="' + esc(h.id) + '"><button class="hwfb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '">' + svg + '</button><button class="hwfn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + (hot ? '<i class="drip"></i>' : '') + esc(sub) + '</small></button></div>';
+  return '<div class="hwf2' + (s.doneToday ? ' today' : '') + (hot ? ' hot' : '') + '" data-hid="' + esc(h.id) + '">' +
+    '<button class="hwfn2" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + (hot ? '<i class="drip"></i>' : '') + esc(sub) + '</small></button>' +
+    '<div class="wdays" aria-hidden="true">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => '<span>' + x + '</span>').join('') + '</div>' + waffleGrid(h, T) +
+    '<div class="hacts"><button class="hlog' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '">' + (s.doneToday ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Done today' : 'Log today') + '</button>' +
+    '<button class="hcalb" data-act="h-open" aria-label="Calendar for ' + esc(h.title) + ': fill in earlier days">' + CALI + '</button></div></div>';
 }
 function renderHabits() {
   const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">tap a waffle when done today</span><button class="hadd" data-act="h-new">＋ New</button></h3>' + (list.length ? '<div class="hwfs rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:5" data-act="h-new">Add a habit you want to keep, like a walk or reading. Each day you do it fills a wedge of its waffle.</button>');
+  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">each pocket is a day · tap one you missed</span><button class="hadd" data-act="h-new">＋ New</button></h3>' + (list.length ? '<div class="hwfs2 rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:5" data-act="h-new">Add a habit you want to keep, like a walk or reading. Each day you do it fills a pocket of its waffle with honey.</button>');
 }
 async function saveHabit(h, isNew) {
   habits.set(h.id, h); render(); if (openId === '_h' + h.id) renderSheet();
@@ -474,9 +514,13 @@ function renderHabitSheet() {
   const id = openId.slice(2), h = habits.get(id), isNew = !h, x = h || { title: '', emoji: EMOJI[0], per_week: 7, days: [] };
   let cal = '';
   if (h) {
-    const T = today(), s = hStats(h, T), start = addDays(weekStart(T), -28), cells = []; for (let i = 0; i < 35; i++) cells.push(addDays(start, i));
+    const T = today(), s = hStats(h, T), m0 = hMonth || T.slice(0, 7), first = m0 + '-01', start = weekStart(first), mName = pd(first).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const nextM = ds(new Date(pd(first).getFullYear(), pd(first).getMonth() + 1, 1)).slice(0, 7), prevM = ds(new Date(pd(first).getFullYear(), pd(first).getMonth() - 1, 1)).slice(0, 7);
+    const cells = []; for (let i = 0; i < 42; i++) { const d = addDays(start, i); if (i >= 35 && d.slice(0, 7) !== m0) break; cells.push(d); }
     cal = '<div class="hstats" style="--h:' + hHue(h) + '"><div><b>' + s.wk + '</b><span>this week</span></div><div><b>' + s.month + '</b><span>this month</span></div><div><b>' + s.best + '</b><span>best run</span></div><div><b>' + s.total + '</b><span>all time</span></div></div>' +
-      '<h2>Last 5 weeks <small>tap a day to fix it</small></h2><div class="hcal" style="--h:' + hHue(h) + '">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => '<span class="hcw">' + d + '</span>').join('') + cells.map(d => '<button class="hc' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + '"' + (d > T ? ' disabled' : ' data-act="h-day" data-d="' + d + '"') + ' title="' + d + '">' + pd(d).getDate() + '</button>').join('') + '</div>';
+      '<div class="hlogbig"><button class="hlog lg' + (s.doneToday ? ' on' : '') + '" data-act="h-tick">' + (s.doneToday ? '✓ Done today · tap to undo' : 'Log today') + '</button></div>' +
+      '<h2 class="mhd"><button class="mnav" data-act="h-mon" data-m="' + prevM + '" aria-label="Previous month">‹</button><span>' + esc(mName) + '</span>' + (nextM <= T.slice(0, 7) ? '<button class="mnav" data-act="h-mon" data-m="' + nextM + '" aria-label="Next month">›</button>' : '<span class="mnav off"></span>') + '</h2><p class="meta mhelp">Tap any day to fill it in, or tap again to clear it.</p>' +
+      '<div class="mwaf"><div class="mwd">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => '<span>' + d + '</span>').join('') + '</div><div class="mgrid">' + cells.map(d => { const out = d.slice(0, 7) !== m0, fut = d > T, on = s.set.has(d); return '<button class="mp' + (on ? ' on' : '') + (d === T ? ' now' : '') + (out ? ' out' : '') + '"' + (fut ? ' disabled' : ' data-act="h-day" data-d="' + d + '"') + ' aria-pressed="' + on + '" aria-label="' + esc(pd(d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })) + '">' + pd(d).getDate() + '</button>'; }).join('') + '</div></div>';
   }
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (isNew ? 'New habit' : 'Habit') + '</span><button class="btn sm ghost" data-act="close">Close</button></div>' + (h ? '<div class="hhead" style="--h:' + hHue(h) + '"><span class="hemo lg">' + esc(h.emoji) + '</span><div><div class="tt2">' + esc(h.title) + '</div><div class="meta">' + esc(hLine(h, hStats(h, today()))) + '</div></div></div>' : '') + cal +
     '<form data-form="habit" class="hform"><label class="fld"><span>What do you want to do?</span><input name="title" required maxlength="60" value="' + esc(x.title) + '" placeholder="e.g. Work out"></label><div class="fld"><span>Pick an icon</span><div class="emos">' + EMOJI.map(e => '<label><input type="radio" name="emoji" value="' + e + '"' + (e === x.emoji ? ' checked' : '') + '><span>' + e + '</span></label>').join('') + '</div></div><div class="fld"><span>How often? <small>a weekly goal, so a missed day never resets anything</small></span><div class="seg">' + [1, 2, 3, 4, 5, 6, 7].map(n => '<label><input type="radio" name="per" value="' + n + '"' + (n === x.per_week ? ' checked' : '') + '><span>' + (n === 7 ? 'Daily' : n + '×') + '</span></label>').join('') + '</div></div><div class="acts"><button class="btn go" type="submit">' + (isNew ? 'Add habit' : 'Save') + '</button>' + (h ? '<button class="btn ghost danger" type="button" data-act="h-del">' + (delArm ? 'Tap again to remove' : 'Remove habit') + '</button>' : '') + '</div></form>';
@@ -485,7 +529,8 @@ function renderHabitSheet() {
 function habitAct(a, b) {
   const hid = b.closest('[data-hid]')?.dataset.hid || (openId?.startsWith('_h') ? openId.slice(2) : null), h = hid && habits.get(hid);
   if (a === 'h-new') return openSheet('_hnew');
-  if (a === 'h-open' && h) return openSheet('_h' + h.id);
+  if (a === 'h-open' && h) { hMonth = null; return openSheet('_h' + h.id); }
+  if (a === 'h-mon') { hMonth = b.dataset.m; return renderSheet(); }
   if (a === 'h-tick' && h) { toggleHabitDay(h, today(), b); return; }
   if (a === 'h-day' && h) { toggleHabitDay(h, b.dataset.d, b); return; }
   if (a === 'h-yes' && h) { toggleHabitDay(h, today(), b); return; }
@@ -1018,6 +1063,30 @@ async function calMake() {
   const { data, error } = await sb.rpc('new_cal_token'); if (error) return showToast('Could not connect: ' + error.message);
   profile = { ...(profile || {}), calendar: data }; renderSheet(); showToast('Calendar link ready. Tap “Open in Google Calendar”.');
 }
+// Meetings in: the person pastes their calendar's private iCal address once; the server reads it and adds the coming week as dated tasks
+let gcalBusy = false, gcalPick = null;
+function gcalBox() {
+  if (!profile?.gcal) return '<p class="meta">Bring the next 7 days of meetings into your task list, each on its day. New ones keep coming in.</p>' +
+    '<ol class="gsteps"><li>On a computer, open <a href="https://calendar.google.com/calendar/r/settings" target="_blank" rel="noopener">Google Calendar settings</a>.</li><li>On the left, click your calendar’s name under “Settings for my calendars”.</li><li>Scroll to the bottom. Copy “Secret address in iCal format”.</li><li>Paste it here.</li></ol>' +
+    '<form class="fld" data-form="gcal"><div class="setrow"><input name="s" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off" data-nomic="1" style="flex:1" aria-label="Secret address in iCal format"><button class="btn go sm" type="submit"' + (gcalBusy ? ' disabled' : '') + '>' + (gcalBusy ? 'Checking…' : 'Link') + '</button></div></form>' +
+    '<p class="meta">This link lets anyone who has it read your calendar, so Waffle keeps it on the server and never shows it again. You can reset it in Google settings any time.</p>';
+  const when = profile.gcal_synced ? 'Last checked ' + new Date(profile.gcal_synced).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '.' : '';
+  const pick = gcalPick ? (gcalPick.length ? '<div class="gpick">' + gcalPick.map((e, i) => '<label class="setrow"><input type="checkbox" data-gpi="' + i + '"' + (e.on ? ' checked' : '') + '> <span><b>' + esc(e.title) + '</b> <span class="meta">' + esc(fmt(e.day)) + (e.time ? ', ' + e.time : '') + '</span></span></label>').join('') + '</div><div class="acts"><button class="btn go sm" data-act="gadd">Add ' + gcalPick.filter(e => e.on).length + '</button><button class="btn ghost sm" data-act="gcancel">Not now</button></div>' : '<p class="meta">No new meetings in the next 7 days.</p>') : '';
+  return '<p class="meta">Linked. Meetings for the next 7 days come in as tasks on their day. Untouched ones tidy themselves away once they’ve passed. ' + when + '</p>' +
+    '<label class="setrow"><input type="checkbox" data-act="gauto" ' + (profile.gcal_auto ? 'checked' : '') + '> Add new meetings on their own</label>' +
+    '<div class="acts"><button class="btn sm" data-act="gcheck"' + (gcalBusy ? ' disabled' : '') + '>' + (gcalBusy ? 'Checking…' : profile.gcal_auto ? 'Check now' : 'Choose meetings to add') + '</button><button class="btn ghost sm danger" data-act="gunlink">Unlink</button></div>' + pick;
+}
+async function gcalSync(manual) {
+  if (!profile?.gcal || gcalBusy) return;
+  if (!manual) { const last = profile.gcal_synced ? Date.parse(profile.gcal_synced) : 0; if (Date.now() - last < 2 * 3600e3) return; }
+  gcalBusy = true; if (openId === '_settings') renderSheet();
+  try {
+    if (!profile.gcal_auto && manual) { const r = await api('/api/gcal', { action: 'preview' }); gcalPick = r.items.map(e => ({ ...e, on: true })); }
+    else { const r = await api('/api/gcal', { action: 'sync' }); if (r.added || manual) showToast(r.added ? r.added + ' meeting' + (r.added > 1 ? 's' : '') + ' added from your calendar' : 'No new meetings'); if (r.added || r.removed) await loadAll(); }
+    profile.gcal_synced = new Date().toISOString();
+  } catch (e) { if (manual) showToast(e.message); }
+  gcalBusy = false; if (openId === '_settings') renderSheet();
+}
 // One-off move from the first (Claude artifact) tracker: same task shape, new ids, skips samples and repeats
 async function importOld(file) {
   let list; try { list = JSON.parse(await file.text()); } catch { return showToast('That file isn’t a tracker export'); }
@@ -1040,7 +1109,8 @@ function renderSettings() {
     '<form class="fld" data-form="name"><span>Your name, as family sees it</span><div class="setrow"><input name="s" value="' + esc(profile?.name || '') + '" style="flex:1"><button class="btn sm" type="submit">Save</button></div></form>' +
     (!cfg.botNumber ? '' : '<h2>WhatsApp</h2>') + (!cfg.botNumber ? '' : wa ? '<p>Linked to <b>' + esc(wa) + '</b>. Message <a href="https://wa.me/' + esc(cfg.botNumber) + '" target="_blank" rel="noopener">+' + esc(cfg.botNumber) + '</a> things like “renew car insurance by 20th” or “called the agent, waiting for a quote”.</p><label class="setrow"><input type="checkbox" data-act="brief" ' + (profile.brief ? 'checked' : '') + '> Send me a morning brief at 8 AM</label><button class="btn sm ghost danger" data-act="unlink">Unlink WhatsApp</button>' :
       '<p>Send tasks and updates from WhatsApp. Tap below to get a code, then send it to the bot.</p><div id="linkbox"><button class="btn go sm" data-act="linkcode">Link my WhatsApp</button></div>') +
-    '<h2>Google Calendar</h2>' + calBox() +
+    '<h2>Meetings from Google Calendar</h2>' + gcalBox() +
+    '<h2>Show Waffle in Google Calendar</h2>' + calBox() +
     '<h2>Bring in your old tracker</h2><p class="meta">Pick the file Claude made from your earlier tracker (old-tracker.json). Each task comes in once.</p><label class="btn sm file">Choose file<input type="file" accept=".json,application/json" id="oldImp" hidden></label>' +
     '<h2>Install on your phone</h2><p class="meta">iPhone: open this page in Safari, tap Share, then “Add to Home Screen”. Android: open the Chrome menu and tap “Install app”.</p>' +
     '<div class="acts"><button class="btn" data-act="signout">Sign out</button></div>';
@@ -1123,7 +1193,7 @@ function renderSheet() {
   const op = others(), c = cur(t), canEdit = t.from === me;
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + whenPicker(t) + areaPicker(t) + who +
-    '<h2>Steps <small>' + (t.steps.filter(x => !x.done).length > 1 ? t.steps.filter(x => !x.done).length + ' to go, in order' : 'add as many as you like') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
+    '<h2>Steps <small>' + (subSteps(t).filter(x => !x.done).length > 1 ? subSteps(t).filter(x => !x.done).length + ' to go, in order' : subSteps(t).length ? 'add as many as you like' : 'break it down if it helps') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + subSteps(t).map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
     '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark the whole thing done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
 }
@@ -1170,7 +1240,9 @@ document.addEventListener('click', async e => {
     case 'hint': try { localStorage.setItem('chains.hint', '1'); } catch {} return render();
     case 'later': menuId = menuId === t.id ? null : t.id; return renderSheet();
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);
-    case 'when': return setWhen(t, b.dataset.w);
+    case 'when': reschId = null; return setWhen(t, b.dataset.w);
+    case 'resch': reschId = reschId === t.id ? null : t.id; return render();
+    case 'rsd': try { b.showPicker?.(); } catch {} return;
     case 'area': return sheetEdit(x => { x.area = x.area === b.dataset.a ? null : b.dataset.a; }, true);
     case 'marea': menuArea = b.dataset.a || null; render(); return;
     case 'areas': return openSheet('_areas');
@@ -1181,6 +1253,10 @@ document.addEventListener('click', async e => {
     case 'adel': { const i = +b.closest('[data-ai]').dataset.ai, n = myAreas[i].n; myAreas.splice(i, 1); saveAreas(); for (const x of tasks.values()) if (x.area === n) { x.area = null; persist(x, true); } if (menuArea === n) menuArea = null; renderSheet(); render(); showToast('Deleted ' + n); return; }
     case 'nxopen': return openSheet('_n' + t.id);
     case 'calmake': return calMake();
+    case 'gcheck': return gcalSync(true);
+    case 'gcancel': gcalPick = null; return renderSheet();
+    case 'gadd': { const keys = gcalPick.filter(e => e.on).map(e => e.key); gcalBusy = true; renderSheet(); try { const r = await api('/api/gcal', { action: 'add', keys }); showToast(r.added + ' added'); await loadAll(); } catch (e) { showToast(e.message); } gcalBusy = false; gcalPick = null; return renderSheet(); }
+    case 'gunlink': try { await api('/api/gcal', { action: 'unlink' }); profile.gcal = false; gcalPick = null; showToast('Calendar unlinked. Meetings already added stay.'); } catch (e) { showToast(e.message); } return renderSheet();
     case 'calcopy': navigator.clipboard?.writeText(calUrl(profile.calendar)).then(() => showToast('Link copied')); return;
     case 'chk': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); const was = cur(x); s.done = b.checked; s.doneAt = b.checked ? now() : null; log(x, (b.checked ? 'Done: ' : 'Undone: ') + s.text); const c = cur(x); if (c && c !== was) enter(c); }, true);
     case 'kind': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); s.kind = s.kind === 'wait' ? 'do' : 'wait'; if (s.kind === 'wait' && s === cur(x)) enter(s); }, true);
@@ -1197,12 +1273,15 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.imi != null) { imp.items[+el.dataset.imi].on = el.checked; return renderImport(); }
   if (el.id === 'imfile' && el.files.length) { const f = el.files[0]; return importText(await f.text(), f.name); }
+  if (el.dataset.act === 'gauto') { profile.gcal_auto = el.checked; gcalPick = null; api('/api/gcal', { action: 'auto', on: el.checked }).catch(e => showToast(e.message)); return renderSheet(); }
+  if (el.dataset.gpi != null) { gcalPick[+el.dataset.gpi].on = el.checked; return renderSheet(); }
   if (el.dataset.act === 'brief') { await sb.from('profiles').update({ brief: el.checked }).eq('id', me); profile.brief = el.checked; return; }
+  if (el.dataset.act === 'rsd' && el.value && okDate(el.value)) { const t = tasks.get(el.closest('[data-id]')?.dataset.id); if (!t) return; reschId = null; act(t, '', x => { x.deadline = el.value; if (x.priority === 2) x.priority = 0; x.snoozeUntil = null; log(x, 'Rescheduled to ' + el.value); }); showToast(t.title + ': ' + fmt(el.value), true); return; }
   if (el.dataset.act === 'szd' && el.value) { const t = tasks.get(el.closest('[data-id]')?.dataset.id || openId); return snoozeTo(t, el.value); }
   if (el.dataset.af) { const i = +el.closest('[data-ai]').dataset.ai, old = myAreas[i].n, n = el.value.trim().slice(0, 24); if (!n || n === old) return; myAreas[i].n = n; saveAreas(); for (const x of tasks.values()) if (x.area === old) { x.area = n; persist(x, true); } if (menuArea === old) menuArea = n; render(); return; }
   if (!openId || openId[0] === '_') return;
   if (el.dataset.f === 'to') { sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
-  if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') { x.deadline = okDate(el.value) ? el.value : null; setTimeout(renderSheet, 0); } else if (f === 'title') x.title = el.value.trim() || x.title; else x[f] = el.value; }); }
+  if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') { x.deadline = okDate(el.value) ? el.value : null; setTimeout(renderSheet, 0); } else if (f === 'title') { const nt = el.value.trim() || x.title; x.steps.forEach(st => { if (isAuto(x, st)) st.text = nt; }); x.title = nt; } else x[f] = el.value; }); }
   else if (el.dataset.sf) { const sid = el.closest('[data-sid]').dataset.sid, f = el.dataset.sf; sheetEdit(x => { const s = x.steps.find(s => s.id === sid); if (f === 'followUp') s.followUp = okDate(el.value) ? el.value : null; else if (f === 'who') { const v = el.value.trim(), m = [...people.keys()].find(i => i === me ? /^(me|you)$/i.test(v) || v.toLowerCase() === (people.get(me) || '').toLowerCase() : (people.get(i) || '').toLowerCase() === v.toLowerCase()); const nw = !v ? null : m || v; if (nw !== s.who) { s.who = nw; log(x, nw ? whoLabel(nw) + ' is responsible for: ' + s.text : 'Cleared who is responsible for: ' + s.text); } } else s.text = el.value.trim() || s.text; }); if (f === 'who') renderSheet(); }
 });
 document.addEventListener('submit', async e => {
@@ -1224,9 +1303,10 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'habit') return habitSubmit(f);
   if (f.dataset.form === 'area') { if (addArea(v)) { renderSheet(); render(); setTimeout(() => $('#sheet [data-form=area] input')?.focus(), 20); } return; }
   if (f.dataset.form === 'fam') { const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create family: ' + error.message); await loadFamilies(); render(); return; }
+  if (f.dataset.form === 'gcal') { const url = v.trim(); if (!url) return; gcalBusy = true; renderSheet(); try { const r = await api('/api/gcal', { action: 'link', url }); profile.gcal = true; profile.gcal_auto = true; profile.gcal_synced = new Date().toISOString(); showToast(r.added ? 'Linked. ' + r.added + ' meeting' + (r.added > 1 ? 's' : '') + ' added for the next 7 days.' : 'Linked. No meetings in the next 7 days.'); await loadAll(); } catch (e) { showToast(e.message); } gcalBusy = false; return renderSheet(); }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
   if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); if (!v.trim()) return f.s.focus(); addNext(t, v); ironPop('New square', t.title); if (openId?.startsWith('_n')) closeSheet(); }
-  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); ironPop(splitSteps(v).length > 1 ? splitSteps(v).length + ' new squares' : 'New square', tasks.get(openId)?.title || ''); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
+  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { const a = cur(x); if (a && isAuto(x, a) && x.steps.filter(s => !s.done).length === 1) x.steps = x.steps.filter(s => s !== a); for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); ironPop(splitSteps(v).length > 1 ? splitSteps(v).length + ' new squares' : 'New square', tasks.get(openId)?.title || ''); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
 });
 $('#qin').addEventListener('focus', renderParse);
 $('#addBtn').onclick = () => toggleAdd();
@@ -1243,11 +1323,55 @@ document.addEventListener('keydown', e => {
 $('#parse').addEventListener('change', e => { if (e.target.id === 'qdate' && okDate(e.target.value)) { qDate = e.target.value; qWhen = 'date'; renderParse(); $('#qin').focus(); } });
 $('#qin').addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.id !== 'qdate') renderParse(); }, 150));
 $('#qin').addEventListener('input', () => { const ty = !!$('#qin').value.trim(); $('#qfor').hidden = !others().length || !ty; $('#qbtn').hidden = !ty; renderParse(); });
-document.addEventListener('keydown', e => { if (cine && e.key === 'ArrowRight') return cineGo(cine.k + 1); if (cine && e.key === 'ArrowLeft') return cineGo(cine.k - 1); if (e.key === 'Escape') { if (cine) return cineClose(); if (openId) closeSheet(); else if (menuId) { menuId = null; render(); } } else if ((e.key === 'n' || e.key === '/') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !openId && me) { e.preventDefault(); $('#qin').focus(); } else if (e.key === 'Enter' && e.target.matches('.ev')) { e.target.click(); } });
+document.addEventListener('keydown', e => { if (cine && e.key === 'ArrowRight') return cineGo(cine.k + 1); if (cine && e.key === 'ArrowLeft') return cineGo(cine.k - 1); if (e.key === 'Escape') { if (cine) return cineClose(); if (openId) closeSheet(); else if (menuId) { menuId = null; render(); } } else if ((e.key === 'n' || e.key === '/') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !openId && me) { e.preventDefault(); $('#qin').focus(); } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.ev, .pk')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 $('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeSheet(); });
 $('#gear').onclick = async () => { await loadProfile(); openSheet('_settings'); };
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { view = h; menuId = null; render(); scrollTo(0, 0); } });
 let lastDay = today(); setInterval(() => { if (today() !== lastDay) { lastDay = today(); curPlan = null; render(); } }, 60000);
+
+/* ---------- voice typing ---------- */
+// A mic appears inside whichever text box you're in. Uses the browser's own speech recognition (free, no key).
+// Chrome/Edge send the audio to Google or Microsoft to turn it into text; Safari does it on Apple's side. Firefox has none, so no mic.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micOk = el => el && !el.disabled && !el.readOnly && !el.dataset.nomic && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|)$/.test(el.getAttribute('type') || '')));
+let micBtn = null, micFor = null, rec = null;
+function micPlace() {
+  if (!micBtn || !micFor || !document.contains(micFor)) { if (micBtn && !rec) micBtn.hidden = true; return; }
+  const r = micFor.getBoundingClientRect();
+  if (!r.width) { micBtn.hidden = true; return; }
+  micBtn.hidden = false;
+  micBtn.style.top = (r.top + (micFor.tagName === 'TEXTAREA' ? 6 : (r.height - 30) / 2)) + 'px';
+  micBtn.style.left = (r.right - 34) + 'px';
+}
+function micStop() { try { rec?.stop(); } catch {} }
+function micStart() {
+  const el = micFor; if (!el) return;
+  if (rec) return micStop();
+  rec = new SR(); rec.lang = localStorage.getItem('waffle.lang') || 'en-IN'; rec.interimResults = true; rec.continuous = false;
+  const base = el.value, at = el.selectionStart ?? base.length, pre = base.slice(0, at), post = base.slice(el.selectionEnd ?? at);
+  const sep = pre && !/\s$/.test(pre) ? ' ' : '';
+  rec.onresult = e => {
+    let txt = ''; for (const r of e.results) txt += r[0].transcript;
+    txt = txt.trim(); if (!pre.trim() && txt) txt = txt[0].toUpperCase() + txt.slice(1);
+    el.value = pre + sep + txt + post; const c = (pre + sep + txt).length; try { el.setSelectionRange(c, c); } catch {}
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') showToast('Allow the microphone for this site to talk instead of type'); else if (e.error === 'no-speech') showToast('Didn’t catch that. Tap the mic and try again.'); else if (e.error !== 'aborted') showToast('Voice typing stopped (' + e.error + ')'); };
+  rec.onend = () => { rec = null; micBtn.classList.remove('on'); if (document.activeElement !== el) micBtn.hidden = true; else el.dispatchEvent(new Event('change', { bubbles: true })); };
+  micBtn.classList.add('on');
+  try { rec.start(); } catch { rec = null; micBtn.classList.remove('on'); }
+}
+if (SR) {
+  micBtn = document.createElement('button'); micBtn.type = 'button'; micBtn.className = 'mic'; micBtn.hidden = true; micBtn.setAttribute('aria-label', 'Talk instead of typing');
+  micBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  micBtn.addEventListener('pointerdown', e => e.preventDefault()); // keep the text box focused
+  micBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); micStart(); });
+  document.body.appendChild(micBtn);
+  document.addEventListener('focusin', e => { if (micOk(e.target)) { if (rec && micFor !== e.target) micStop(); micFor = e.target; micFor.classList.add('hasmic'); micPlace(); } });
+  document.addEventListener('focusout', e => { if (e.target === micFor) setTimeout(() => { if (document.activeElement !== micFor && !rec) micBtn.hidden = true; }, 150); });
+  addEventListener('scroll', micPlace, true); addEventListener('resize', micPlace);
+  new MutationObserver(() => requestAnimationFrame(micPlace)).observe(document.body, { childList: true, subtree: true });
+}
 
 /* ---------- boot ---------- */
 async function loadProfile() { loadAreas().then(() => { if (mode !== 'loading') render(); }); const { data } = await sb.rpc('me'); profile = data || profile || { name: '' }; if (me) people.set(me, profile.name || 'You'); }
@@ -1270,7 +1394,7 @@ async function start(s) {
   $('#auth').hidden = true; $('#app').hidden = false;
   const join = new URLSearchParams(location.search).get('join') || localStorage.getItem('chains.join');
   if (join) { localStorage.removeItem('chains.join'); const { data, error } = await sb.rpc('join_family', { code: join }); history.replaceState(null, '', '/' + location.hash); if (!error) { view = 'family'; setTimeout(() => showToast('You joined ' + data.name), 300); } else setTimeout(() => showToast(error.message), 300); }
-  render(); await loadProfile(); await loadAll(); subscribe(); await loadHabits(); buddyWake();
+  render(); await loadProfile(); await loadAll(); subscribe(); await loadHabits(); buddyWake(); gcalSync(false);
   if (profile && !profile.tz) { /* default set in DB */ }
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz && profile?.tz !== tz) sb.from('profiles').update({ tz }).eq('id', me);
 }
