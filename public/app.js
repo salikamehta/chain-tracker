@@ -21,7 +21,7 @@ const log = (t, text) => log0(t, text, me);
 let sb, cfg, me = null, session = null, profile = null;
 let tasks = new Map(), saved = new Set(), families = [], people = new Map();
 let expanded = new Set(), openId = null, menuId = null, undo = null, delArm = false, mode = 'loading';
-const VIEWS = { home: 'Home', menu: 'Menu', cafe: 'Café', today: 'Today', anytime: 'Anytime', waiting: 'Waiting', upcoming: 'Coming up', family: 'Family', all: 'All', done: 'Done' };
+const VIEWS = { home: 'Home', menu: 'Menu', cafe: 'Café', today: 'Today', anytime: 'Anytime', waiting: 'Waiting', upcoming: 'Coming up', family: 'Groups', all: 'All', done: 'Done' };
 let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
 let curPlan = (() => { try { const p = JSON.parse(localStorage.getItem('chains.plan') || 'null'); return p && p.date === today() ? p : null; } catch { return null; } })();
 
@@ -41,6 +41,8 @@ function avatar(w, extra) {
 }
 const splitSteps = v => v.split(/\s*(?:>|\n|;)\s*/).map(x => x.trim()).filter(Boolean);
 const active = () => [...tasks.values()].filter(t => !t.done && mine(t));
+// Waiting: things you're waiting on someone for, plus tasks you asked someone in your group to do
+const waitList = () => [...tasks.values()].filter(t => !t.done && ((mine(t) && cur(t)?.kind === 'wait') || asked(t)));
 
 function reasons(t) {
   const T = today(), c = cur(t), r = [];
@@ -256,12 +258,15 @@ const relDay = (d, T) => { const n = diff(d, T); return n < -1 ? fmt(d) : n === 
 function subline(t) {
   const T = today(), c = cur(t), bits = [];
   if (t.done) return '<div class="sub">' + chip('', 'cal', 'Finished ' + fmt(ds(new Date(t.doneAt || now())))) + '</div>';
-  if (whenOf(t) === 'today' && !snoozed(t)) bits.push(chip('hot', '', 'Today'));
-  if (c?.kind === 'wait' && !asked(t)) { const f = c.followUp || T; bits.push(f <= T ? chip('hot', 'clock', c.who ? 'Follow up with ' + whoLabel(c.who) : 'Follow up now') : chip('wait', 'clock', (c.who ? 'Waiting on ' + whoLabel(c.who) : 'Waiting') + ' · follow up ' + relDay(f, T))); }
-  if (t.deadline) { const d = diff(t.deadline, T); bits.push(chip(d < 0 ? 'hot' : d <= 1 ? 'soon' : '', 'cal', d < 0 ? 'Overdue' : 'Due ' + relDay(t.deadline, T))); }
-  if (asked(t)) bits.push(chip('', 'user', nameOf(t.to) + ' ' + lastUpdate(t)));
-  else if (t.to === me && t.from !== me) bits.push(chip('', 'user', 'From ' + nameOf(t.from)));
-  if (snoozed(t)) bits.push(chip('', 'moon', 'Back ' + relDay(t.snoozeUntil, T)));
+  const mt = t.src?.startsWith('gcal:') && /^(\d\d:\d\d(?:–\d\d:\d\d)?|All day[^·\n]*)/.exec(t.notes || '');
+  if (mt) bits.push(chip('cw', 'clock', mt[1]));
+  if (whenOf(t) === 'today' && !snoozed(t)) bits.push(chip('cw on', '', 'Today'));
+  if (c?.kind === 'wait' && !asked(t)) { const f = c.followUp || T; bits.push(f <= T ? chip('cp on', 'user', c.who ? 'Check with ' + whoLabel(c.who) : 'Follow up now') : chip('cp', 'user', (c.who ? 'Waiting on ' + whoLabel(c.who) : 'Waiting') + ' · follow up ' + relDay(f, T))); }
+  if (t.deadline) { const d = diff(t.deadline, T); bits.push(chip(d < 0 ? 'hot' : d <= 1 ? 'cw soon' : 'cw', 'cal', d < 0 ? 'Overdue' : 'Due ' + relDay(t.deadline, T))); }
+  if (asked(t)) bits.push(chip('cp', 'user', nameOf(t.to) + ' ' + lastUpdate(t)));
+  else if (t.to === me && t.from !== me) bits.push(chip('cp', 'user', 'From ' + nameOf(t.from)));
+  if (waDue(t, T)) bits.push('<button class="chip cp on rmdwa" data-act="rmdwa">' + CI.user + 'Send ' + esc((t.remind.name || 'them').split(' ')[0]) + ' a reminder</button>');
+  if (snoozed(t)) bits.push(chip('cw', 'moon', 'Back ' + relDay(t.snoozeUntil, T)));
   return bits.length ? '<div class="sub">' + bits.join('') + '</div>' : '';
 }
 const pcls = t => t.priority === 2 ? ' p1' : t.priority === 1 ? ' p2' : '';
@@ -271,17 +276,49 @@ function row(t, opt) {
   const tip = curPlan?.tips?.[t.id] && !t.done ? '<div class="why">' + esc(curPlan.tips[t.id]) + '</div>' : '';
   let tick, main, extra = '', eye = '';
   // the bold line is always the one thing to do next; the task it belongs to sits above it, with its chain
-  const bar = chainBar(t);
-  if (!t.done) eye = '<div class="eye">' + catIcon(t) + '<span>' + esc(c && c.text !== t.title ? t.title : t.area ? catOf(t)[0] : '') + '</span>' + bar + '</div>';
+  const bar = chainBar(t), sub = subSteps(t), split = !t.done && !asked(t) && c && sub.length && !isAuto(t, c);
+  if (!t.done) eye = '<div class="eye">' + (split ? '' : catIcon(t)) + '<span>' + esc(t.area ? catOf(t)[0] : '') + '</span>' + bar + '</div>';
   if (t.done) { tick = '<button class="tick done" data-act="reopen" aria-label="Reopen ' + esc(t.title) + '"></button>'; main = esc(t.title) + waffle(t, 22, ' dwf'); }
-  else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = c ? esc(c.text) : esc(t.title); }
+  else if (asked(t)) { tick = '<span class="tick mine' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title) + (c && !isAuto(t, c) ? '<ol class="subs"><li class="sc"><i class="mk"></i><span>' + esc(c.text) + '</span></li></ol>' : ''); }
   else if (!c) {
     tick = '<span class="tick ask-on' + pcls(t) + '" aria-hidden="true"></span>'; main = esc(t.title);
     extra = '<div class="ask">' + nextChoices(t) + '</div>';
   }
-  else { tick = '<button class="tick' + pcls(t) + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" title="' + (c.kind === 'wait' ? 'Heard back' : 'Mark this step done') + '" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>'; main = esc(c.text); }
-  const cel = justDid?.id === t.id ? '<div class="celebrate">' + esc(justDid.msg) + '</div>' : '';
-  return '<div class="row' + (t.done ? ' fin' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + main + '</div>' + subline(t) + tip + (pull ? '<button class="wchip pull" data-act="when" data-w="today">Do it today</button>' : '') + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
+  else {
+    const tb = cls => '<button class="tick' + cls + pcls(t) + (c.kind === 'wait' ? ' wait' : '') + '" data-act="done" title="' + (c.kind === 'wait' ? 'Heard back' : 'Mark this step done') + '" aria-label="' + (c.kind === 'wait' ? 'Heard back' : 'Done') + ': ' + esc(c.text) + '"></button>';
+    // One title, with its steps listed under it: the circle sits on the step you're on
+    if (split) { tick = '<span class="rico">' + catIcon(t) + '</span>'; main = esc(t.title); extra = ''; return rowWrap(t, opt, tick, eye, main + subList(t, sub, c, tb(' sm')), tip, pull, extra, c); }
+    tick = tb(''); main = esc(t.title) + (sub.some(s => !s.done) ? subList(t, sub, c, '') : '');
+  }
+  return rowWrap(t, opt, tick, eye, main, tip, pull, extra, c);
+}
+// Anytime rows: a clear "Reschedule" button that opens Today or a date
+let reschId = null;
+const CALI = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function reschBox(t) {
+  const open = reschId === t.id;
+  return '<div class="rsw"><button class="resch' + (open ? ' open' : '') + '" data-act="resch" aria-expanded="' + open + '">' + CALI + '<span>Reschedule</span><i aria-hidden="true">' + (open ? '▴' : '▾') + '</i></button>' +
+    (open ? '<div class="rsm"><button class="rso" data-act="when" data-w="today">Today</button><label class="rso">Pick a date<input type="date" data-act="rsd" min="' + today() + '" aria-label="Pick a date"></label></div>' : '') + '</div>';
+}
+function rowWrap(t, opt, tick, eye, main, tip, pull, extra, c) {
+  const id = esc(t.id), cel = justDid?.id === t.id ? '<div class="celebrate">' + esc(justDid.msg) + '</div>' : '';
+  const i = main.indexOf('<ol class="subs"'), head = i < 0 ? main : main.slice(0, i), list = i < 0 ? '' : main.slice(i);
+  return '<div class="row' + (t.done ? ' fin' : '') + (list ? ' hasubs' : '') + '" data-card="' + id + '" data-id="' + id + '">' + tick + '<div class="main" data-act="open">' + eye + '<div class="ttl">' + head + '</div>' + list + subline(t) + tip + (pull ? reschBox(t) : '') + '</div><span class="rt">' + (t.done ? '' : (w => avatar(w) + '<span class="avn">' + esc(whoLabel(w).replace(/\s*\(.*\)$/, '')) + '</span>')(c ? whoOf(t, c) : t.to)) + '<button class="chev" data-act="open" aria-label="Details" tabindex="-1">›</button></span>' + extra + cel + '</div>';
+}
+// A one-line task keeps a hidden first step with the same words as its title. It isn't listed as a sub-step.
+const isAuto = (t, s) => !!s && (s.auto || String(s.text).trim().toLowerCase() === String(t.title).trim().toLowerCase());
+const subSteps = t => t.steps.filter(s => !isAuto(t, s));
+// Under the title: the last step done, the one you're on (with its circle), and what's queued after it
+function subList(t, sub, c, tick) {
+  const done = sub.filter(s => s.done), ci = sub.indexOf(c), after = (ci < 0 ? sub : sub.slice(ci + 1)).filter(s => !s.done);
+  const li = (cls, mk, txt) => '<li class="' + cls + '">' + mk + '<span>' + txt + '</span></li>';
+  let h = '';
+  if (done.length > 1) h += li('sd smore', '<i class="mk">✓</i>', done.length - 1 + ' earlier step' + (done.length > 2 ? 's' : '') + ' done');
+  if (done.length) h += li('sd', '<i class="mk">✓</i>', esc(done[done.length - 1].text));
+  if (ci >= 0) h += li('sc' + (c.kind === 'wait' ? ' wt' : ''), tick, esc(c.text));
+  after.slice(0, 2).forEach(s => { h += li('sn', '<i class="mk"></i>', esc(s.text)); });
+  if (after.length > 2) h += li('sn smore', '<i class="mk"></i>', '+' + (after.length - 2) + ' more');
+  return '<ol class="subs">' + h + '</ol>';
 }
 const empty = (h, p) => '<div class="empty"><span class="ewf" aria-hidden="true"></span><strong>' + h + '</strong>' + p + '</div>';
 function doneToday() {
@@ -302,9 +339,9 @@ function renderToday() {
 }
 function renderAnytime() {
   const list = active().filter(isAnytime).sort((a, b) => score(b) - score(a));
-  return list.length ? '<h2>Anytime <small>no date, no rush. Pull one into today when you have a moment</small></h2><div class="list card">' + list.map(t => row(t, { pull: true })).join('') + '</div>' : empty('Your anytime list is empty', 'Tasks without a date land here, so Today only shows what really needs today.');
+  return list.length ? '<h2>Anytime <small>no date, no rush. Reschedule one when you’re ready</small></h2><div class="list card">' + list.map(t => row(t, { pull: true })).join('') + '</div>' : empty('Your anytime list is empty', 'Tasks without a date land here, so Today only shows what really needs today.');
 }
-function renderWaiting() { const list = active().filter(t => cur(t)?.kind === 'wait').sort((a, b) => (cur(a).followUp || '').localeCompare(cur(b).followUp || '')); return list.length ? '<h2>Waiting on others <small>by follow-up date</small></h2><div class="list card">' + list.map(row).join('') + '</div>' : empty('Nobody to chase', 'When a step is waiting on someone, it rests here until its follow-up day.'); }
+function renderWaiting() { const list = waitList().sort((a, b) => (cur(a)?.followUp || '9').localeCompare(cur(b)?.followUp || '9')); return list.length ? '<h2>Waiting on others <small>by follow-up date</small></h2><div class="list card">' + list.map(row).join('') + '</div>' : empty('Nobody to chase', 'When a step is waiting on someone, it rests here until its follow-up day.'); }
 function renderUpcoming() {
   const T = today(), end = addDays(T, 30), ev = {}; const add = (d, k, txt, id) => { if (d > T && d <= end) (ev[d] = ev[d] || []).push({ k, txt, id }); };
   for (const t of active()) { const c = cur(t); if (c?.kind === 'wait' && c.followUp) add(c.followUp, 'follow up', t.title, t.id); if (t.deadline) add(t.deadline, 'due', t.title, t.id); if (t.snoozeUntil) add(t.snoozeUntil, 'back on list', t.title, t.id); }
@@ -318,13 +355,27 @@ function renderDone() {
   return list.length ? '<h2>Finished <small>' + list.length + ' task' + (list.length > 1 ? 's' : '') + ', ' + steps + ' steps</small></h2><div class="list card">' + list.map(row).join('') + '</div>' : empty('Nothing finished yet', 'Finished tasks collect here, with every step you took.');
 }
 const inviteUrl = f => location.origin + '/?join=' + f.invite_code;
+// Groups: each group of people (family, flatmates, work…) has its own invite link. Tasks you ask of a member,
+// or they ask of you, show under every group you share with them, for both of you.
+let grpEdit = null;
 function renderFamily() {
-  const forMe = [...tasks.values()].filter(t => t.to === me && t.from !== me && !t.done), byMe = [...tasks.values()].filter(t => asked(t) && !t.done);
-  let setup;
-  if (!families.length) setup = '<div class="setup"><p>Make a family group, then send the invite link on WhatsApp. Once someone joins, you can ask each other to do things and see each step.</p><form class="nick" data-form="fam"><label>Family name <input name="s" placeholder="e.g. Mehta family"></label><button class="btn sm go" type="submit">Create</button></form></div>';
-  else setup = families.map(f => '<div class="setup"><p><span class="who">' + esc(f.name) + '</span> · ' + f.members.map(i => esc(i === me ? 'you' : nameOf(i))).join(', ') + ' · <button class="lnk" data-act="share" data-fid="' + esc(f.id) + '">Invite someone</button></p></div>').join('');
-  return setup + (forMe.length ? '<h2>Asked of you <small>' + forMe.length + '</small></h2><div class="list card">' + forMe.map(row).join('') + '</div>' : '') + (byMe.length ? '<h2>You asked <small>' + byMe.length + '</small></h2><div class="list card">' + byMe.map(row).join('') + '</div>' : '') +
-    (!forMe.length && !byMe.length && others().length ? empty('Nothing shared right now', 'When you add a task, pick a name next to it to ask them.') : '');
+  const shared = [...tasks.values()].filter(t => !t.done && t.from !== t.to && (t.from === me || t.to === me));
+  const other = t => t.from === me ? t.to : t.from;
+  const newForm = '<form class="grpnew" data-form="fam"><input name="s" placeholder="New group, e.g. Family, Flatmates, Work" maxlength="40" aria-label="New group name"><button class="btn sm go" type="submit">Create group</button></form>';
+  if (!families.length) return '<div class="grpintro"><b>Share tasks with the people you do things with.</b><span>Make a group, send its invite link, and once they join you can ask each other to do things. You both see every step.</span></div>' + newForm;
+  const cards = families.map(f => {
+    const mem = f.members.filter(i => i !== me), list = shared.filter(t => mem.includes(other(t)));
+    const byMe = list.filter(t => t.from === me), forMe = list.filter(t => t.to === me);
+    const head = grpEdit === f.id
+      ? '<form class="grpren" data-form="grpren" data-fid="' + esc(f.id) + '"><input name="s" value="' + esc(f.name) + '" maxlength="40" aria-label="Group name"><button class="btn sm" type="submit">Save</button><button class="btn sm ghost danger" type="button" data-act="gleave" data-fid="' + esc(f.id) + '">Leave group</button></form>'
+      : '<div class="grph"><div><h3>' + esc(f.name) + '</h3><div class="grpm">' + f.members.map(i => avatar(i, ' sm')).join('') + '<span>' + esc(f.members.map(i => i === me ? 'You' : nameOf(i)).join(', ')) + '</span></div></div><div class="grpa"><button class="pill" data-act="share" data-fid="' + esc(f.id) + '">Invite</button><button class="chev" data-act="gedit" data-fid="' + esc(f.id) + '" aria-label="Rename or leave ' + esc(f.name) + '">⋯</button></div></div>';
+    const sec = (h, l) => l.length ? '<h4>' + h + ' <small>' + l.length + '</small></h4><div class="list">' + l.map(row).join('') + '</div>' : '';
+    const body = !mem.length ? '<p class="meta grpe">Just you so far. Tap Invite and send the link.</p>'
+      : list.length ? sec('Waiting on them', byMe) + sec('Asked of you', forMe)
+      : '<p class="meta grpe">Nothing shared yet. When you add a task, choose <b>Someone else</b> and pick ' + esc(nameOf(mem[0])) + '.</p>';
+    return '<section class="grp card">' + head + body + '</section>';
+  }).join('');
+  return cards + newForm;
 }
 // Daily goal ring: a small, reachable target (default 5 steps) instead of an endless list
 function goalRing(n, g) {
@@ -335,12 +386,12 @@ function render() {
   if (!me) return;
   const T = today();
   $('#date').textContent = new Date().toLocaleDateString(undefined, view === 'home' ? { day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' });
-  const act = active(), td = act.filter(inToday), wt = act.filter(t => cur(t)?.kind === 'wait');
+  const act = active(), td = act.filter(inToday), wt = waitList();
   const famN = [...tasks.values()].filter(t => t.to === me && t.from !== me && !t.done).length;
   const qf = $('#qfor'), op = others(), qv = qf.value;
   qf.innerHTML = '<option value="">For me</option>' + op.map(i => '<option value="' + esc(i) + '">Ask ' + esc(nameOf(i)) + '</option>').join(''); qf.value = op.includes(qv) ? qv : '';
-  const typing = !!$('#qin').value.trim(); qf.hidden = !op.length || !typing; $('#qbtn').hidden = !typing;
-  const lists = { home: ['Home', ''], today: ['Today', td.length], anytime: ['Anytime', act.filter(isAnytime).length], waiting: ['Waiting', wt.length], upcoming: ['Coming up', ''], menu: ['Menu', ''], cafe: ['Café', ''], family: ['Family', famN], all: ['All tasks', act.length], done: ['Done', ''] };
+  const typing = !!$('#qin').value.trim(); qf.hidden = true; $('#qbtn').hidden = !typing;
+  const lists = { home: ['Home', ''], today: ['Today', td.length], anytime: ['Anytime', act.filter(isAnytime).length], waiting: ['Waiting', wt.length], upcoming: ['Coming up', ''], menu: ['Menu', ''], cafe: ['Café', ''], family: ['Groups', famN], all: ['All tasks', act.length], done: ['Done', ''] };
   $('#tabs').innerHTML = Object.entries(lists).map(([k, [v, n]]) => '<a href="#' + k + '" class="' + (k === view ? 'on' : '') + '"' + (k === view ? ' aria-current="page"' : '') + '><i>' + IC[k] + '</i>' + v + (n ? '<span>' + n + '</span>' : '') + '</a>').join('');
   $('#btabs').innerHTML = ['home', 'menu', 'cafe', 'all', 'family'].map(k => '<a href="#' + k + '" class="' + (k === view || (k === 'home' && ['today', 'anytime', 'waiting', 'upcoming'].includes(view)) ? 'on' : '') + '"><i>' + IC[k] + '</i>' + (k === 'all' ? 'Tasks' : lists[k][0]) + (lists[k][1] && k !== 'today' && k !== 'all' ? '<b>' + lists[k][1] + '</b>' : '') + '</a>').join('');
   $('#sfoot').innerHTML = '<button class="lnk" data-act="import">Bring in bills</button><span class="lnk" id="sync2">' + esc(syncText) + '</span>';
@@ -376,7 +427,7 @@ function tileItems(k) {
   const T = today(), act = active();
   if (k === 'today') return ranked(act.filter(t => inToday(t) && cur(t)?.kind !== 'wait')).map(t => cur(t)?.text || t.title);
   if (k === 'anytime') return act.filter(isAnytime).sort((a, b) => score(b) - score(a)).map(t => t.title);
-  if (k === 'waiting') return act.filter(t => cur(t)?.kind === 'wait').map(t => cur(t).who ? whoLabel(cur(t).who) + ': ' + t.title : t.title);
+  if (k === 'waiting') return waitList().map(t => asked(t) ? nameOf(t.to) + ': ' + t.title : cur(t)?.who ? whoLabel(cur(t).who) + ': ' + t.title : t.title);
   return act.filter(t => t.deadline && t.deadline > T).sort((a, b) => a.deadline.localeCompare(b.deadline)).map(t => relDay(t.deadline, T).replace(/^./, c => c.toUpperCase()) + ' · ' + t.title);
 }
 
@@ -401,18 +452,18 @@ function plate(r, link) {
   const cells = Array.from({ length: sq }, (_, i) => '<b class="' + (i < w.length ? 'f' : i === w.length && todo.length ? 'c' : i < total ? 't' : '') + '"></b>').join('');
   const status = !total ? 'Nothing on it yet' : !todo.length ? 'All done for today' : w.length + ' done · ' + todo.length + ' to go';
   const go = link ? ' data-act="go-today" role="link" tabindex="0" aria-label="See everything for today"' : '';
-  const nx3 = nc ? '<div class="pnext" data-id="' + esc(next.id) + '"><button class="tick' + pcls(next) + '" data-act="done" aria-label="Done: ' + esc(nc.text) + '"></button><span class="pnt" data-act="open"><small>Next' + (todo.length > 1 ? ' · then ' + (todo.length - 1) + ' more' : '') + '</small><span>' + esc(nc.text) + '</span></span></div>' : '<div class="pnext none">' + (total ? 'Plate’s clear. Nice.' : 'Mark a task for Today and it lands here.') + '</div>';
+  const nx3 = nc ? '<div class="pnext" data-id="' + esc(next.id) + '"><button class="tick' + pcls(next) + '" data-act="done" aria-label="Done: ' + esc(nc.text) + '"></button><span class="pnt" data-act="open"><small>Next' + (todo.length > 1 ? ' · then ' + (todo.length - 1) + ' more' : '') + '</small><span>' + esc(nc.text) + '</span>' + (isAuto(next, nc) ? '' : '<em class="pof">' + esc(next.title) + '</em>') + '</span></div>' : '<div class="pnext none">' + (total ? 'Plate’s clear. Nice.' : 'Mark a task for Today and it lands here.') + '</div>';
   return '<section class="plate3 rise"' + r + '><span class="pl"' + go + '><span class="pw" style="--c:' + cols + '">' + cells + '</span><span class="pt">' + tops + '</span></span><div class="pbody"><div class="ptop"' + go + '><b>Today’s plate</b><span>' + status + '</span>' + (link ? '<span class="pgo" aria-hidden="true">›</span>' : '') + '</div>' + nx3 + '</div></section>';
 }
 /* ---------- Daily habits: tick once a day, see how often you showed up ---------- */
-let habits = new Map();
+let habits = new Map(), hMonth = null;
 const EMOJI = ['🏋️', '🏃', '🧘', '📖', '💧', '🥗', '😴', '✍️', '🎸', '🌿', '💊', '📵'];
 const HUES = [12, 38, 152, 205, 265, 320];
 const hHue = h => HUES[[...h.title].reduce((a, c) => a + c.charCodeAt(0), 0) % HUES.length];
 const weekStart = T => { const d = pd(T), w = (d.getDay() + 6) % 7; return addDays(T, -w); }; // Monday
 function hStats(h, T) {
   const set = new Set(h.days), week = []; for (let i = 6; i >= 0; i--) week.push(addDays(T, -i)); // the last 7 days, so the strip is never empty on a Monday
-  const wk = week.filter(d => set.has(d)).length;
+  const ws0 = weekStart(T); let wk = 0; for (let i = 0; i < 7; i++) if (set.has(addDays(ws0, i))) wk++; // this calendar week, Mon to Sun, same as the waffle
   let run = 0, d = set.has(T) ? T : addDays(T, -1); while (set.has(d)) { run++; d = addDays(d, -1); }
   const sorted = [...set].sort(); let best = 0, r = 0, prev = null; for (const x of sorted) { r = prev && addDays(prev, 1) === x ? r + 1 : 1; best = Math.max(best, r); prev = x; }
   const m = T.slice(0, 7), month = sorted.filter(x => x.startsWith(m)).length;
@@ -433,29 +484,35 @@ function habitRow(h, T) {
   const s = hStats(h, T), wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return '<div class="habit" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hemo" data-act="h-open" aria-label="Open ' + esc(h.title) + '">' + esc(h.emoji) + '</button><div class="hmain" data-act="h-open"><div class="htitle">' + esc(h.title) + '</div><div class="hline">' + esc(hLine(h, s)) + '</div><div class="hweek">' + s.week.map(d => '<span class="hdy' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + (d > T ? ' fut' : '') + '" title="' + d + '"><i></i>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</span>').join('') + '</div></div><button class="htick' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + (s.doneToday ? 'Undo today' : 'Done today') + ': ' + esc(h.title) + '"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button></div>';
 }
-// Habits on Home: each habit is a little round waffle cut into 7 wedges, one per day of the last week.
-// Days you did it fill with honey; today's wedge glows until you tap the waffle. The streak sits in the middle.
+// Habits on Home: each habit is a real waffle. Its pockets are the last 4 weeks (a row per week, Monday to Sunday).
+// Days you did it fill with honey. Tap any pocket to fill in a day you forgot; "Log today" does today.
+const WAFW = 7, WAFR = 4, PK = 15, RG = 4, PAD = 6;
+function waffleGrid(h, T, weeks = WAFR) {
+  const s = hStats(h, T), start = addDays(weekStart(T), -7 * (weeks - 1)), gid = 'hw' + esc(h.id).replace(/[^a-z0-9]/gi, '');
+  const W = PAD * 2 + WAFW * PK + (WAFW - 1) * RG, H = PAD * 2 + weeks * PK + (weeks - 1) * RG;
+  let cells = '';
+  for (let r = 0; r < weeks; r++) for (let c = 0; c < WAFW; c++) {
+    const d = addDays(start, r * 7 + c), x = PAD + c * (PK + RG), y = PAD + r * (PK + RG), on = s.set.has(d), now = d === T, fut = d > T;
+    const lbl = pd(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    cells += '<g class="pk' + (on ? ' on' : '') + (now ? ' now' : '') + (fut ? ' fut' : '') + '"' + (fut ? '' : ' data-act="h-day" data-d="' + d + '" role="button" tabindex="0" aria-label="' + esc(lbl + (on ? ', done. Tap to clear' : ', tap to mark done')) + '"') + '><title>' + esc(lbl) + '</title>' +
+      '<rect x="' + x + '" y="' + y + '" width="' + PK + '" height="' + PK + '" rx="3.2" class="pkb"' + (on ? ' style="fill:url(#' + gid + 'h)"' : '') + '/>' +
+      (on ? '<ellipse cx="' + (x + 5) + '" cy="' + (y + 4.3) + '" rx="3" ry="1.6" class="gl"/>' : '<path d="M' + (x + 1.5) + ' ' + (y + PK - 1.2) + 'H' + (x + PK - 1.5) + '" class="lip"/>') + '</g>';
+  }
+  return '<svg class="wgrid" viewBox="0 0 ' + W + ' ' + H + '"><defs><linearGradient id="' + gid + 'd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c46e"/><stop offset="1" stop-color="#df9a3e"/></linearGradient><linearGradient id="' + gid + 'h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd76a"/><stop offset="1" stop-color="#e4870d"/></linearGradient></defs>' +
+    '<rect x="1" y="3" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="11" class="wsh"/><rect x="0.5" y="0.5" width="' + (W - 1) + '" height="' + (H - 2) + '" rx="11" fill="url(#' + gid + 'd)" class="wbody"/>' + cells + '</svg>';
+}
 function habitWaffle(h, T) {
-  const s = hStats(h, T), R = 38, C = 44, gid = 'hw' + esc(h.id).replace(/[^a-z0-9]/gi, '');
-  const pt = (a, r) => [(C + r * Math.sin(a)).toFixed(2), (C - r * Math.cos(a)).toFixed(2)];
-  let wedges = '', labels = '';
-  s.week.forEach((d, i) => {
-    const a0 = i / 7 * 2 * Math.PI, a1 = (i + 1) / 7 * 2 * Math.PI, p0 = pt(a0, R), p1 = pt(a1, R), on = s.set.has(d), now = d === T;
-    wedges += '<path class="wd' + (on ? ' on' : '') + (now ? ' now' : '') + '" style="--i:' + i + (on ? ';fill:url(#' + gid + 'g)' : '') + '" d="M' + C + ' ' + C + 'L' + p0 + 'A' + R + ' ' + R + ' 0 0 1 ' + p1 + 'Z"/>';
-    const m = pt((a0 + a1) / 2, R - 8.5); labels += '<text x="' + m[0] + '" y="' + (+m[1] + 2.6) + '" class="' + (on ? 'on' : '') + (now ? ' now' : '') + '">' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</text>';
-  });
-  let cuts = ''; for (let i = 0; i < 7; i++) { const p = pt(i / 7 * 2 * Math.PI, R); cuts += 'M' + C + ' ' + C + 'L' + p; }
-  const grid = '<g clip-path="url(#' + gid + ')" class="hgrid">' + Array.from({ length: 9 }, (_, k) => '<path d="M' + (8 + k * 9) + ' 4V84M4 ' + (8 + k * 9) + 'H84"/>').join('') + '</g>';
-  const hot = s.streak >= 2, full = s.wk >= s.goal;
-  const svg = '<svg viewBox="0 0 88 88" aria-hidden="true"><defs><clipPath id="' + gid + '"><circle cx="44" cy="44" r="38"/></clipPath><radialGradient id="' + gid + 'g" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#f7b545"/><stop offset="1" stop-color="#d1700f"/></radialGradient></defs>' +
-    '<circle cx="44" cy="46" r="41" class="hrim2"/><circle cx="44" cy="44" r="41" class="hrim"/>' + wedges + grid + '<path d="' + cuts + '" class="hcut"/>' + labels +
-    '<circle cx="44" cy="44" r="13" class="hmid' + (hot ? ' hot' : '') + '"/><text x="44" y="' + (hot ? 46 : 48) + '" class="hnum">' + (hot ? s.streak : s.wk) + '</text>' + (hot ? '<text x="44" y="53.5" class="hunit">' + (s.unit === 'day' ? 'days' : 'wks') + '</text>' : '') + '</svg>';
+  const s = hStats(h, T), hot = s.streak >= 2, full = s.wk >= s.goal;
   const sub = hot ? s.streak + '-' + s.unit + ' streak' : full ? 'Goal hit this week' : s.wk + ' of ' + s.goal + ' this week';
-  return '<div class="hwf' + (s.doneToday ? ' today' : '') + (hot ? ' hot' : '') + '" data-hid="' + esc(h.id) + '"><button class="hwfb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '">' + svg + '</button><button class="hwfn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + (hot ? '<i class="drip"></i>' : '') + esc(sub) + '</small></button></div>';
+  return '<div class="hwf2' + (s.doneToday ? ' today' : '') + (hot ? ' hot' : '') + '" data-hid="' + esc(h.id) + '">' +
+    '<button class="hwfn2" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + (hot ? '<i class="drip"></i>' : '') + esc(sub) + '</small></button>' +
+    '<div class="wdays" aria-hidden="true">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => '<span>' + x + '</span>').join('') + '</div>' + waffleGrid(h, T, 1) +
+    '<div class="hacts"><button class="hlog' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '">' + (s.doneToday ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Done' : 'Log today') + '</button>' +
+    '<button class="hcalb" data-act="h-open" aria-label="Month view for ' + esc(h.title) + '">' + CALI + '<span>Month</span></button></div></div>';
 }
 function renderHabits() {
   const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">tap a waffle when done today</span><button class="hadd" data-act="h-new">＋ New</button></h3>' + (list.length ? '<div class="hwfs rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:5" data-act="h-new">Add a habit you want to keep, like a walk or reading. Each day you do it fills a wedge of its waffle.</button>');
+  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">this week · tap a day you missed</span><button class="hadd" data-act="h-new">＋ New</button></h3>' + (list.length ? '<div class="hwfs2 rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:5" data-act="h-new">Add a habit you want to keep, like a walk or reading. Each day you do it fills a pocket of its waffle with honey.</button>');
 }
 async function saveHabit(h, isNew) {
   habits.set(h.id, h); render(); if (openId === '_h' + h.id) renderSheet();
@@ -474,9 +531,13 @@ function renderHabitSheet() {
   const id = openId.slice(2), h = habits.get(id), isNew = !h, x = h || { title: '', emoji: EMOJI[0], per_week: 7, days: [] };
   let cal = '';
   if (h) {
-    const T = today(), s = hStats(h, T), start = addDays(weekStart(T), -28), cells = []; for (let i = 0; i < 35; i++) cells.push(addDays(start, i));
+    const T = today(), s = hStats(h, T), m0 = hMonth || T.slice(0, 7), first = m0 + '-01', start = weekStart(first), mName = pd(first).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const nextM = ds(new Date(pd(first).getFullYear(), pd(first).getMonth() + 1, 1)).slice(0, 7), prevM = ds(new Date(pd(first).getFullYear(), pd(first).getMonth() - 1, 1)).slice(0, 7);
+    const cells = []; for (let i = 0; i < 42; i++) { const d = addDays(start, i); if (i >= 35 && d.slice(0, 7) !== m0) break; cells.push(d); }
     cal = '<div class="hstats" style="--h:' + hHue(h) + '"><div><b>' + s.wk + '</b><span>this week</span></div><div><b>' + s.month + '</b><span>this month</span></div><div><b>' + s.best + '</b><span>best run</span></div><div><b>' + s.total + '</b><span>all time</span></div></div>' +
-      '<h2>Last 5 weeks <small>tap a day to fix it</small></h2><div class="hcal" style="--h:' + hHue(h) + '">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => '<span class="hcw">' + d + '</span>').join('') + cells.map(d => '<button class="hc' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + '"' + (d > T ? ' disabled' : ' data-act="h-day" data-d="' + d + '"') + ' title="' + d + '">' + pd(d).getDate() + '</button>').join('') + '</div>';
+      '<div class="hlogbig"><button class="hlog lg' + (s.doneToday ? ' on' : '') + '" data-act="h-tick">' + (s.doneToday ? '✓ Done today · tap to undo' : 'Log today') + '</button></div>' +
+      '<h2 class="mhd"><button class="mnav" data-act="h-mon" data-m="' + prevM + '" aria-label="Previous month">‹</button><span>' + esc(mName) + '</span>' + (nextM <= T.slice(0, 7) ? '<button class="mnav" data-act="h-mon" data-m="' + nextM + '" aria-label="Next month">›</button>' : '<span class="mnav off"></span>') + '</h2><p class="meta mhelp">Tap any day to fill it in, or tap again to clear it.</p>' +
+      '<div class="mwaf"><div class="mwd">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => '<span>' + d + '</span>').join('') + '</div><div class="mgrid">' + cells.map(d => { const out = d.slice(0, 7) !== m0, fut = d > T, on = s.set.has(d); return '<button class="mp' + (on ? ' on' : '') + (d === T ? ' now' : '') + (out ? ' out' : '') + '"' + (fut ? ' disabled' : ' data-act="h-day" data-d="' + d + '"') + ' aria-pressed="' + on + '" aria-label="' + esc(pd(d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })) + '">' + pd(d).getDate() + '</button>'; }).join('') + '</div></div>';
   }
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (isNew ? 'New habit' : 'Habit') + '</span><button class="btn sm ghost" data-act="close">Close</button></div>' + (h ? '<div class="hhead" style="--h:' + hHue(h) + '"><span class="hemo lg">' + esc(h.emoji) + '</span><div><div class="tt2">' + esc(h.title) + '</div><div class="meta">' + esc(hLine(h, hStats(h, today()))) + '</div></div></div>' : '') + cal +
     '<form data-form="habit" class="hform"><label class="fld"><span>What do you want to do?</span><input name="title" required maxlength="60" value="' + esc(x.title) + '" placeholder="e.g. Work out"></label><div class="fld"><span>Pick an icon</span><div class="emos">' + EMOJI.map(e => '<label><input type="radio" name="emoji" value="' + e + '"' + (e === x.emoji ? ' checked' : '') + '><span>' + e + '</span></label>').join('') + '</div></div><div class="fld"><span>How often? <small>a weekly goal, so a missed day never resets anything</small></span><div class="seg">' + [1, 2, 3, 4, 5, 6, 7].map(n => '<label><input type="radio" name="per" value="' + n + '"' + (n === x.per_week ? ' checked' : '') + '><span>' + (n === 7 ? 'Daily' : n + '×') + '</span></label>').join('') + '</div></div><div class="acts"><button class="btn go" type="submit">' + (isNew ? 'Add habit' : 'Save') + '</button>' + (h ? '<button class="btn ghost danger" type="button" data-act="h-del">' + (delArm ? 'Tap again to remove' : 'Remove habit') + '</button>' : '') + '</div></form>';
@@ -485,7 +546,8 @@ function renderHabitSheet() {
 function habitAct(a, b) {
   const hid = b.closest('[data-hid]')?.dataset.hid || (openId?.startsWith('_h') ? openId.slice(2) : null), h = hid && habits.get(hid);
   if (a === 'h-new') return openSheet('_hnew');
-  if (a === 'h-open' && h) return openSheet('_h' + h.id);
+  if (a === 'h-open' && h) { hMonth = null; return openSheet('_h' + h.id); }
+  if (a === 'h-mon') { hMonth = b.dataset.m; return renderSheet(); }
   if (a === 'h-tick' && h) { toggleHabitDay(h, today(), b); return; }
   if (a === 'h-day' && h) { toggleHabitDay(h, b.dataset.d, b); return; }
   if (a === 'h-yes' && h) { toggleHabitDay(h, today(), b); return; }
@@ -512,7 +574,8 @@ function buddyPrompts() {
   for (const t of active()) {
     const c = cur(t);
     if (!c) out.push({ id: 'nx' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> has run out of steps. Finished, or is it just pretending?', btns: [['finish', '✓ It’s finished', 'ok'], ['nxopen', '＋ There’s more'], ['sz', 'Ask me tomorrow', '', '', 1]] });
-    else if (c.kind === 'wait' && (c.followUp || T) <= T && !snoozed(t, T)) out.push({ id: 'w' + t.id + c.followUp, tid: t.id, text: '<b>' + esc(t.title) + '</b> is still waiting on ' + esc(c.who ? whoLabel(c.who) : 'someone') + '. Shall I glare at it for you, or have they replied?', btns: [['done', '✓ They replied', 'ok'], ['nudge', 'I chased them'], ['sz', 'Glare later', '', '', 2]] });
+    else if (waDue(t, T)) out.push({ id: 'rw' + t.id + T, tid: t.id, text: 'Time to remind ' + esc(t.remind.name || 'them') + ' about <b>' + esc(t.title) + '</b>. I’ve written the message; you just press send.', btns: [['rmdwa', 'Open WhatsApp', 'ok']] });
+    else if (c.kind === 'wait' && (c.followUp || T) <= T && !snoozed(t, T)) out.push({ id: 'w' + t.id + c.followUp, tid: t.id, text: 'Has ' + esc(c.who ? whoLabel(c.who) : 'they') + ' done <b>' + esc(t.title) + '</b>? Today’s your check-in day.', btns: [['done', '✓ Done', 'ok'], ['nudge', 'Nudged them, check again in 3 days'], ['takeover', 'I’ll take it over']] });
     else if (t.deadline && diff(t.deadline, T) <= 1) out.push({ id: 'd' + t.id, tid: t.id, text: (diff(t.deadline, T) < 0 ? '<b>' + esc(t.title) + '</b> is overdue. I won’t tell anyone. Next bit: ' : '<b>' + esc(t.title) + '</b> is due ' + relDay(t.deadline, T) + '. Tiny next bit: ') + esc(c.text) + '.', btns: [['done', '✓ Done it', 'ok'], ['open', 'Show me']] });
     else if (daysSince(t.touched) >= 7 && !snoozed(t, T)) out.push({ id: 's' + t.id, tid: t.id, text: '<b>' + esc(t.title) + '</b> hasn’t moved in ' + daysSince(t.touched) + ' days. I think it’s napping. Wake it up?', btns: [['open', 'Wake it up', 'ok'], ['sz', 'Let it sleep a week', '', '', 7]] });
   }
@@ -588,17 +651,35 @@ function burst(x, y, xp, top) {
 
 // While typing, show what the quick-add understood (deadline, priority, steps)
 // While typing, the add box guesses when the task belongs (Today, a date, Anytime) and shows it as chips you can change with one tap
-let qWhen = null, qDate = null, qArea = null, addOpen = false;
-function toggleAdd(on) { addOpen = on ?? !addOpen; render(); if (addOpen) setTimeout(() => $('#qin').focus(), 30); }
-function quickWhen(p) { const w = qWhen || (p.priority === 2 ? 'today' : p.deadline ? 'date' : 'anytime'); return { w, date: qDate || p.deadline }; }
+let qWhen = null, qDate = null, qArea = null, qWho = null, qOther = null, qFu = null, addOpen = false;
+function toggleAdd(on) { addOpen = on ?? !addOpen; render(); if (addOpen) $('#qin').focus(); }
+// "@Shreyas send the quote" or "waiting on Shreyas for the quote" → Waiting, with Shreyas as the person
+function waitWho(v) {
+  const m = v.match(/(?:^|\s)@([\p{L}][\p{L}\p{N}._-]{0,30})/u) || v.match(/^\s*wait(?:ing)?\s+(?:on|for)\s+([\p{L}][\p{L}\p{N}._-]{0,30})\b/iu);
+  if (!m) return null;
+  return { name: m[1].charAt(0).toUpperCase() + m[1].slice(1), rest: v.replace(m[0], ' ').replace(/^\s*(?:to|for)\s+/i, '').replace(/\s+/g, ' ').trim() };
+}
+function quickWhen(p, v) {
+  const ww = v != null && waitWho(v), other = qOther != null ? qOther : !!ww;
+  return { w: qWhen || (p.priority === 2 ? 'today' : p.deadline ? 'date' : 'anytime'), date: qDate || p.deadline, other, who: qWho != null ? qWho : ww ? ww.name : '', fu: qFu || addDays(today(), 3) };
+}
 function renderParse() {
   const v = $('#qin').value.trim(), el = $('#parse');
-  if (!v) { qWhen = qDate = qArea = null; if (newAreaAt === 'q') newAreaAt = null; const f = document.activeElement === $('#qin'); el.hidden = !f; el.innerHTML = '<span class="help">Add <b>today</b> or <b>!</b> if it’s urgent, a date like <b>on fri</b> or <b>by 20 dec</b>, or nothing for Anytime. Use &gt; between steps.</span>'; return; }
-  const p = parseQuick(v, today()), q = quickWhen(p);
+  if (!v) { qWhen = qDate = qArea = qWho = qOther = qFu = null; if (newAreaAt === 'q') newAreaAt = null; const f = document.activeElement === $('#qin'); el.hidden = !f; el.innerHTML = '<span class="help">Type the task. Then pick <b class="kw">When</b>, <b class="kp">Who</b> and, if you like, a <b class="kc">Category</b>.</span>'; return; }
+  const p = parseQuick(v, today()), q = quickWhen(p, v);
   el.hidden = false;
-  el.innerHTML = '<span class="wl">When?</span>' + WHEN.map(([k, e, l]) => '<button type="button" class="wchip' + (q.w === k ? ' on' : '') + '" data-act="qw" data-w="' + k + '"><i>' + e + '</i>' + (k === 'date' && q.date ? esc(fmt(q.date).replace(/^./, c => c.toUpperCase())) : l) + '</button>').join('') +
-    (q.w === 'date' && !q.date ? '<input type="date" id="qdate" min="' + today() + '" aria-label="Pick a date">' : '') + (p.steps.length > 1 ? '<span class="tag">' + p.steps.length + ' steps</span>' : '') +
-    '<span class="pbr"></span><span class="wl">Category</span>' + areasT().map(a => '<button type="button" class="wchip ac' + (qArea === a[0] ? ' on' : '') + '" style="--h:' + a[1] + '" data-act="qarea" data-a="' + esc(a[0]) + '">' + areaIcon(a) + esc(a[0]) + '</button>').join('') + (newAreaAt === 'q' ? '<input class="newarea" id="qnewarea" placeholder="Name, then Enter" maxlength="24" aria-label="New category name">' : '<button type="button" class="wchip anew" data-act="newarea" data-at="q">＋ New</button>');
+  const CLK = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></svg>';
+  const PPL = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/></svg>';
+  const TAG = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 8.6V3.2c0-.4.3-.7.7-.7h5.4l5 5-6.1 6.1z"/><circle cx="5.6" cy="5.6" r="1"/></svg>';
+  const row = (k, ico, label, body) => '<div class="prow pr-' + k + '"><span class="plab">' + ico + label + '</span><div class="pch">' + body + '</div></div>';
+  const known = [...new Set([...others().map(nameOf), ...[...tasks.values()].flatMap(t => t.steps.map(s => s.who)).filter(w => w && !people.has(w))])];
+  const fuPreset = [1, 3, 7].some(n => q.fu === addDays(today(), n));
+  el.innerHTML =
+    row('when', CLK, 'When', WHEN.map(([k, e, l]) => '<button type="button" class="wchip' + (q.w === k ? ' on' : '') + '" data-act="qw" data-w="' + k + '">' + (k === 'date' && q.date ? esc(fmt(q.date).replace(/^./, c => c.toUpperCase())) : l) + '</button>').join('') +
+      (q.w === 'date' && !q.date ? '<input type="date" id="qdate" min="' + today() + '" aria-label="Pick a date">' : '') + (p.steps.length > 1 ? '<span class="tag">' + p.steps.length + ' steps</span>' : '')) +
+    row('who', PPL, 'Who', '<button type="button" class="wchip' + (!q.other ? ' on' : '') + '" data-act="qwhom" data-o="0">Me</button><button type="button" class="wchip' + (q.other ? ' on' : '') + '" data-act="qwhom" data-o="1">Someone else</button>' +
+      (q.other ? '<div class="qwho"><label><span>Who is doing it?</span><input id="qwho" list="qwhoList" placeholder="e.g. Shreyas" value="' + esc(q.who) + '" maxlength="40" autocomplete="off"></label><datalist id="qwhoList">' + known.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist><div class="qfu"><span>Check in</span>' + [[1, 'Tomorrow'], [3, 'In 3 days'], [7, 'Next week']].map(([n, l]) => '<button type="button" class="wchip' + (q.fu === addDays(today(), n) ? ' on' : '') + '" data-act="qfu" data-n="' + n + '">' + l + '</button>').join('') + '<label class="wchip' + (fuPreset ? '' : ' on') + ' qfud">' + (fuPreset ? 'Pick a date' : esc(fmt(q.fu))) + '<input type="date" id="qfu" value="' + q.fu + '" min="' + today() + '" aria-label="Check-in date"></label></div><small>It goes in Waiting. On that day it shows in Today and Toffee asks if it’s done.</small></div>' : '')) +
+    row('cat', TAG, 'Category', areasT().map(a => '<button type="button" class="wchip ac' + (qArea === a[0] ? ' on' : '') + '" style="--h:' + a[1] + '" data-act="qarea" data-a="' + esc(a[0]) + '">' + areaIcon(a) + esc(a[0]) + '</button>').join('') + (newAreaAt === 'q' ? '<input class="newarea" id="qnewarea" placeholder="Name, then Enter" maxlength="24" aria-label="New category name">' : '<button type="button" class="wchip anew" data-act="newarea" data-at="q">＋ New</button>') + '<span class="popt">optional</span>');
 }
 
 /* ---------- Toffee's Waffle Café: every finished task is a waffle served ---------- */
@@ -1018,6 +1099,30 @@ async function calMake() {
   const { data, error } = await sb.rpc('new_cal_token'); if (error) return showToast('Could not connect: ' + error.message);
   profile = { ...(profile || {}), calendar: data }; renderSheet(); showToast('Calendar link ready. Tap “Open in Google Calendar”.');
 }
+// Meetings in: the person pastes their calendar's private iCal address once; the server reads it and adds the coming week as dated tasks
+let gcalBusy = false, gcalPick = null;
+function gcalBox() {
+  if (!profile?.gcal) return '<p class="meta">Bring the next 7 days of meetings into your task list, each on its day. New ones keep coming in.</p>' +
+    '<ol class="gsteps"><li>On a computer, open <a href="https://calendar.google.com/calendar/r/settings" target="_blank" rel="noopener">Google Calendar settings</a>.</li><li>On the left, click your calendar’s name under “Settings for my calendars”.</li><li>Scroll to the bottom. Copy “Secret address in iCal format”.</li><li>Paste it here.</li></ol>' +
+    '<form class="fld" data-form="gcal"><div class="setrow"><input name="s" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off" data-nomic="1" style="flex:1" aria-label="Secret address in iCal format"><button class="btn go sm" type="submit"' + (gcalBusy ? ' disabled' : '') + '>' + (gcalBusy ? 'Checking…' : 'Link') + '</button></div></form>' +
+    '<p class="meta">This link lets anyone who has it read your calendar, so Waffle keeps it on the server and never shows it again. You can reset it in Google settings any time.</p>';
+  const when = profile.gcal_synced ? 'Last checked ' + new Date(profile.gcal_synced).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '.' : '';
+  const pick = gcalPick ? (gcalPick.length ? '<div class="gpick">' + gcalPick.map((e, i) => '<label class="setrow"><input type="checkbox" data-gpi="' + i + '"' + (e.on ? ' checked' : '') + '> <span><b>' + esc(e.title) + '</b> <span class="meta">' + esc(fmt(e.day)) + (e.time ? ', ' + e.time : '') + '</span></span></label>').join('') + '</div><div class="acts"><button class="btn go sm" data-act="gadd">Add ' + gcalPick.filter(e => e.on).length + '</button><button class="btn ghost sm" data-act="gcancel">Not now</button></div>' : '<p class="meta">No new meetings in the next 7 days.</p>') : '';
+  return '<p class="meta">Linked. Meetings for the next 7 days come in as tasks on their day. Untouched ones tidy themselves away once they’ve passed. ' + when + '</p>' +
+    '<label class="setrow"><input type="checkbox" data-act="gauto" ' + (profile.gcal_auto ? 'checked' : '') + '> Add new meetings on their own</label>' +
+    '<div class="acts"><button class="btn sm" data-act="gcheck"' + (gcalBusy ? ' disabled' : '') + '>' + (gcalBusy ? 'Checking…' : profile.gcal_auto ? 'Check now' : 'Choose meetings to add') + '</button><button class="btn ghost sm danger" data-act="gunlink">Unlink</button></div>' + pick;
+}
+async function gcalSync(manual) {
+  if (!profile?.gcal || gcalBusy) return;
+  if (!manual) { const last = profile.gcal_synced ? Date.parse(profile.gcal_synced) : 0; if (Date.now() - last < 2 * 3600e3) return; }
+  gcalBusy = true; if (openId === '_settings') renderSheet();
+  try {
+    if (!profile.gcal_auto && manual) { const r = await api('/api/gcal', { action: 'preview' }); gcalPick = r.items.map(e => ({ ...e, on: true })); }
+    else { const r = await api('/api/gcal', { action: 'sync' }); if (r.added || manual) showToast(r.added ? r.added + ' meeting' + (r.added > 1 ? 's' : '') + ' added from your calendar' : 'No new meetings'); if (r.added || r.removed) await loadAll(); }
+    profile.gcal_synced = new Date().toISOString();
+  } catch (e) { if (manual) showToast(e.message); }
+  gcalBusy = false; if (openId === '_settings') renderSheet();
+}
 // One-off move from the first (Claude artifact) tracker: same task shape, new ids, skips samples and repeats
 async function importOld(file) {
   let list; try { list = JSON.parse(await file.text()); } catch { return showToast('That file isn’t a tracker export'); }
@@ -1037,10 +1142,11 @@ document.addEventListener('change', e => { if (e.target.id === 'oldImp' && e.tar
 function renderSettings() {
   const wa = profile?.whatsapp;
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">Settings</span><button class="btn sm ghost" data-act="close">Close</button></div>' +
-    '<form class="fld" data-form="name"><span>Your name, as family sees it</span><div class="setrow"><input name="s" value="' + esc(profile?.name || '') + '" style="flex:1"><button class="btn sm" type="submit">Save</button></div></form>' +
+    '<form class="fld" data-form="name"><span>Your name, as your groups see it</span><div class="setrow"><input name="s" value="' + esc(profile?.name || '') + '" style="flex:1"><button class="btn sm" type="submit">Save</button></div></form>' +
     (!cfg.botNumber ? '' : '<h2>WhatsApp</h2>') + (!cfg.botNumber ? '' : wa ? '<p>Linked to <b>' + esc(wa) + '</b>. Message <a href="https://wa.me/' + esc(cfg.botNumber) + '" target="_blank" rel="noopener">+' + esc(cfg.botNumber) + '</a> things like “renew car insurance by 20th” or “called the agent, waiting for a quote”.</p><label class="setrow"><input type="checkbox" data-act="brief" ' + (profile.brief ? 'checked' : '') + '> Send me a morning brief at 8 AM</label><button class="btn sm ghost danger" data-act="unlink">Unlink WhatsApp</button>' :
       '<p>Send tasks and updates from WhatsApp. Tap below to get a code, then send it to the bot.</p><div id="linkbox"><button class="btn go sm" data-act="linkcode">Link my WhatsApp</button></div>') +
-    '<h2>Google Calendar</h2>' + calBox() +
+    '<h2>Meetings from Google Calendar</h2>' + gcalBox() +
+    '<h2>Show Waffle in Google Calendar</h2>' + calBox() +
     '<h2>Bring in your old tracker</h2><p class="meta">Pick the file Claude made from your earlier tracker (old-tracker.json). Each task comes in once.</p><label class="btn sm file">Choose file<input type="file" accept=".json,application/json" id="oldImp" hidden></label>' +
     '<h2>Install on your phone</h2><p class="meta">iPhone: open this page in Safari, tap Share, then “Add to Home Screen”. Android: open the Chrome menu and tap “Install app”.</p>' +
     '<div class="acts"><button class="btn" data-act="signout">Sign out</button></div>';
@@ -1052,7 +1158,7 @@ function quick(t) {
   if (asked(t)) b.push('<button class="pill ok" data-act="poke">Nudge ' + esc(nameOf(t.to)) + '</button>');
   else if (c) {
     b.push('<button class="pill ok" data-act="done">' + (c.kind === 'wait' ? '✓ Heard back' : '✓ Mark “' + esc(c.text.length > 28 ? c.text.slice(0, 26) + '…' : c.text) + '” done') + '</button>');
-    if (c.kind === 'wait') b.push('<button class="pill" data-act="nudge">I followed up</button>');
+    if (c.kind === 'wait') b.push('<button class="pill" data-act="nudge">I followed up</button><button class="pill" data-act="takeover">I’ll take it over</button>');
     b.push('<button class="pill" data-act="later">Later…</button>');
   }
   if (snoozed(t)) b.push('<button class="pill" data-act="unsz">Bring back now</button>');
@@ -1112,6 +1218,57 @@ function hero(t) {
   const ago = d => d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
   return '<div class="hero" style="--h:' + catOf(t)[1] + '">' + waffle(t, 64, ' big') + '<div class="hst"><b>' + nd + ' of ' + n + ' squares</b><span>' + (t.area ? esc(catOf(t)[0]) + ' · ' : '') + 'started ' + ago(age) + (last ? ' · last step ' + ago(daysSince(last.doneAt)) : '') + '</span></div></div>';
 }
+// WhatsApp reminders: on the day before / the morning, Waffle hands you the message ready to send (opens WhatsApp)
+function waDue(t, T = today()) {
+  const r = t.remind; if (!r?.phone || !t.deadline || t.done) return null;
+  const k = r.before && t.deadline === addDays(T, 1) ? 'before' : r.morning && t.deadline === T ? 'morning' : null;
+  return k && !(r.waSent || []).includes(t.deadline + ':' + k) ? k : null;
+}
+function waText(t, k) {
+  const r = t.remind, tm = r.time ? (([h, m]) => ' at ' + ((h % 12) || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? ' am' : ' pm'))(r.time.split(':').map(Number)) : '';
+  return 'Hi' + (r.name ? ' ' + r.name.split(' ')[0] : '') + ', a reminder: ' + t.title + ' is ' + (k === 'before' ? 'tomorrow' : 'today') + tm + '.' + (r.note ? ' ' + r.note : '');
+}
+function waSend(t) {
+  const k = waDue(t) || (t.deadline === today() ? 'morning' : 'before');
+  window.open('https://wa.me/' + t.remind.phone + '?text=' + encodeURIComponent(waText(t, k)), '_blank', 'noopener');
+  act(t, '', x => { x.remind = { ...x.remind, waSent: [...(x.remind.waSent || []), x.deadline + ':' + k].slice(-10) }; log(x, 'Reminded ' + (x.remind.name || 'them') + ' on WhatsApp'); });
+}
+
+// Remind someone else about this task (by email): a calendar invite now, then the day before and/or the morning of
+let remindForm = null;
+function remindBox(t) {
+  const r = t.remind, PPL = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2.2a3.6 3.6 0 0 0-3.6 3.6c0 3-1.4 4.2-1.4 4.2h10s-1.4-1.2-1.4-4.2A3.6 3.6 0 0 0 8 2.2zM6.6 12.6a1.5 1.5 0 0 0 2.8 0"/></svg>';
+  if (remindForm?.id === t.id) {
+    const f = remindForm, mem = f.name && [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === f.name.trim().toLowerCase());
+    return '<div class="rmd open"><h2>' + PPL + ' Remind someone</h2><form class="rmdf" data-form="remind">' +
+      '<label><span>Who</span><input name="name" list="rmdList" value="' + esc(f.name || '') + '" placeholder="e.g. Shreyas" autocomplete="off" required><datalist id="rmdList">' + others().map(i => '<option value="' + esc(nameOf(i)) + '">').join('') + '</datalist></label>' +
+      (mem ? '<p class="meta rmdm">' + esc(nameOf(mem)) + ' is in your groups, so it goes to the email they sign in to Waffle with.</p>' : '<label><span>Their email</span><input name="email" type="email" value="' + esc(f.email || '') + '" placeholder="name@gmail.com" data-nomic="1" autocomplete="off"></label>') +
+      (t.deadline ? '' : '<label><span>Date</span><input name="date" type="date" min="' + today() + '" required></label>') +
+      '<label><span>Their WhatsApp number <small>optional</small></span><input name="phone" type="tel" value="' + esc(f.phone || '') + '" placeholder="+91 98xxx xxxxx" data-nomic="1" autocomplete="off"></label>' +
+      '<label><span>Time <small>optional</small></span><input name="time" type="time" value="' + esc(f.time || '') + '"></label>' +
+      '<div class="rmdc"><label><input type="checkbox" name="invite"' + (f.invite !== false ? ' checked' : '') + '> Send a calendar invite now</label><label><input type="checkbox" name="before"' + (f.before !== false ? ' checked' : '') + '> Remind them the day before</label><label><input type="checkbox" name="morning"' + (f.morning !== false ? ' checked' : '') + '> And on the morning</label></div><p class="meta">Emails go by themselves at 8 am. With a WhatsApp number, Toffee also hands you the message ready to send on those days.</p>' +
+      '<label><span>Note <small>optional</small></span><input name="note" value="' + esc(f.note || '') + '" placeholder="e.g. Carry the X-ray"></label>' +
+      '<div class="acts"><button class="btn go" type="submit">' + (f.busy ? 'Saving…' : 'Save reminder') + '</button><button class="btn ghost" type="button" data-act="rmdcancel">Cancel</button></div></form>' +
+      (cfg.mail ? '' : '<p class="meta">Emails go out once email is switched on in Settings. Everything else is saved now.</p>') + '</div>';
+  }
+  if (!r) return '<button class="rmdbtn" data-act="rmdopen">' + PPL + '<span><b>Remind someone about this</b><small>Sends them a calendar invite and a reminder email</small></span><i>›</i></button>';
+  const when = [r.before && 'the day before', r.morning && 'on the morning'].filter(Boolean).join(' and ');
+  return '<div class="rmd"><h2>' + PPL + ' Reminding ' + esc(r.name || r.email) + '</h2><p class="meta">' + (r.invited ? 'Invite sent ' + esc(fmt(ds(new Date(r.invited)))) + '. ' : '') + (when ? 'Email reminder ' + when + (r.time ? ' (' + esc(r.time) + ')' : '') + '.' : 'No reminder emails.') + '</p><div class="links"><button class="pill" data-act="rmdedit">Change</button><button class="pill" data-act="rmdstop">Stop reminding</button></div></div>';
+}
+async function remindSave(t, fd) {
+  const name = String(fd.get('name') || '').trim(), mem = [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === name.toLowerCase());
+  const date = fd.get('date'); if (!t.deadline && okDate(date)) { act(t, '', x => { x.deadline = date; log(x, 'Date set to ' + date); }); await new Promise(r => setTimeout(r, 900)); }
+  const phone = String(fd.get('phone') || '').replace(/[^\d+]/g, ''), wa = phone ? (phone.startsWith('+') ? phone.slice(1) : phone.length === 10 ? '91' + phone : phone).replace(/\D/g, '') : '';
+  const rm = { name: mem ? nameOf(mem) : name, email: mem ? null : String(fd.get('email') || '').trim(), phone: wa || null, member: mem || null, time: fd.get('time') || null, before: !!fd.get('before'), morning: !!fd.get('morning'), note: String(fd.get('note') || '').trim() };
+  if (!rm.member && !rm.phone && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rm.email)) return showToast('Add their email or WhatsApp number');
+  remindForm = { ...remindForm, ...rm, invite: !!fd.get('invite'), busy: true }; renderSheet();
+  try {
+    const r = await api('/api/remind', { id: t.id, remind: rm, invite: !!fd.get('invite') });
+    t.remind = { ...rm, invited: r.emailed ? new Date().toISOString() : t.remind?.invited || null }; remindForm = null; renderSheet();
+    showToast(r.warn || (r.emailed ? 'Invite sent to ' + rm.name + '. Reminders are set.' : 'Reminders set for ' + rm.name + '.'));
+  } catch (e) { remindForm.busy = false; renderSheet(); showToast(e.message); }
+}
+
 function renderSheet() {
   if (openId === '_import') return renderImport();
   if (openId === '_settings') return renderSettings();
@@ -1123,7 +1280,8 @@ function renderSheet() {
   const op = others(), c = cur(t), canEdit = t.from === me;
   const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task details') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + hero(t) + quick(t) + whenPicker(t) + areaPicker(t) + who +
-    '<h2>Steps <small>' + (t.steps.filter(x => !x.done).length > 1 ? t.steps.filter(x => !x.done).length + ' to go, in order' : 'add as many as you like') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
+    (canEdit && !t.done ? remindBox(t) : '') +
+    '<h2>Steps <small>' + (subSteps(t).filter(x => !x.done).length > 1 ? subSteps(t).filter(x => !x.done).length + ' to go, in order' : subSteps(t).length ? 'add as many as you like' : 'break it down if it helps') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + subSteps(t).map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div><form class="addst" data-form="addst"><input name="s" placeholder="Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><p class="meta shelp">Press Enter after each step, or add several at once with &gt; between them. Later steps wait their turn.</p>' +
     '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label><div class="acts">' + (t.done ? '<button class="btn" data-act="reopen">Reopen</button>' : '<button class="btn go" data-act="finish">Mark the whole thing done</button>') + (canEdit ? '<button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
 }
@@ -1136,6 +1294,8 @@ document.addEventListener('click', async e => {
   if (openId?.startsWith('_n') && ['nwait', 'sz'].includes(a)) setTimeout(closeSheet, 0);
   if (a.startsWith('cine')) { if (a === 'cinech') { document.querySelector('.serve')?.remove(); if (openId?.startsWith('_cast')) closeSheet(); return playChapter(+b.dataset.i); } return cine && cineAct(a, b); }
   if (a === 'qarea' || a === 'newarea' && b.dataset.at === 'q') { if (a === 'qarea') { qArea = qArea === b.dataset.a ? null : b.dataset.a; renderParse(); $('#qin').focus(); } else { newAreaAt = 'q'; renderParse(); setTimeout(() => $('#qnewarea')?.focus(), 20); } return; }
+  if (a === 'qfu') { qWho = $('#qwho')?.value ?? qWho; qFu = addDays(today(), +b.dataset.n); renderParse(); return; }
+  if (a === 'qwhom') { qWho = $('#qwho')?.value ?? qWho; qOther = b.dataset.o === '1'; renderParse(); if (qOther) setTimeout(() => $('#qwho')?.focus(), 0); else $('#qin').focus(); return; }
   if (a === 'qw') { qWhen = b.dataset.w; if (qWhen !== 'date') qDate = null; renderParse(); if (qWhen === 'date' && $('#qdate')) { $('#qdate').focus(); try { $('#qdate').showPicker(); } catch {} } else $('#qin').focus(); return; }
   if (a.startsWith('b-')) return buddyAct(a, b);
   if (a.startsWith('h-')) { if (b.closest('#bub')) buddyAnswered(b); return habitAct(a, b); }
@@ -1144,6 +1304,12 @@ document.addEventListener('click', async e => {
   switch (a) {
     case 'done': return completeStep(t, cur(t)?.kind === 'wait' ? 'Reply received' : 'Done');
     case 'nudge': return nudge(t);
+    case 'rmdwa': return waSend(t);
+    case 'rmdopen': remindForm = { id: t.id }; return renderSheet();
+    case 'rmdedit': remindForm = { id: t.id, ...t.remind }; return renderSheet();
+    case 'rmdcancel': remindForm = null; return renderSheet();
+    case 'rmdstop': try { await api('/api/remind', { id: t.id, remind: null }); t.remind = null; renderSheet(); showToast('No more reminders for this one'); } catch (e) { showToast(e.message); } return;
+    case 'takeover': return act(t, 'It’s yours now: ' + t.title, x => { const c = cur(x); if (!c) return; const from = c.who; c.kind = 'do'; c.who = null; c.followUp = null; x.priority = 2; log(x, 'Took this over' + (from ? ' from ' + whoLabel(from) : '')); });
     case 'poke': return poke(t);
     case 'imtext': return importText($('#imtxt').value, 'the pasted text');
     case 'imadd': return importAdd();
@@ -1170,7 +1336,9 @@ document.addEventListener('click', async e => {
     case 'hint': try { localStorage.setItem('chains.hint', '1'); } catch {} return render();
     case 'later': menuId = menuId === t.id ? null : t.id; return renderSheet();
     case 'pr': return sheetEdit(x => { x.priority = +b.dataset.v; }, true);
-    case 'when': return setWhen(t, b.dataset.w);
+    case 'when': reschId = null; return setWhen(t, b.dataset.w);
+    case 'resch': reschId = reschId === t.id ? null : t.id; return render();
+    case 'rsd': try { b.showPicker?.(); } catch {} return;
     case 'area': return sheetEdit(x => { x.area = x.area === b.dataset.a ? null : b.dataset.a; }, true);
     case 'marea': menuArea = b.dataset.a || null; render(); return;
     case 'areas': return openSheet('_areas');
@@ -1181,13 +1349,19 @@ document.addEventListener('click', async e => {
     case 'adel': { const i = +b.closest('[data-ai]').dataset.ai, n = myAreas[i].n; myAreas.splice(i, 1); saveAreas(); for (const x of tasks.values()) if (x.area === n) { x.area = null; persist(x, true); } if (menuArea === n) menuArea = null; renderSheet(); render(); showToast('Deleted ' + n); return; }
     case 'nxopen': return openSheet('_n' + t.id);
     case 'calmake': return calMake();
+    case 'gcheck': return gcalSync(true);
+    case 'gcancel': gcalPick = null; return renderSheet();
+    case 'gadd': { const keys = gcalPick.filter(e => e.on).map(e => e.key); gcalBusy = true; renderSheet(); try { const r = await api('/api/gcal', { action: 'add', keys }); showToast(r.added + ' added'); await loadAll(); } catch (e) { showToast(e.message); } gcalBusy = false; gcalPick = null; return renderSheet(); }
+    case 'gunlink': try { await api('/api/gcal', { action: 'unlink' }); profile.gcal = false; gcalPick = null; showToast('Calendar unlinked. Meetings already added stay.'); } catch (e) { showToast(e.message); } return renderSheet();
     case 'calcopy': navigator.clipboard?.writeText(calUrl(profile.calendar)).then(() => showToast('Link copied')); return;
     case 'chk': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); const was = cur(x); s.done = b.checked; s.doneAt = b.checked ? now() : null; log(x, (b.checked ? 'Done: ' : 'Undone: ') + s.text); const c = cur(x); if (c && c !== was) enter(c); }, true);
     case 'kind': return sheetEdit(x => { const s = x.steps.find(s => s.id === sid); s.kind = s.kind === 'wait' ? 'do' : 'wait'; if (s.kind === 'wait' && s === cur(x)) enter(s); }, true);
     case 'up': case 'dn': return sheetEdit(x => { const i = x.steps.findIndex(s => s.id === sid), j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= x.steps.length) return; [x.steps[i], x.steps[j]] = [x.steps[j], x.steps[i]]; enter(cur(x)); }, true);
     case 'del': return sheetEdit(x => { snap(x, 'Step deleted'); x.steps = x.steps.filter(s => s.id !== sid); enter(cur(x)); }, true);
     case 'delete': if (!delArm) { delArm = true; return renderSheet(); } snap(t, 'Deleted ' + t.title); drop(t.id); openId = null; $('#scrim').hidden = true; return;
-    case 'share': { const f = families.find(x => x.id === b.dataset.fid); const url = inviteUrl(f); const text = 'Join our family on Waffle, so we can share tasks: ' + url; if (navigator.share) { try { await navigator.share({ text }); } catch {} } else { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } return; }
+    case 'gedit': grpEdit = grpEdit === b.dataset.fid ? null : b.dataset.fid; return render();
+    case 'gleave': { const f = families.find(x => x.id === b.dataset.fid); if (!f) return; if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Tap again to leave'; return; } const { error } = await sb.rpc('leave_family', { f: f.id }); if (error) return showToast(error.message); grpEdit = null; await loadFamilies(); render(); showToast('You left ' + f.name); return; }
+    case 'share': { const f = families.find(x => x.id === b.dataset.fid); const url = inviteUrl(f); const text = 'Join my group “' + f.name + '” on Waffle, so we can share tasks: ' + url; if (navigator.share) { try { await navigator.share({ text }); } catch {} } else { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } return; }
     case 'linkcode': { const { data, error } = await sb.rpc('new_link_code'); if (error) return showToast('Could not make a code: ' + error.message); const msg = 'LINK ' + data; $('#linkbox').innerHTML = '<p>Send this message to the bot within 30 minutes:</p><div class="codebox">' + esc(msg) + '</div><p><a class="btn go sm" href="https://wa.me/' + esc(cfg.botNumber) + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">Open WhatsApp</a></p><p class="meta">Once it replies, close and reopen settings to see it linked.</p>'; return; }
     case 'unlink': await sb.rpc('unlink_whatsapp'); await loadProfile(); return renderSettings();
     case 'signout': await sb.auth.signOut(); location.href = '/'; return;
@@ -1197,25 +1371,35 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.imi != null) { imp.items[+el.dataset.imi].on = el.checked; return renderImport(); }
   if (el.id === 'imfile' && el.files.length) { const f = el.files[0]; return importText(await f.text(), f.name); }
+  if (el.name === 'name' && el.closest('.rmdf') && remindForm) { const isM = n => !!(n && [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === n.trim().toLowerCase())); const was = isM(remindForm.name); remindForm.name = el.value; if (was !== isM(el.value)) { const fd = new FormData(el.form); Object.assign(remindForm, { email: fd.get('email') ?? remindForm.email, phone: fd.get('phone') ?? remindForm.phone, time: fd.get('time'), note: fd.get('note') }); renderSheet(); } return; }
+  if (el.dataset.act === 'gauto') { profile.gcal_auto = el.checked; gcalPick = null; api('/api/gcal', { action: 'auto', on: el.checked }).catch(e => showToast(e.message)); return renderSheet(); }
+  if (el.dataset.gpi != null) { gcalPick[+el.dataset.gpi].on = el.checked; return renderSheet(); }
   if (el.dataset.act === 'brief') { await sb.from('profiles').update({ brief: el.checked }).eq('id', me); profile.brief = el.checked; return; }
+  if (el.dataset.act === 'rsd' && el.value && okDate(el.value)) { const t = tasks.get(el.closest('[data-id]')?.dataset.id); if (!t) return; reschId = null; act(t, '', x => { x.deadline = el.value; if (x.priority === 2) x.priority = 0; x.snoozeUntil = null; log(x, 'Rescheduled to ' + el.value); }); showToast(t.title + ': ' + fmt(el.value), true); return; }
   if (el.dataset.act === 'szd' && el.value) { const t = tasks.get(el.closest('[data-id]')?.dataset.id || openId); return snoozeTo(t, el.value); }
   if (el.dataset.af) { const i = +el.closest('[data-ai]').dataset.ai, old = myAreas[i].n, n = el.value.trim().slice(0, 24); if (!n || n === old) return; myAreas[i].n = n; saveAreas(); for (const x of tasks.values()) if (x.area === old) { x.area = n; persist(x, true); } if (menuArea === old) menuArea = n; render(); return; }
   if (!openId || openId[0] === '_') return;
   if (el.dataset.f === 'to') { sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
-  if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') { x.deadline = okDate(el.value) ? el.value : null; setTimeout(renderSheet, 0); } else if (f === 'title') x.title = el.value.trim() || x.title; else x[f] = el.value; }); }
+  if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') { x.deadline = okDate(el.value) ? el.value : null; setTimeout(renderSheet, 0); } else if (f === 'title') { const nt = el.value.trim() || x.title; x.steps.forEach(st => { if (isAuto(x, st)) st.text = nt; }); x.title = nt; } else x[f] = el.value; }); }
   else if (el.dataset.sf) { const sid = el.closest('[data-sid]').dataset.sid, f = el.dataset.sf; sheetEdit(x => { const s = x.steps.find(s => s.id === sid); if (f === 'followUp') s.followUp = okDate(el.value) ? el.value : null; else if (f === 'who') { const v = el.value.trim(), m = [...people.keys()].find(i => i === me ? /^(me|you)$/i.test(v) || v.toLowerCase() === (people.get(me) || '').toLowerCase() : (people.get(i) || '').toLowerCase() === v.toLowerCase()); const nw = !v ? null : m || v; if (nw !== s.who) { s.who = nw; log(x, nw ? whoLabel(nw) + ' is responsible for: ' + s.text : 'Cleared who is responsible for: ' + s.text); } } else s.text = el.value.trim() || s.text; }); if (f === 'who') renderSheet(); }
 });
 document.addEventListener('submit', async e => {
   const f = e.target; e.preventDefault();
   if (f.id === 'qa') {
-    const v = $('#qin').value.trim(); if (!v) return; const p = parseQuick(v, today()); const to = $('#qfor').value || me;
-    const q = quickWhen(p), pr = q.w === 'today' ? 2 : p.priority === 2 ? 0 : p.priority, dl = q.w === 'date' ? q.date || addDays(today(), 1) : q.w === 'today' ? p.deadline : null;
-    let title = p.title, area = qArea; const tag = title.match(/(?:^|\s)#([\p{L}\p{N}_-]{2,24})/u);
+    const v = $('#qin').value.trim(); if (!v) return; const p = parseQuick(v, today()); let to = $('#qfor').value || me;
+    const q = quickWhen(p, v), pr = q.w === 'today' ? 2 : p.priority === 2 ? 0 : p.priority, dl = q.w === 'date' ? q.date || addDays(today(), 1) : q.w === 'today' ? p.deadline : null;
+    let title = p.title, area = qArea;
+    if (q.other) { const ww = waitWho(title); if (ww && ww.rest) title = ww.rest[0].toUpperCase() + ww.rest.slice(1); } const tag = title.match(/(?:^|\s)#([\p{L}\p{N}_-]{2,24})/u);
     if (tag) { const m = myAreas.find(a => a.n.toLowerCase() === tag[1].toLowerCase()); if (m) { area = area || m.n; title = title.replace(tag[0], '').trim() || title; } }
-    const t = newTask({ title, from: me, to, deadline: dl, priority: pr, steps: p.steps }, today(), me); t.area = area || null;
-    $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = qArea = null; newAreaAt = null; addOpen = false; persist(t); renderParse(); $('#qbtn').hidden = true; ironPop('Fresh waffle', t.title);
-    if (to === me) { showToast(q.w === 'today' ? 'Added to Today' : q.w === 'date' ? 'Added for ' + fmt(dl) : 'Added to Anytime', true); return; }
-    showToast(to !== me ? 'Asked ' + nameOf(to) + '. Follow it under Family.' : 'Added ' + t.title);
+    const whoName = q.other ? (($('#qwho')?.value ?? q.who) || '').trim() : '', fu = okDate($('#qfu')?.value) ? $('#qfu').value : q.fu;
+    // Someone in one of your groups: the task is theirs to do (you follow it in Waiting). Anyone else: you wait on them.
+    const member = whoName && [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === whoName.toLowerCase());
+    if (member) to = member;
+    const wsteps = q.other && !member ? [{ text: title, kind: 'wait', who: whoName || null, followUp: fu }] : p.steps;
+    const t = newTask({ title, from: me, to, deadline: dl, priority: pr, steps: wsteps }, today(), me); t.area = area || null;
+    $('#qin').value = ''; $('#qfor').value = ''; qWhen = qDate = qArea = qWho = qOther = qFu = null; newAreaAt = null; addOpen = false; persist(t); renderParse(); $('#qbtn').hidden = true; ironPop('Fresh waffle', t.title);
+    if (to === me) { showToast(q.other ? 'In Waiting' + (whoName ? ' on ' + whoName : '') + '. I’ll remind you to follow up ' + relDay(fu, today()) : q.w === 'today' ? 'Added to Today' : q.w === 'date' ? 'Added for ' + fmt(dl) : 'Added to Anytime', true); return; }
+    showToast(to !== me ? 'Asked ' + nameOf(to) + '. It’s in Waiting so you can follow up.' : 'Added ' + t.title);
     if (!['home', 'today', 'all'].includes(view)) location.hash = 'home';
     return;
   }
@@ -1223,10 +1407,13 @@ document.addEventListener('submit', async e => {
   const v = f.s?.value || '';
   if (f.dataset.form === 'habit') return habitSubmit(f);
   if (f.dataset.form === 'area') { if (addArea(v)) { renderSheet(); render(); setTimeout(() => $('#sheet [data-form=area] input')?.focus(), 20); } return; }
-  if (f.dataset.form === 'fam') { const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create family: ' + error.message); await loadFamilies(); render(); return; }
+  if (f.dataset.form === 'fam') { if (!v.trim()) return f.s.focus(); const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create group: ' + error.message); await loadFamilies(); render(); showToast('Group “' + v.trim() + '” made. Tap Invite to send its link.'); return; }
+  if (f.dataset.form === 'grpren') { const n = v.trim().slice(0, 40); if (n) { const { error } = await sb.from('families').update({ name: n }).eq('id', f.dataset.fid); if (error) return showToast('Could not rename: ' + error.message); } grpEdit = null; await loadFamilies(); render(); return; }
+  if (f.dataset.form === 'remind') { const t = tasks.get(openId); if (t) remindSave(t, new FormData(f)); return; }
+  if (f.dataset.form === 'gcal') { const url = v.trim(); if (!url) return; gcalBusy = true; renderSheet(); try { const r = await api('/api/gcal', { action: 'link', url }); profile.gcal = true; profile.gcal_auto = true; profile.gcal_synced = new Date().toISOString(); showToast(r.added ? 'Linked. ' + r.added + ' meeting' + (r.added > 1 ? 's' : '') + ' added for the next 7 days.' : 'Linked. No meetings in the next 7 days.'); await loadAll(); } catch (e) { showToast(e.message); } gcalBusy = false; return renderSheet(); }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
   if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); if (!v.trim()) return f.s.focus(); addNext(t, v); ironPop('New square', t.title); if (openId?.startsWith('_n')) closeSheet(); }
-  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); ironPop(splitSteps(v).length > 1 ? splitSteps(v).length + ' new squares' : 'New square', tasks.get(openId)?.title || ''); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
+  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { const a = cur(x); if (a && isAuto(x, a) && x.steps.filter(s => !s.done).length === 1) x.steps = x.steps.filter(s => s !== a); for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); ironPop(splitSteps(v).length > 1 ? splitSteps(v).length + ' new squares' : 'New square', tasks.get(openId)?.title || ''); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
 });
 $('#qin').addEventListener('focus', renderParse);
 $('#addBtn').onclick = () => toggleAdd();
@@ -1240,14 +1427,60 @@ document.addEventListener('keydown', e => {
   const n = addArea(e.target.value), q = e.target.id === 'qnewarea'; newAreaAt = null;
   if (q) { if (n) qArea = n; renderParse(); $('#qin').focus(); } else { if (n) sheetEdit(x => { x.area = n; }, true); else renderSheet(); }
 });
-$('#parse').addEventListener('change', e => { if (e.target.id === 'qdate' && okDate(e.target.value)) { qDate = e.target.value; qWhen = 'date'; renderParse(); $('#qin').focus(); } });
+$('#parse').addEventListener('input', e => { if (e.target.id === 'qwho') qWho = e.target.value; });
+$('#parse').addEventListener('change', e => { if (e.target.id === 'qfu' && okDate(e.target.value)) { qWho = $('#qwho')?.value ?? qWho; qFu = e.target.value; renderParse(); return; } if (e.target.id === 'qdate' && okDate(e.target.value)) { qDate = e.target.value; qWhen = 'date'; renderParse(); $('#qin').focus(); } });
 $('#qin').addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.id !== 'qdate') renderParse(); }, 150));
-$('#qin').addEventListener('input', () => { const ty = !!$('#qin').value.trim(); $('#qfor').hidden = !others().length || !ty; $('#qbtn').hidden = !ty; renderParse(); });
-document.addEventListener('keydown', e => { if (cine && e.key === 'ArrowRight') return cineGo(cine.k + 1); if (cine && e.key === 'ArrowLeft') return cineGo(cine.k - 1); if (e.key === 'Escape') { if (cine) return cineClose(); if (openId) closeSheet(); else if (menuId) { menuId = null; render(); } } else if ((e.key === 'n' || e.key === '/') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !openId && me) { e.preventDefault(); $('#qin').focus(); } else if (e.key === 'Enter' && e.target.matches('.ev')) { e.target.click(); } });
+$('#parse').addEventListener('click', e => { if (e.target.id === 'qfu') { try { e.target.showPicker(); } catch {} } });
+$('#qin').addEventListener('input', () => { const ty = !!$('#qin').value.trim(); $('#qfor').hidden = true; $('#qbtn').hidden = !ty; renderParse(); });
+document.addEventListener('keydown', e => { if (cine && e.key === 'ArrowRight') return cineGo(cine.k + 1); if (cine && e.key === 'ArrowLeft') return cineGo(cine.k - 1); if (e.key === 'Escape') { if (cine) return cineClose(); if (openId) closeSheet(); else if (menuId) { menuId = null; render(); } } else if ((e.key === 'n' || e.key === '/') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !openId && me) { e.preventDefault(); $('#qin').focus(); } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.ev, .pk')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 $('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeSheet(); });
 $('#gear').onclick = async () => { await loadProfile(); openSheet('_settings'); };
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { view = h; menuId = null; render(); scrollTo(0, 0); } });
 let lastDay = today(); setInterval(() => { if (today() !== lastDay) { lastDay = today(); curPlan = null; render(); } }, 60000);
+
+/* ---------- voice typing ---------- */
+// A mic appears inside whichever text box you're in. Uses the browser's own speech recognition (free, no key).
+// Chrome/Edge send the audio to Google or Microsoft to turn it into text; Safari does it on Apple's side. Firefox has none, so no mic.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micOk = el => el && !el.disabled && !el.readOnly && !el.dataset.nomic && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|)$/.test(el.getAttribute('type') || '')));
+let micBtn = null, micFor = null, rec = null;
+function micPlace() {
+  if (!micBtn || !micFor || !document.contains(micFor)) { if (micBtn && !rec) micBtn.hidden = true; return; }
+  const r = micFor.getBoundingClientRect();
+  if (!r.width) { micBtn.hidden = true; return; }
+  micBtn.hidden = false;
+  micBtn.style.top = (r.top + (micFor.tagName === 'TEXTAREA' ? 6 : (r.height - 30) / 2)) + 'px';
+  micBtn.style.left = (r.right - 34) + 'px';
+}
+function micStop() { try { rec?.stop(); } catch {} }
+function micStart() {
+  const el = micFor; if (!el) return;
+  if (rec) return micStop();
+  rec = new SR(); rec.lang = localStorage.getItem('waffle.lang') || 'en-IN'; rec.interimResults = true; rec.continuous = false;
+  const base = el.value, at = el.selectionStart ?? base.length, pre = base.slice(0, at), post = base.slice(el.selectionEnd ?? at);
+  const sep = pre && !/\s$/.test(pre) ? ' ' : '';
+  rec.onresult = e => {
+    let txt = ''; for (const r of e.results) txt += r[0].transcript;
+    txt = txt.trim(); if (!pre.trim() && txt) txt = txt[0].toUpperCase() + txt.slice(1);
+    el.value = pre + sep + txt + post; const c = (pre + sep + txt).length; try { el.setSelectionRange(c, c); } catch {}
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') showToast('Allow the microphone for this site to talk instead of type'); else if (e.error === 'no-speech') showToast('Didn’t catch that. Tap the mic and try again.'); else if (e.error !== 'aborted') showToast('Voice typing stopped (' + e.error + ')'); };
+  rec.onend = () => { rec = null; micBtn.classList.remove('on'); if (document.activeElement !== el) micBtn.hidden = true; else el.dispatchEvent(new Event('change', { bubbles: true })); };
+  micBtn.classList.add('on');
+  try { rec.start(); } catch { rec = null; micBtn.classList.remove('on'); }
+}
+if (SR) {
+  micBtn = document.createElement('button'); micBtn.type = 'button'; micBtn.className = 'mic'; micBtn.hidden = true; micBtn.setAttribute('aria-label', 'Talk instead of typing');
+  micBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  micBtn.addEventListener('pointerdown', e => e.preventDefault()); // keep the text box focused
+  micBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); micStart(); });
+  document.body.appendChild(micBtn);
+  document.addEventListener('focusin', e => { if (micOk(e.target)) { if (rec && micFor !== e.target) micStop(); micFor = e.target; micFor.classList.add('hasmic'); micPlace(); } });
+  document.addEventListener('focusout', e => { if (e.target === micFor) setTimeout(() => { if (document.activeElement !== micFor && !rec) micBtn.hidden = true; }, 150); });
+  addEventListener('scroll', micPlace, true); addEventListener('resize', micPlace);
+  new MutationObserver(() => requestAnimationFrame(micPlace)).observe(document.body, { childList: true, subtree: true });
+}
 
 /* ---------- boot ---------- */
 async function loadProfile() { loadAreas().then(() => { if (mode !== 'loading') render(); }); const { data } = await sb.rpc('me'); profile = data || profile || { name: '' }; if (me) people.set(me, profile.name || 'You'); }
@@ -1270,7 +1503,7 @@ async function start(s) {
   $('#auth').hidden = true; $('#app').hidden = false;
   const join = new URLSearchParams(location.search).get('join') || localStorage.getItem('chains.join');
   if (join) { localStorage.removeItem('chains.join'); const { data, error } = await sb.rpc('join_family', { code: join }); history.replaceState(null, '', '/' + location.hash); if (!error) { view = 'family'; setTimeout(() => showToast('You joined ' + data.name), 300); } else setTimeout(() => showToast(error.message), 300); }
-  render(); await loadProfile(); await loadAll(); subscribe(); await loadHabits(); buddyWake();
+  render(); await loadProfile(); await loadAll(); subscribe(); await loadHabits(); buddyWake(); gcalSync(false);
   if (profile && !profile.tz) { /* default set in DB */ }
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz && profile?.tz !== tz) sb.from('profiles').update({ tz }).eq('id', me);
 }

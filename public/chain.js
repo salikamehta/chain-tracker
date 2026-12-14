@@ -182,6 +182,8 @@ export function fromRow(r) {
     nudgedBy: r.nudged_by || null,
     example: !!r.example,
     area: r.area || null,
+    remind: r.remind && typeof r.remind === 'object' ? r.remind : null,
+    remindSent: Array.isArray(r.remind_sent) ? r.remind_sent : [],
     created: r.created_at ? Date.parse(r.created_at) : now(),
     touched: r.updated_at ? Date.parse(r.updated_at) : now(),
   };
@@ -208,6 +210,7 @@ export function toRow(t) {
     nudged_by: t.nudgedBy || null,
     example: !!t.example,
     area: t.area ? String(t.area).slice(0, 30) : null,
+    remind: t.remind || null,
   };
 }
 

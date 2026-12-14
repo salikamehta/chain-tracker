@@ -8,5 +8,6 @@ export function GET() {
     botNumber: (process.env.WHATSAPP_BOT_NUMBER || '').replace(/\D/g, '') || null,
     phoneAuth: process.env.PHONE_AUTH === '1',
     googleAuth: process.env.GOOGLE_AUTH === '1',
+    mail: !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD),
   });
 }

@@ -2,11 +2,12 @@ import { db } from '../../lib/db.js';
 import { sendText, sendTemplate } from '../../lib/whatsapp.js';
 import { openTasksFor, todayList, todayIn } from '../../lib/tasks.js';
 import { cur, diff } from '../../public/chain.js';
+import { sendDueReminders } from '../../lib/remind.js';
 
 // Runs every morning (see vercel.json). Sends each linked person their top tasks on WhatsApp.
 export async function GET(request) {
   if (process.env.CRON_SECRET && request.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return new Response('Unauthorized', { status: 401 });
-  const { data: people } = await db().from('profiles').select('id,name,phone,tz,brief').not('phone', 'is', null).eq('brief', true);
+  const { data: people } = process.env.WHATSAPP_TOKEN ? await db().from('profiles').select('id,name,phone,tz,brief').not('phone', 'is', null).eq('brief', true) : { data: [] };
   let sent = 0;
   for (const p of people || []) {
     try {
@@ -27,5 +28,6 @@ export async function GET(request) {
       if (ok) sent++;
     } catch (e) { console.error('brief failed for', p.id, e); }
   }
-  return new Response(JSON.stringify({ sent }), { headers: { 'content-type': 'application/json' } });
+  let reminders = null; try { reminders = await sendDueReminders(); } catch (e) { console.error('reminders failed', e); }
+  return new Response(JSON.stringify({ sent, reminders }), { headers: { 'content-type': 'application/json' } });
 }
