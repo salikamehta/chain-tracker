@@ -413,6 +413,7 @@ function render() {
   wk.innerHTML = '<span class="days">' + days.map(x => '<span class="d' + (x.on ? ' on' : '') + (x.d === T ? ' now' : '') + '" title="' + x.d + '"><i></i>' + esc(pd(x.d).toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span>').join('') + '</span><span>' + (active7 ? 'Active ' + active7 + ' of the last 7 days' : 'One step today starts your week') + '</span>';
   const p = $('#plan'); if (curPlan?.brief && view === 'today') { p.hidden = false; p.innerHTML = '<b>Today’s plan.</b> ' + esc(curPlan.brief); } else p.hidden = true;
   const qa = $('#qa'), pz = $('#parse'), hadF = document.activeElement === $('#qin'); if (qa.parentNode !== $('.wrap')) { $('.wrap').insertBefore(qa, $('#plan')); $('.wrap').insertBefore(pz, $('#plan')); }
+  document.querySelector('main.wrap')?.classList.toggle('wide', view === 'home');
   $('#view').innerHTML = { home: renderHome, today: renderToday, anytime: renderAnytime, waiting: renderWaiting, upcoming: renderUpcoming, menu: renderMenu, cafe: renderCafe, family: renderFamily, all: renderAll, done: renderDone }[view]();
   if (view === 'home' && $('#view .hero2')) { $('#view .hero2').after(qa, pz); if (hadF) $('#qin').focus(); }
 }
@@ -439,7 +440,8 @@ function renderHome() {
   // 3. habits as waffle stacks, 4. what's in the oven
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
   const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>In the oven <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + waffle(t, 46) + '<em class="cnt">' + nd + '/' + n + '</em></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
-  return minis + plate(rise(), true) + brunchCard(false) + renderHabits() + cards;
+  // wide screens: plate and habits on the left, what's in the oven on the right
+  return minis + '<div class="hgrid"><div class="hcol">' + plate(rise(), true) + brunchCard(false) + renderHabits() + '</div><div class="hcol">' + cards + '</div></div>';
 }
 
 // Today's plate: one waffle for the whole day. Done squares are syruped (with that task's topping on the plate),
