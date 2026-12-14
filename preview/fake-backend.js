@@ -80,6 +80,7 @@ function createClient() {
     rpc: async (fn, a) => {
       if (fn === 'me') return { data: { id: ME, name: db.profiles[0].name, tz: 'Asia/Kolkata', brief: true, whatsapp: null, gcal: !!db.gcal, gcal_auto: db.gcal_auto !== false, gcal_synced: db.gcal_synced || null } };
       if (fn === 'new_cal_token') return { data: null, error: { message: 'this works once the app is live (the preview has no server)' } };
+      if (fn === 'leave_family') { db.family_members = db.family_members.filter(m => !(m.family_id === a.f && m.user_id === ME)); save(); return { data: null }; }
       if (fn === 'create_family') { const fam = { id: 'f' + Date.now(), name: a.fname || 'Family', invite_code: 'sample' }; db.families.push(fam); db.family_members.push({ family_id: fam.id, user_id: ME }); save(); return { data: fam }; }
       return { data: null };
     },
