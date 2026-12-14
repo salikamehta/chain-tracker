@@ -1036,6 +1036,37 @@ button.lvl:hover{border-color:var(--syrup)}
 @keyframes lick{30%,70%{transform:translateX(-14px) translateY(-26px) rotate(-14deg)}}
 @media(prefers-reduced-motion:reduce){.scene *,.rbar i,.btable span,.ubig .tico,.chomp .pal *,.lick .pal{animation:none!important}}
 
+/* ---------- Habits as round waffles, one wedge per day ---------- */
+.hwfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px 6px;padding:2px 0 6px}
+.hwf{display:grid;justify-items:center;gap:4px}
+.hwfb{border:0;background:none;padding:0;cursor:pointer;width:80px;height:80px;border-radius:50%;transition:transform .2s cubic-bezier(.3,1.5,.5,1);-webkit-tap-highlight-color:transparent}
+.hwfb:hover{transform:translateY(-2px) rotate(-3deg)}
+.hwfb:active{transform:scale(.93)}
+.hwfb svg{width:100%;height:100%;overflow:visible}
+.hrim2{fill:light-dark(#c98a3f,#6b4520);opacity:.35}
+.hrim{fill:#e9be7c;stroke:#c98a3f;stroke-width:1}
+.wd{fill:#f8ecd6;transition:fill .3s}
+.wd.on{animation:wdon .5s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i)*40ms)}
+@keyframes wdon{from{opacity:.3}}
+.wd.now:not(.on){fill:#fdf3e2;stroke:#e39a2f;stroke-width:1.6;stroke-dasharray:3 2;animation:wdglow 1.8s ease-in-out infinite}
+@keyframes wdglow{50%{fill:#fde3b8}}
+.hgrid path{stroke:#c98a3f;stroke-width:1.5;opacity:.3;fill:none}
+.hcut{stroke:#b8742c;stroke-width:1.4;fill:none;opacity:.7}
+.hwfb text{font:600 7px Inter,system-ui,sans-serif;text-anchor:middle;fill:#a8712f}
+.hwfb text.on{fill:#fff}
+.hwfb text.now{font-weight:800}
+.hmid{fill:light-dark(#fffaf1,#2a2017);stroke:#c98a3f;stroke-width:1.2}
+.hmid.hot{fill:#fff3d6;stroke:#e39a2f;stroke-width:1.6}
+.hwfb .hnum{font:700 12px Fraunces,Georgia,serif;fill:var(--ink)}
+.hwfb .hunit{font:600 5.5px Inter,system-ui,sans-serif;fill:#a8712f;text-transform:uppercase;letter-spacing:.05em}
+.hwf.today .hwfb svg{filter:drop-shadow(0 4px 8px rgba(232,162,58,.35))}
+.hwfn{border:0;background:none;padding:0;cursor:pointer;text-align:center;color:var(--ink);font:inherit;max-width:92px}
+.hwfn span{display:block;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hwfn small{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mute)}
+.hwf.hot .hwfn small{color:#c8692a;font-weight:600}
+.drip{display:inline-block;width:7px;height:9px;background:#e8a23a;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;clip-path:path('M3.5 0C2 3 0 4.5 0 6.2A3.5 3.5 0 0 0 7 6.2C7 4.5 5 3 3.5 0Z')}
+@media(prefers-reduced-motion:reduce){.wd.on,.wd.now{animation:none}}
+
 .pv{background:var(--faint);color:var(--mute);font-size:13px;padding:8px max(16px,4vw);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pv button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 </style>
 </head>
@@ -1842,12 +1873,16 @@ function hStats(h, T) {
   let run = 0, d = set.has(T) ? T : addDays(T, -1); while (set.has(d)) { run++; d = addDays(d, -1); }
   const sorted = [...set].sort(); let best = 0, r = 0, prev = null; for (const x of sorted) { r = prev && addDays(prev, 1) === x ? r + 1 : 1; best = Math.max(best, r); prev = x; }
   const m = T.slice(0, 7), month = sorted.filter(x => x.startsWith(m)).length;
-  return { set, week, wk, run, best, month, total: set.size, doneToday: set.has(T), goal: h.per_week };
+  // streak: days in a row for daily habits, weeks in a row at goal for the rest. Today (or this week) not done yet never breaks it.
+  let streak = run, unit = 'day';
+  if (h.per_week < 7) { unit = 'week'; streak = 0; let w = weekStart(T); const met = ws => { let n = 0; for (let i = 0; i < 7; i++) if (set.has(addDays(ws, i))) n++; return n >= h.per_week; };
+    if (!met(w)) w = addDays(w, -7); while (met(w) && streak < 520) { streak++; w = addDays(w, -7); } }
+  return { set, week, wk, run, best, month, total: set.size, doneToday: set.has(T), goal: h.per_week, streak, unit };
 }
 function hLine(h, s) {
   const n = s.wk, times = n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
   if (n >= s.goal) return s.goal === 7 ? 'Every day this week 🎉' : times.charAt(0).toUpperCase() + times.slice(1) + ' this week · goal hit 🎉';
-  if (s.goal === 7 && s.run >= 2) return s.run + '-day run 🔥';
+  if (s.goal === 7 && s.run >= 2) return s.run + '-day streak';
   if (!n) return s.goal === 7 ? 'Every day' : s.goal + '× a week';
   const left = s.goal - n; return times.charAt(0).toUpperCase() + times.slice(1) + ' this week' + (left === 1 ? ' · one more to go' : ' · ' + left + ' to go');
 }
@@ -1855,17 +1890,29 @@ function habitRow(h, T) {
   const s = hStats(h, T), wd = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   return '<div class="habit" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hemo" data-act="h-open" aria-label="Open ' + esc(h.title) + '">' + esc(h.emoji) + '</button><div class="hmain" data-act="h-open"><div class="htitle">' + esc(h.title) + '</div><div class="hline">' + esc(hLine(h, s)) + '</div><div class="hweek">' + s.week.map(d => '<span class="hdy' + (s.set.has(d) ? ' on' : '') + (d === T ? ' now' : '') + (d > T ? ' fut' : '') + '" title="' + d + '"><i></i>' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</span>').join('') + '</div></div><button class="htick' + (s.doneToday ? ' on' : '') + '" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + (s.doneToday ? 'Undo today' : 'Done today') + ': ' + esc(h.title) + '"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></button></div>';
 }
-// Habits on Home: one tidy row each. Name and weekly count on the left, a row of 7 waffle squares (last 7 days, weekday initials) on the right.
-// Days you did it fill with honey; today's square is outlined until you tap the row.
+// Habits on Home: each habit is a little round waffle cut into 7 wedges, one per day of the last week.
+// Days you did it fill with honey; today's wedge glows until you tap the waffle. The streak sits in the middle.
 function habitWaffle(h, T) {
-  const s = hStats(h, T), full = s.wk >= s.goal;
-  const cells = s.week.map((d, i) => { const on = s.set.has(d); return '<b class="' + (on ? 'on' : '') + (d === T ? ' now' : '') + '" style="--i:' + i + '" title="' + esc(pd(d).toLocaleDateString(undefined, { weekday: 'long' })) + (on ? ': done' : '') + '">' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</b>'; }).join('');
-  const pips = Array.from({ length: Math.min(7, s.goal) }, (_, i) => '<i class="' + (i < s.wk ? 'on' : '') + '"></i>').join('');
-  return '<div class="hab' + (s.doneToday ? ' today' : '') + (full ? ' full' : '') + '" style="--h:' + hHue(h) + '" data-hid="' + esc(h.id) + '"><button class="hcn" data-act="h-open"><span>' + esc(h.title) + '</span><small><span class="pips">' + pips + '</span>' + (full ? 'Goal hit' : s.wk + ' of ' + s.goal) + '</small></button><button class="hdays" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '">' + cells + '</button></div>';
+  const s = hStats(h, T), R = 38, C = 44, gid = 'hw' + esc(h.id).replace(/[^a-z0-9]/gi, '');
+  const pt = (a, r) => [(C + r * Math.sin(a)).toFixed(2), (C - r * Math.cos(a)).toFixed(2)];
+  let wedges = '', labels = '';
+  s.week.forEach((d, i) => {
+    const a0 = i / 7 * 2 * Math.PI, a1 = (i + 1) / 7 * 2 * Math.PI, p0 = pt(a0, R), p1 = pt(a1, R), on = s.set.has(d), now = d === T;
+    wedges += '<path class="wd' + (on ? ' on' : '') + (now ? ' now' : '') + '" style="--i:' + i + (on ? ';fill:url(#' + gid + 'g)' : '') + '" d="M' + C + ' ' + C + 'L' + p0 + 'A' + R + ' ' + R + ' 0 0 1 ' + p1 + 'Z"/>';
+    const m = pt((a0 + a1) / 2, R - 8.5); labels += '<text x="' + m[0] + '" y="' + (+m[1] + 2.6) + '" class="' + (on ? 'on' : '') + (now ? ' now' : '') + '">' + pd(d).toLocaleDateString(undefined, { weekday: 'narrow' }) + '</text>';
+  });
+  let cuts = ''; for (let i = 0; i < 7; i++) { const p = pt(i / 7 * 2 * Math.PI, R); cuts += 'M' + C + ' ' + C + 'L' + p; }
+  const grid = '<g clip-path="url(#' + gid + ')" class="hgrid">' + Array.from({ length: 9 }, (_, k) => '<path d="M' + (8 + k * 9) + ' 4V84M4 ' + (8 + k * 9) + 'H84"/>').join('') + '</g>';
+  const hot = s.streak >= 2, full = s.wk >= s.goal;
+  const svg = '<svg viewBox="0 0 88 88" aria-hidden="true"><defs><clipPath id="' + gid + '"><circle cx="44" cy="44" r="38"/></clipPath><radialGradient id="' + gid + 'g" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#f7b545"/><stop offset="1" stop-color="#d1700f"/></radialGradient></defs>' +
+    '<circle cx="44" cy="46" r="41" class="hrim2"/><circle cx="44" cy="44" r="41" class="hrim"/>' + wedges + grid + '<path d="' + cuts + '" class="hcut"/>' + labels +
+    '<circle cx="44" cy="44" r="13" class="hmid' + (hot ? ' hot' : '') + '"/><text x="44" y="' + (hot ? 46 : 48) + '" class="hnum">' + (hot ? s.streak : s.wk) + '</text>' + (hot ? '<text x="44" y="53.5" class="hunit">' + (s.unit === 'day' ? 'days' : 'wks') + '</text>' : '') + '</svg>';
+  const sub = hot ? s.streak + '-' + s.unit + ' streak' : full ? 'Goal hit this week' : s.wk + ' of ' + s.goal + ' this week';
+  return '<div class="hwf' + (s.doneToday ? ' today' : '') + (hot ? ' hot' : '') + '" data-hid="' + esc(h.id) + '"><button class="hwfb" data-act="h-tick" aria-pressed="' + s.doneToday + '" aria-label="' + esc(h.title) + ': ' + (s.doneToday ? 'undo today' : 'done today') + '">' + svg + '</button><button class="hwfn" data-act="h-open"><span>' + esc(h.title) + '</span><small>' + (hot ? '<i class="drip"></i>' : '') + esc(sub) + '</small></button></div>';
 }
 function renderHabits() {
   const T = today(), list = [...habits.values()].filter(h => !h.archived).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">tap a row when done today</span><button class="hadd" data-act="h-new">＋ New</button></h3>' + (list.length ? '<div class="hcards card rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:5" data-act="h-new">Add a habit you want to keep, like a walk or reading. Tick it each day you do it.</button>');
+  return '<h3 class="sh rise" style="--i:4">Habits <span class="shs">tap a waffle when done today</span><button class="hadd" data-act="h-new">＋ New</button></h3>' + (list.length ? '<div class="hwfs rise" style="--i:5">' + list.map(h => habitWaffle(h, T)).join('') + '</div>' : '<button class="hempty rise" style="--i:5" data-act="h-new">Add a habit you want to keep, like a walk or reading. Each day you do it fills a wedge of its waffle.</button>');
 }
 async function saveHabit(h, isNew) {
   habits.set(h.id, h); render(); if (openId === '_h' + h.id) renderSheet();
@@ -1876,7 +1923,7 @@ async function saveHabit(h, isNew) {
 function toggleHabitDay(h, d, btn) {
   const on = h.days.includes(d); h.days = on ? h.days.filter(x => x !== d) : [...h.days, d].sort().slice(-400);
   if (!on) { if (btn) { const r = btn.getBoundingClientRect(); setTimeout(() => burst(r.left + r.width / 2, r.top + r.height / 2, 5), 30); } const bd = $('#buddy'); if (bd) { bd.classList.remove('cheer'); void bd.offsetWidth; bd.classList.add('cheer'); }
-    const s = hStats(h, today()); if (d === today()) setTimeout(() => buddySay(h.emoji + ' ' + (s.run >= 2 ? h.title + ' again 🤍 ' + s.run + ' days running.' : s.wk >= s.goal ? 'Weekly goal for ' + h.title.toLowerCase() + ': done. I’m framing this.' : h.title + ': ' + (s.wk === 1 ? 'first one this week. A start is a start.' : s.wk + ' times this week. Quietly impressive.'))), 200); }
+    const s = hStats(h, today()); if (d === today()) setTimeout(() => buddySay(([3, 7, 14, 21, 30, 50, 100].includes(s.streak) && s.unit === 'day' ? s.streak + '-day streak on ' + h.title.toLowerCase() + '. I’m putting it on the café wall.' : s.unit === 'week' && s.wk === s.goal && s.streak >= 2 ? s.streak + ' weeks in a row at your goal for ' + h.title.toLowerCase() + '. Mrs Hedgehog is impressed. Visibly.' : s.run >= 2 ? h.title + ' again. ' + s.run + ' days running.' : s.wk >= s.goal ? 'Weekly goal for ' + h.title.toLowerCase() + ': done. I’m framing this.' : h.title + ': ' + (s.wk === 1 ? 'first one this week. A start is a start.' : s.wk + ' times this week. Quietly impressive.'))), 200); }
   saveHabit(h);
 }
 async function loadHabits() { const { data, error } = await sb.from('habits').select('*'); if (!error && data) { habits = new Map(data.map(r => [r.id, { ...r, days: Array.isArray(r.days) ? r.days : [] }])); render(); } }

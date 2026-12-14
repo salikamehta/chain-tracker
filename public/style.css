@@ -1021,3 +1021,34 @@ button.lvl:hover{border-color:var(--syrup)}
 .lick .pal{animation:lick 1.6s ease-in-out}
 @keyframes lick{30%,70%{transform:translateX(-14px) translateY(-26px) rotate(-14deg)}}
 @media(prefers-reduced-motion:reduce){.scene *,.rbar i,.btable span,.ubig .tico,.chomp .pal *,.lick .pal{animation:none!important}}
+
+/* ---------- Habits as round waffles, one wedge per day ---------- */
+.hwfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px 6px;padding:2px 0 6px}
+.hwf{display:grid;justify-items:center;gap:4px}
+.hwfb{border:0;background:none;padding:0;cursor:pointer;width:80px;height:80px;border-radius:50%;transition:transform .2s cubic-bezier(.3,1.5,.5,1);-webkit-tap-highlight-color:transparent}
+.hwfb:hover{transform:translateY(-2px) rotate(-3deg)}
+.hwfb:active{transform:scale(.93)}
+.hwfb svg{width:100%;height:100%;overflow:visible}
+.hrim2{fill:light-dark(#c98a3f,#6b4520);opacity:.35}
+.hrim{fill:#e9be7c;stroke:#c98a3f;stroke-width:1}
+.wd{fill:#f8ecd6;transition:fill .3s}
+.wd.on{animation:wdon .5s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i)*40ms)}
+@keyframes wdon{from{opacity:.3}}
+.wd.now:not(.on){fill:#fdf3e2;stroke:#e39a2f;stroke-width:1.6;stroke-dasharray:3 2;animation:wdglow 1.8s ease-in-out infinite}
+@keyframes wdglow{50%{fill:#fde3b8}}
+.hgrid path{stroke:#c98a3f;stroke-width:1.5;opacity:.3;fill:none}
+.hcut{stroke:#b8742c;stroke-width:1.4;fill:none;opacity:.7}
+.hwfb text{font:600 7px Inter,system-ui,sans-serif;text-anchor:middle;fill:#a8712f}
+.hwfb text.on{fill:#fff}
+.hwfb text.now{font-weight:800}
+.hmid{fill:light-dark(#fffaf1,#2a2017);stroke:#c98a3f;stroke-width:1.2}
+.hmid.hot{fill:#fff3d6;stroke:#e39a2f;stroke-width:1.6}
+.hwfb .hnum{font:700 12px Fraunces,Georgia,serif;fill:var(--ink)}
+.hwfb .hunit{font:600 5.5px Inter,system-ui,sans-serif;fill:#a8712f;text-transform:uppercase;letter-spacing:.05em}
+.hwf.today .hwfb svg{filter:drop-shadow(0 4px 8px rgba(232,162,58,.35))}
+.hwfn{border:0;background:none;padding:0;cursor:pointer;text-align:center;color:var(--ink);font:inherit;max-width:92px}
+.hwfn span{display:block;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hwfn small{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mute)}
+.hwf.hot .hwfn small{color:#c8692a;font-weight:600}
+.drip{display:inline-block;width:7px;height:9px;background:#e8a23a;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;clip-path:path('M3.5 0C2 3 0 4.5 0 6.2A3.5 3.5 0 0 0 7 6.2C7 4.5 5 3 3.5 0Z')}
+@media(prefers-reduced-motion:reduce){.wd.on,.wd.now{animation:none}}
