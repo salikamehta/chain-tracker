@@ -1710,17 +1710,30 @@ function showAuth() {
   pwMode(); $('#pwToggle').onclick = () => { signUp = !signUp; pwMode(); $('#authMsg').textContent = ''; $('#emailForm').email.focus(); };
   $('#forgot').onclick = async () => { const email = $('#emailForm').email.value.trim(); if (!email) { $('#authMsg').textContent = 'Type your email first, then tap Forgot password.'; return $('#emailForm').email.focus(); }
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo, shouldCreateUser: false } }); if (error) { $('#authMsg').textContent = /not found|signups/i.test(error.message) ? 'No account with that email yet. Tap “New here? Create an account”.' : error.message; return; }
-    $('#authMsg').textContent = 'We emailed you a sign-in link. Once you’re in, set a new password in Settings.'; $('#codeForm').hidden = false; $('#codeForm').dataset.email = email; };
-  $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim(), password = e.target.pw.value; $('#authMsg').textContent = '';
-    if (signUp) {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, data: { has_pw: true } } });
-      if (error) { $('#authMsg').textContent = /registered|exists/i.test(error.message) ? 'You already have an account. Sign in, or tap Forgot password.' : error.message; return; }
-      if (data.user && !data.user.identities?.length) { signUp = false; pwMode(); $('#authMsg').textContent = 'You already have an account. Sign in, or tap Forgot password.'; return; }
-      if (!data.session) $('#authMsg').textContent = 'Almost there: we sent you an email. Tap the link in it to confirm, then sign in here with your email and password.';
-      return;
-    }
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) $('#authMsg').textContent = /confirm/i.test(error.message) ? 'Please confirm your email first: tap the link we sent you.' : /invalid/i.test(error.message) ? 'Email or password doesn’t match. Never set a password? Tap Forgot password.' : error.message; };
+    showSent(email, 'reset'); };
+  // After sign-up (or a forgotten password) the form is swapped for a clear "Check your email" panel
+  let sentTo = null, sentKind = null;
+  const showSent = (email, kind) => { sentTo = email; sentKind = kind; $('#emailForm').hidden = true; $('#authMsg').textContent = ''; $('#sentBox').hidden = false;
+    $('#sentTxt').innerHTML = kind === 'signup' ? 'We sent a confirmation link to <b>' + esc(email) + '</b>. Tap it to confirm your account, then sign in here with your email and password.<br><small>Not there? Check Spam or Promotions.</small>' : 'We sent a sign-in link to <b>' + esc(email) + '</b>. Tap it to sign in, then set a new password in Settings.<br><small>Not there? Check Spam or Promotions.</small>'; };
+  $('#sentBack').onclick = () => { $('#sentBox').hidden = true; $('#emailForm').hidden = false; signUp = false; pwMode(); $('#authMsg').textContent = ''; };
+  $('#sentResend').onclick = async () => { const b = $('#sentResend'); b.disabled = true; b.textContent = 'Sending…';
+    const { error } = sentKind === 'signup' ? await sb.auth.resend({ type: 'signup', email: sentTo, options: { emailRedirectTo: redirectTo } }) : await sb.auth.signInWithOtp({ email: sentTo, options: { emailRedirectTo: redirectTo, shouldCreateUser: false } });
+    b.textContent = error ? (/rate|seconds/i.test(error.message) ? 'Please wait a minute, then try again' : error.message) : 'Sent again'; setTimeout(() => { b.disabled = false; b.textContent = 'Send the email again'; }, 30000); };
+  $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim(), password = e.target.pw.value, btn = $('#emailBtn'), label = btn.textContent; $('#authMsg').textContent = '';
+    btn.disabled = true; btn.textContent = signUp ? 'Creating your account…' : 'Signing in…';
+    try {
+      if (signUp) {
+        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, data: { has_pw: true } } });
+        if (error) { $('#authMsg').textContent = /registered|exists/i.test(error.message) ? 'You already have an account. Sign in, or tap Forgot password.' : /rate/i.test(error.message) ? 'Too many emails just now. Please try again in a few minutes.' : error.message; return; }
+        if (data.user && !data.user.identities?.length) { signUp = false; pwMode(); $('#authMsg').textContent = 'You already have an account. Sign in, or tap Forgot password.'; return; }
+        if (!data.session) showSent(email, 'signup');
+        return;
+      }
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) { if (/confirm/i.test(error.message)) return showSent(email, 'signup'); $('#authMsg').textContent = /invalid/i.test(error.message) ? 'Email or password doesn’t match. Never set a password? Tap Forgot password.' : error.message; }
+    } catch (err) { $('#authMsg').textContent = 'Couldn’t reach Waffle. Check your connection and try again.'; }
+    finally { btn.disabled = false; btn.textContent = label; }
+  };
   $('#codeForm').onsubmit = async e => { e.preventDefault(); const f = e.target, token = f.code.value.replace(/\D/g, ''); if (token.length < 6) { $('#authMsg').textContent = 'The code has 6 digits.'; return; } const { error } = await sb.auth.verifyOtp({ email: f.dataset.email, token, type: 'email' }); if (error) $('#authMsg').textContent = /expired|invalid/i.test(error.message) ? 'That code didn’t work or has expired. Send a new email and use the newest code.' : error.message; };
   $('#phoneForm').onsubmit = async e => {
     e.preventDefault(); const f = e.target;

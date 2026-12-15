@@ -29,6 +29,13 @@
       <button class="btn go big" type="submit" id="emailBtn">Sign in</button>
       <div class="authl"><button class="lnk" type="button" id="pwToggle">New here? Create an account</button><button class="lnk quiet" type="button" id="forgot">Forgot password?</button></div>
     </form>
+    <div id="sentBox" class="sentbox" hidden role="status">
+      <div class="sentic" aria-hidden="true">✉</div>
+      <h2>Check your email</h2>
+      <p id="sentTxt"></p>
+      <button class="btn big" type="button" id="sentResend">Send the email again</button>
+      <button class="lnk" type="button" id="sentBack">Back to sign in</button>
+    </div>
     <form id="codeForm" class="eform" hidden>
       <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6-digit code from the email" aria-label="Sign-in code" data-nomic="1">
       <button class="btn go big" type="submit">Sign in with code</button>
