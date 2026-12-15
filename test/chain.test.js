@@ -29,3 +29,15 @@ const back = fromRow({ ...toRow(t), updated_at: new Date().toISOString(), create
 assert.equal(back.steps.length, 2); assert.ok(back.done);
 assert.match(todayIn('Asia/Kolkata'), /^\d{4}-\d\d-\d\d$/);
 console.log('chain tests passed');
+
+// step dates and "after" links
+{
+  const t = fromRow(toRow(newTask({ title: 'Visa', steps: [{ id: 'a', text: 'Book slot', at: '2026-12-10' }, { id: 'b', text: 'Print form' }, { id: 'c', text: 'Attend', after: 'a' }] }, T)));
+  assert.equal(t.steps[0].at, '2026-12-10'); assert.equal(t.steps[2].after, 'a');
+  assert.equal(cur(t, T).id, 'b'); // a is planned later, c waits for a
+  t.steps[1].done = true; assert.equal(cur(t, T).id, 'a'); // nothing else can start
+  assert.equal(inToday(t, T), false); // a is planned for the 10th
+  assert.equal(inToday(t, '2026-12-10'), true);
+  t.steps[0].done = true; assert.equal(cur(t, T).id, 'c');
+}
+console.log('step dates ok');

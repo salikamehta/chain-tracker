@@ -30,11 +30,21 @@ export function normStep(s) {
     done: !!s?.done,
     doneAt: Number(s?.doneAt) || null,
     nudges: Number(s?.nudges) || 0,
+    at: okDate(s?.at) ? s.at : null, // the day this step is planned for (optional)
+    after: s?.after ? String(s.after).slice(0, 40) : null, // id of a step that must be done first (optional)
     who: s?.who ? String(s.who).slice(0, 60) : null, // who is responsible for this step: a family member's id or any name ("Agent"); empty = whoever does the task
   };
 }
 
-export const cur = t => (t.steps || []).find(s => !s.done);
+// A step can start once the step it waits for ("after") is done
+export const ready = (t, s) => { if (!s.after) return true; const p = (t.steps || []).find(x => x.id === s.after); return !p || p.done; };
+// The current step: the first open step that can start and isn't planned for a later day;
+// else the first that can start; else the first open one
+export const cur = (t, T) => {
+  const open = (t.steps || []).filter(s => !s.done); if (!open.length) return undefined;
+  const d = T || ds(new Date());
+  return open.find(s => ready(t, s) && (!s.at || s.at <= d)) || open.find(s => ready(t, s)) || open[0];
+};
 export const snoozed = (t, T) => t.snoozeUntil && t.snoozeUntil > T;
 
 // When a step becomes current, start its clock. Waits get a follow-up in 3 days.
@@ -62,6 +72,8 @@ export function inToday(t, T) {
   const due = !!(t.deadline && t.deadline <= T);
   if (snoozed(t, T)) return due;
   if (!c) return true;
+  if (c.at && c.at > T) return due;
+  if (c.at && c.at <= T) return true;
   if (c.kind === 'wait') return (c.followUp || T) <= T || due;
   return t.priority === 2 || due;
 }

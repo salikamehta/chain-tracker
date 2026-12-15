@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
-  ds, pd, okDate, addDays, diff, now, daysSince, normStep, cur, snoozed as snz, enter as enter0, log as log0,
+  ds, pd, okDate, addDays, diff, now, daysSince, normStep, cur, ready, snoozed as snz, enter as enter0, log as log0,
   inToday as inToday0, score as score0, parseQuick, fromRow, toRow, newTask, whenOf,
 } from './chain.js';
 
@@ -1104,7 +1104,7 @@ function buddyBites() {
 function chomp() { const bd = $('#buddy'); if (!bd) return; bd.classList.remove('chomp'); void bd.offsetWidth; bd.classList.add('chomp'); setTimeout(() => { bd.classList.remove('chomp'); buddyBites(); }, 900); }
 
 /* ---------- sheets ---------- */
-function openSheet(id) { openId = id; delArm = false; renderSheet(); $('#scrim').hidden = false; }
+function openSheet(id) { if (id !== openId) { addAt = ''; addAfter = false; stepOpen = null; metaOpen = null; } openId = id; delArm = false; renderSheet(); $('#scrim').hidden = false; }
 function closeSheet() { openId = null; $('#scrim').hidden = true; render(); }
 // Calendar: a private feed that Google Calendar subscribes to. Dated tasks and follow-up days appear as all-day events.
 const calUrl = tok => location.origin + '/api/calendar?t=' + tok;
@@ -1173,19 +1173,55 @@ function renderSettings() {
     '<div class="acts"><button class="btn" data-act="signout">Sign out</button></div>';
 }
 // The few actions that fit the task's current state, shown at the top of its sheet
-// Task sheet top: the buttons people actually use, big and first
-function topActs(t) {
-  if (t.done) return '<div class="tact"><button class="tbig" data-act="reopen">Reopen this task</button></div>';
+// Task sheet top: waffle, title, when + who on one subline (tap to change), whole-task tick at the right
+let metaOpen = null;
+function taskHead(t, whoSel) {
+  const w = whenOf(t), wl = t.done ? 'Finished' + (t.doneAt ? ' ' + fmt(ds(new Date(t.doneAt))) : '') : w === 'today' ? 'Today' : w === 'date' ? (fmt(t.deadline) || 'On a date') : 'Anytime';
+  const wh = t.from !== t.to ? (t.from === me ? esc(nameOf(t.to)) + ' is doing it' : esc(nameOf(t.from)) + ' asked you') : 'You';
+  const open = metaOpen === t.id && !t.done;
+  const meta = open ? '<div class="tmeta"><label><span>When</span><select data-f="when">' + WHEN.map(([k, , l]) => '<option value="' + k + '"' + (w === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' + (w === 'date' ? '<label><span>Date</span><input type="date" data-f="deadline" value="' + esc(t.deadline || '') + '" min="' + today() + '"></label>' : '') + whoSel + '</div>' : '';
+  return '<div class="thead">' + waffle(t, 40) + '<div class="thx"><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name"><button class="tsub' + (open ? ' on' : '') + '" data-act="tmeta"' + (t.done ? ' disabled' : '') + '>' + esc(wl) + ' · ' + wh + (t.done ? '' : ' <i>' + (open ? '▴' : '▾') + '</i>') + '</button></div>' +
+    '<button class="tfin' + (t.done ? ' on' : '') + '" data-act="' + (t.done ? 'reopen' : 'finish') + '" aria-label="' + (t.done ? 'Reopen task' : 'Mark the whole task done') + '" title="' + (t.done ? 'Reopen' : 'Whole task done') + '"></button></div>' + meta;
+}
+// One step: tick, text, small chips (date, "after ...", who, follow-up); ⋯ opens its options
+let stepOpen = null, addAt = '', addAfter = false;
+const stepLabel = s => s.text.length > 26 ? s.text.slice(0, 24) + '…' : s.text;
+function stepRow(t, s, i, c) {
+  const lock = !s.done && !ready(t, s), dep = s.after && t.steps.find(x => x.id === s.after), open = stepOpen === s.id && !s.done, T = today();
+  const chips = [];
+  if (s.done) { if (s.doneAt) chips.push('<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>'); }
+  else {
+    if (dep) chips.push('<span class="sdep' + (lock ? ' lk' : '') + '">' + (lock ? LOCKI : '') + 'After “' + esc(stepLabel(dep)) + '”</span>');
+    if (s.at) chips.push('<span class="sat' + (s.at > T ? '' : ' now') + '">' + esc(s.at > T ? 'On ' + fmt(s.at) : fmt(s.at)) + '</span>');
+    if (s.kind === 'wait') chips.push('<span class="swt">Waiting' + (s.followUp ? ' · follow up ' + esc(fmt(s.followUp)) : '') + '</span>');
+    if (s.who) chips.push('<span class="swho">' + avatar(whoOf(t, s), ' sm') + esc(whoLabel(whoOf(t, s))) + '</span>');
+  }
+  const earlier = t.steps.slice(0, t.steps.indexOf(s)).filter(x => !isAuto(t, x));
+  const opts = open ? '<div class="sopt">' +
+    '<label>Date <input type="date" data-sf="at" value="' + esc(s.at || '') + '"></label>' +
+    (earlier.length ? '<label>Starts <select data-sf="after"><option value="">Any time</option>' + earlier.map(x => '<option value="' + esc(x.id) + '"' + (s.after === x.id ? ' selected' : '') + '>After “' + esc(stepLabel(x)) + '”</option>').join('') + '</select></label>' : '') +
+    '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>' +
+    (s.kind === 'wait' ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') +
+    '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>' +
+    '<button class="sdel" data-act="del">Delete step</button></div>' : '';
+  return '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + (lock ? ' lk' : '') + (dep ? ' dep' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + (lock ? ' disabled title="Waiting for “' + esc(stepLabel(dep)) + '”"' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '">' + (chips.length ? '<div class="schips">' + chips.join('') + '</div>' : '') + opts + '</div><div class="sbtn">' + (s.done ? '<button data-act="del" aria-label="Delete step">✕</button>' : '<button data-act="sopen" aria-label="Step options" class="' + (open ? 'on' : '') + '">⋯</button>') + '</div></div>';
+}
+const LOCKI = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+// Add a step: optional date, and "after the last step" so it waits for it
+function addStepForm(t) {
+  const last = [...t.steps].reverse().find(x => !x.done && !isAuto(t, x));
+  return '<form class="addst" data-form="addst"><input name="s" placeholder="＋ Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><div class="addopt"><label class="aot' + (addAt ? ' on' : '') + '">' + (addAt ? 'On ' + esc(fmt(addAt)) : 'Pick a date') + '<input type="date" id="addAt" value="' + esc(addAt) + '" min="' + today() + '" aria-label="Date for the new step"></label>' + (last ? '<button type="button" class="aot' + (addAfter ? ' on' : '') + '" data-act="addafter">' + LOCKI + (addAfter ? 'After “' + esc(stepLabel(last)) + '”' : 'Only after the last step') + '</button>' : '') + '</div>';
+}
+// Small buttons under the steps: reschedule, and follow-up choices while waiting on someone
+function stepActs(t) {
+  if (t.done) return '';
   const c = cur(t), b = [];
-  let main = '';
-  if (asked(t)) main = '<button class="tbig ok" data-act="poke">Nudge ' + esc(nameOf(t.to)) + '</button>';
-  else if (c && !isAuto(t, c)) main = '<button class="tbig ok" data-act="done"><span>✓</span>' + (c.kind === 'wait' ? 'Heard back' : 'Tick off “' + esc(c.text.length > 30 ? c.text.slice(0, 28) + '…' : c.text) + '”') + '</button>';
-  const fin = '<button class="tbig ' + (main ? 'fin' : 'ok') + '" data-act="finish"><span>✓</span>Whole task done</button>';
+  if (asked(t)) b.push('<button class="tsm" data-act="poke">Nudge ' + esc(nameOf(t.to)) + '</button>');
   if (c && c.kind === 'wait' && !asked(t)) b.push('<button class="tsm" data-act="nudge">I followed up</button><button class="tsm" data-act="takeover">I’ll take it over</button>');
-  if (c && !asked(t)) b.push('<button class="tsm" data-act="later">Later…</button>');
+  if (!asked(t)) b.push('<button class="tsm" data-act="later">Reschedule</button>');
   if (snoozed(t)) b.push('<button class="tsm" data-act="unsz">Bring back now</button>');
   const T = today(), menu = menuId === t.id ? '<div class="menu"><button class="btn sm" data-act="sz" data-d="1">Tomorrow</button><button class="btn sm" data-act="sz" data-d="3">In 3 days</button><button class="btn sm" data-act="sz" data-d="7">Next week</button><input type="date" data-act="szd" aria-label="Pick a date" min="' + addDays(T, 1) + '"></div>' : '';
-  return '<div class="tact">' + main + fin + '</div>' + (b.length ? '<div class="tsms">' + b.join('') + '</div>' : '') + menu;
+  return '<div class="tsms">' + b.join('') + '</div>' + menu;
 }
 // Top of a task's details: its icon, a progress ring and how long the chain has been going
 // When: Today (urgent), On a date, or Anytime. One tap to switch.
@@ -1301,10 +1337,10 @@ function renderSheet() {
   if (openId.startsWith('_n')) return renderNextSheet();
   const t = tasks.get(openId); if (!t) { closeSheet(); return; }
   const op = others(), c = cur(t), canEdit = t.from === me;
-  const who = (op.length && !t.done && canEdit) ? '<label class="fld"><span>Responsible for this task</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : (t.from !== t.to ? '<p class="meta">' + (t.from === me ? 'You asked ' + esc(nameOf(t.to)) : esc(nameOf(t.from)) + ' asked you') + '</p>' : '');
-  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name">' + topActs(t) +
-    '<h2>Steps <small>' + (subSteps(t).filter(x => !x.done).length > 1 ? subSteps(t).filter(x => !x.done).length + ' to go, in order' : subSteps(t).length ? 'add as many as you like' : 'break it down if it helps') + '</small></h2>' + (t.done ? '' : '<form class="addst top" data-form="addst"><input name="s" placeholder="＋ Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form>') + '<datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.filter(s => s.done || !isAuto(t, s)).map((s, i) => '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '"><div class="sopt">' + (s.done ? '' : '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>') + (s.kind === 'wait' && !s.done ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') + (s.done ? (s.who ? '<span>' + esc(whoLabel(whoOf(t, s))) + '</span>' : '') : '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>') + (s.done && s.doneAt ? '<span>done ' + esc(fmt(ds(new Date(s.doneAt)))) + '</span>' : '') + '</div></div><div class="sbtn"><button data-act="del" aria-label="Delete step">✕</button></div></div>').join('') + '</div>' +
-    '<h2 class="moreh">More options</h2>' + hero(t) + (t.done ? '' : whenPicker(t)) + areaPicker(t) + who + (canEdit && !t.done ? remindBox(t) : '') +
+  const whoSel = (op.length && !t.done && canEdit) ? '<label><span>Who</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : '';
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div>' + taskHead(t, whoSel) +
+    '<h2>Steps <small>' + (subSteps(t).filter(x => !x.done).length > 1 ? subSteps(t).filter(x => !x.done).length + ' to go' : subSteps(t).length ? 'add as many as you like' : 'break it down if it helps') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.filter(s => s.done || !isAuto(t, s)).map((s, i) => stepRow(t, s, i, c)).join('') + '</div>' + (t.done ? '' : addStepForm(t)) + stepActs(t) +
+    '<h2 class="moreh">More options</h2>' + areaPicker(t) + (canEdit && !t.done ? remindBox(t) : '') +
     '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label>' + (canEdit ? '<div class="acts"><button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete task') + '</button></div>' : '') +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
 }
@@ -1374,6 +1410,9 @@ document.addEventListener('click', async e => {
     case 'calmake': return calMake();
     case 'tour': closeSheet(); return tourStart();
     case 'mtab': return openSheet('_more');
+    case 'sopen': stepOpen = stepOpen === sid ? null : sid; return renderSheet();
+    case 'addafter': addAfter = !addAfter; renderSheet(); return setTimeout(() => $('#sheet [name=s]')?.focus(), 0);
+    case 'tmeta': metaOpen = metaOpen === t?.id ? null : t?.id; return renderSheet();
     case 'msettings': await loadProfile(); return openSheet('_settings');
     case 'pwlater': try { localStorage.setItem('waffle.pwnudge', '1'); } catch {} return render();
     case 'gcheck': return gcalSync(true);
@@ -1406,9 +1445,11 @@ document.addEventListener('change', async e => {
   if (el.dataset.act === 'szd' && el.value) { const t = tasks.get(el.closest('[data-id]')?.dataset.id || openId); return snoozeTo(t, el.value); }
   if (el.dataset.af) { const i = +el.closest('[data-ai]').dataset.ai, old = myAreas[i].n, n = el.value.trim().slice(0, 24); if (!n || n === old) return; myAreas[i].n = n; saveAreas(); for (const x of tasks.values()) if (x.area === old) { x.area = n; persist(x, true); } if (menuArea === old) menuArea = n; render(); return; }
   if (!openId || openId[0] === '_') return;
+  if (el.id === 'addAt') { addAt = okDate(el.value) ? el.value : ''; renderSheet(); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); return; }
+  if (el.dataset.f === 'when') { const t = tasks.get(openId); if (t) setWhen(t, el.value); return; }
   if (el.dataset.f === 'to') { sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
   if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') { x.deadline = okDate(el.value) ? el.value : null; setTimeout(renderSheet, 0); } else if (f === 'title') { const nt = el.value.trim() || x.title; x.steps.forEach(st => { if (isAuto(x, st)) st.text = nt; }); x.title = nt; } else x[f] = el.value; }); }
-  else if (el.dataset.sf) { const sid = el.closest('[data-sid]').dataset.sid, f = el.dataset.sf; sheetEdit(x => { const s = x.steps.find(s => s.id === sid); if (f === 'followUp') s.followUp = okDate(el.value) ? el.value : null; else if (f === 'who') { const v = el.value.trim(), m = [...people.keys()].find(i => i === me ? /^(me|you)$/i.test(v) || v.toLowerCase() === (people.get(me) || '').toLowerCase() : (people.get(i) || '').toLowerCase() === v.toLowerCase()); const nw = !v ? null : m || v; if (nw !== s.who) { s.who = nw; log(x, nw ? whoLabel(nw) + ' is responsible for: ' + s.text : 'Cleared who is responsible for: ' + s.text); } } else s.text = el.value.trim() || s.text; }); if (f === 'who') renderSheet(); }
+  else if (el.dataset.sf) { const sid = el.closest('[data-sid]').dataset.sid, f = el.dataset.sf; sheetEdit(x => { const s = x.steps.find(s => s.id === sid); if (f === 'followUp') s.followUp = okDate(el.value) ? el.value : null; else if (f === 'at') { s.at = okDate(el.value) ? el.value : null; log(x, s.at ? s.text + ': set for ' + fmt(s.at) : s.text + ': date cleared'); } else if (f === 'after') { s.after = el.value || null; log(x, s.after ? s.text + ': waits for another step' : s.text + ': can start any time'); } else if (f === 'who') { const v = el.value.trim(), m = [...people.keys()].find(i => i === me ? /^(me|you)$/i.test(v) || v.toLowerCase() === (people.get(me) || '').toLowerCase() : (people.get(i) || '').toLowerCase() === v.toLowerCase()); const nw = !v ? null : m || v; if (nw !== s.who) { s.who = nw; log(x, nw ? whoLabel(nw) + ' is responsible for: ' + s.text : 'Cleared who is responsible for: ' + s.text); } } else s.text = el.value.trim() || s.text; }); if (f === 'who' || f === 'at' || f === 'after') renderSheet(); }
 });
 document.addEventListener('submit', async e => {
   const f = e.target; e.preventDefault();
@@ -1441,7 +1482,7 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'gcal') { const url = v.trim(); if (!url) return; gcalBusy = true; renderSheet(); try { const r = await api('/api/gcal', { action: 'link', url }); profile.gcal = true; profile.gcal_auto = true; profile.gcal_synced = new Date().toISOString(); showToast(r.added ? 'Linked. ' + r.added + ' meeting' + (r.added > 1 ? 's' : '') + ' added for the next 7 days.' : 'Linked. No meetings in the next 7 days.'); await loadAll(); } catch (e) { showToast(e.message); } gcalBusy = false; return renderSheet(); }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
   if (f.dataset.form === 'next') { const t = tasks.get(f.closest('[data-id]').dataset.id); if (!v.trim()) return f.s.focus(); addNext(t, v); ironPop('New square', t.title); if (openId?.startsWith('_n')) closeSheet(); }
-  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { const a = cur(x); if (a && isAuto(x, a) && x.steps.filter(s => !s.done).length === 1) x.steps = x.steps.filter(s => s !== a); for (const p of splitSteps(v)) { const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do' }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); ironPop(splitSteps(v).length > 1 ? splitSteps(v).length + ' new squares' : 'New square', tasks.get(openId)?.title || ''); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
+  else if (f.dataset.form === 'addst' && v.trim()) { sheetEdit(x => { const a = cur(x); if (a && isAuto(x, a) && x.steps.filter(s => !s.done).length === 1) x.steps = x.steps.filter(s => s !== a); for (const p of splitSteps(v)) { const prev = [...x.steps].reverse().find(y => !y.done && !isAuto(x, y)); const s = normStep({ text: p[0].toUpperCase() + p.slice(1), kind: /^(wait|await|hear back)/i.test(p) ? 'wait' : 'do', at: addAt || null, after: addAfter && prev ? prev.id : null }); const had = cur(x); x.steps.push(s); if (!had) { enter(s); x.done = false; } log(x, 'Added step: ' + s.text); } }, true); ironPop(splitSteps(v).length > 1 ? splitSteps(v).length + ' new squares' : 'New square', tasks.get(openId)?.title || ''); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
 });
 $('#qin').addEventListener('focus', renderParse);
 $('#addBtn').onclick = () => toggleAdd();
@@ -1614,3 +1655,4 @@ async function start(s) {
   sb.auth.onAuthStateChange((ev, s2) => { if (s2) { session = s2; if (!me) setTimeout(() => { if (!me) start(s2); }, 0); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();
+document.addEventListener('click', e => { const d = e.target.closest('.aot input[type=date]'); if (d) { try { d.showPicker(); } catch {} } });
