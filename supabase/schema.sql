@@ -256,3 +256,19 @@ $$;
 -- remind_sent is written only by the server: which reminders already went out ('YYYY-MM-DD:before' etc.)
 alter table public.tasks add column if not exists remind jsonb;
 alter table public.tasks add column if not exists remind_sent jsonb not null default '[]'::jsonb;
+
+-- People you hand things to who aren't on Waffle: a name, optionally a WhatsApp number and email.
+-- Private to the person who saved them. Steps refer to them by name (step.who).
+create table if not exists public.contacts (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name text not null check (length(name) between 1 and 60),
+  phone text,
+  email text,
+  created_at timestamptz not null default now()
+);
+alter table public.contacts enable row level security;
+drop policy if exists "contacts own" on public.contacts;
+create policy "contacts own" on public.contacts for all using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+grant select, insert, update, delete on public.contacts to authenticated;
+create index if not exists contacts_owner on public.contacts (owner_id);

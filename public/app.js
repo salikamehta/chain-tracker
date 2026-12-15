@@ -217,6 +217,33 @@ function areaTuple(a) {
 const areasT = () => myAreas.map(areaTuple);
 function catOf(t) { if (t.area) { const a = myAreas.find(x => x.n === t.area); if (a) return areaTuple(a); } return NOCAT; }
 async function loadAreas() { try { const { data } = await sb.from('profiles').select('areas').eq('id', me); const v = data?.[0]?.areas; if (Array.isArray(v)) myAreas = v.filter(a => a && a.n); } catch {} }
+/* ---------- People without Waffle: names you hand things to, with an optional WhatsApp number and email ---------- */
+let contacts = [];
+async function loadContacts() { try { const { data, error } = await sb.from('contacts').select('id,name,phone,email').order('name'); if (!error && data) contacts = data; } catch {} }
+const lc = v => String(v || '').trim().toLowerCase();
+const contactOf = n => contacts.find(c => lc(c.name) === lc(n));
+const isMemberName = n => [...people.keys()].some(i => lc(i === me ? '' : people.get(i)) === lc(n));
+const waNum = v => { const p = String(v || '').replace(/[^\d+]/g, ''); return p ? (p.startsWith('+') ? p.slice(1) : p.length === 10 ? '91' + p : p).replace(/\D/g, '') : ''; };
+// Everyone outside Waffle you're waiting on: saved people plus names typed on steps
+function outsiders() {
+  const by = new Map();
+  for (const c of contacts) by.set(lc(c.name), { name: c.name, c, items: [] });
+  for (const t of tasks.values()) {
+    if (t.done || t.from !== me) continue;
+    for (const st of t.steps) {
+      if (st.done || !st.who || people.has(st.who) || isMemberName(st.who)) continue;
+      const k = lc(st.who); if (!by.has(k)) by.set(k, { name: st.who, c: null, items: [] });
+      by.get(k).items.push({ t, s: st });
+    }
+  }
+  return [...by.values()].sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
+}
+async function saveContact(c) {
+  const row = { name: c.name.trim().slice(0, 60), phone: waNum(c.phone) || null, email: String(c.email || '').trim().slice(0, 120) || null };
+  const q = c.id ? sb.from('contacts').update(row).eq('id', c.id).select('id,name,phone,email') : sb.from('contacts').insert(row).select('id,name,phone,email');
+  const { data, error } = await q; if (error) { showToast('Could not save: ' + error.message); return null; }
+  const saved = data[0]; contacts = [...contacts.filter(x => x.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)); return saved;
+}
 async function saveAreas() { const { error } = await sb.from('profiles').update({ areas: myAreas }).eq('id', me); if (error) showToast('Could not save categories: ' + error.message); }
 function addArea(name) {
   const n = String(name || '').trim().replace(/^#/, '').slice(0, 24); if (!n) return null;
@@ -362,7 +389,8 @@ function renderFamily() {
   const shared = [...tasks.values()].filter(t => !t.done && t.from !== t.to && (t.from === me || t.to === me));
   const other = t => t.from === me ? t.to : t.from;
   const newForm = '<form class="grpnew" data-form="fam"><input name="s" placeholder="New group, e.g. Family, Flatmates, Work" maxlength="40" aria-label="New group name"><button class="btn sm go" type="submit">Create group</button></form>';
-  if (!families.length) return '<div class="grpintro"><b>Share tasks with the people you do things with.</b><span>Make a group, send its invite link, and once they join you can ask each other to do things. You both see every step.</span></div>' + newForm;
+  const ppl = peopleCard();
+  if (!families.length) return ppl + '<div class="grpintro"><b>Share tasks with the people you do things with.</b><span>Make a group, send its invite link, and once they join you can ask each other to do things. You both see every step.</span></div>' + newForm;
   const cards = families.map(f => {
     const mem = f.members.filter(i => i !== me), list = shared.filter(t => mem.includes(other(t)));
     const byMe = list.filter(t => t.from === me), forMe = list.filter(t => t.to === me);
@@ -375,7 +403,37 @@ function renderFamily() {
       : '<p class="meta grpe">Nothing shared yet. When you add a task, choose <b>Someone else</b> and pick ' + esc(nameOf(mem[0])) + '.</p>';
     return '<section class="grp card">' + head + body + '</section>';
   }).join('');
-  return cards + newForm;
+  return ppl + cards + newForm;
+}
+function peopleCard() {
+  const P = outsiders(), T = today();
+  const line = o => { const nx = o.items.map(i => i.s.followUp || i.s.at).filter(Boolean).sort()[0]; return o.items.length ? o.items.length + ' open' + (nx ? ' · ' + (nx < T ? 'overdue ' : 'check in ') + fmt(nx) : '') : 'Nothing open'; };
+  return '<section class="grp card ppl"><div class="grph"><div><h3>People</h3><div class="meta">No Waffle account needed. See what each person owes you and remind them on WhatsApp.</div></div></div>' +
+    (P.length ? '<div class="plist">' + P.map(o => '<button class="prow2" data-act="person" data-n="' + esc(o.name) + '">' + avatar(o.name, ' sm') + '<span><b>' + esc(o.name) + '</b><small>' + esc(line(o)) + '</small></span>' + (o.c?.phone ? '<i class="wa">WhatsApp</i>' : '') + '<em>›</em></button>').join('') + '</div>' : '') +
+    '<form class="grpnew" data-form="pnew"><input name="s" placeholder="Add a person, e.g. Shreyas" maxlength="60" aria-label="New person"><button class="btn sm" type="submit">Add</button></form></section>';
+}
+// One person's page: their open steps across your tasks, their number, one-tap WhatsApp
+function renderPersonSheet() {
+  const name = openId.slice(3), o = outsiders().find(x => lc(x.name) === lc(name)) || { name, c: contactOf(name), items: [] }, c = o.c || {}, T = today();
+  const items = o.items.sort((a, b) => (a.s.followUp || a.s.at || '9') < (b.s.followUp || b.s.at || '9') ? -1 : 1);
+  $('#sheet').innerHTML = '<div class="hd"><span class="meta">Person</span><button class="btn sm ghost" data-act="close">Close</button></div>' +
+    '<div class="phead">' + avatar(o.name, '') + '<div><h3>' + esc(o.name) + '</h3><span class="meta">' + (items.length ? items.length + ' open with them' : 'Nothing open with them') + '</span></div></div>' +
+    (items.length ? '<div class="list card pitems">' + items.map(({ t, s: st }) => { const d = st.followUp || st.at; return '<button class="pit" data-act="popen" data-tid="' + esc(t.id) + '"><span><b>' + esc(st.text) + '</b>' + (st.text !== t.title ? '<small>' + esc(t.title) + '</small>' : '') + '</span>' + (d ? '<i class="' + (d < T ? 'late' : '') + '">' + esc((d < T ? 'overdue ' : '') + fmt(d)) + '</i>' : '') + '<em>›</em></button>'; }).join('') + '</div>' : '') +
+    (c.phone && items.length ? '<button class="btn go pwa" data-act="pwa" data-n="' + esc(o.name) + '">Send them a reminder on WhatsApp</button>' : '') +
+    '<form class="pform" data-form="person" data-n="' + esc(o.name) + '"><label><span>Name</span><input name="name" value="' + esc(o.name) + '" maxlength="60" required></label><label><span>WhatsApp number</span><input name="phone" type="tel" value="' + esc(c.phone ? '+' + c.phone : '') + '" placeholder="+91 98xxx xxxxx" data-nomic="1" autocomplete="off"></label><label><span>Email</span><input name="email" type="email" value="' + esc(c.email || '') + '" placeholder="name@gmail.com" data-nomic="1" autocomplete="off"></label><div class="acts"><button class="btn" type="submit">' + (c.id ? 'Save' : 'Save person') + '</button>' + (c.id ? '<button class="btn ghost danger" type="button" data-act="pdel" data-n="' + esc(o.name) + '">' + (delArm ? 'Tap again to remove' : 'Remove') + '</button>' : '') + '</div></form>' +
+    '<p class="meta">To give them something, open a task and type their name under Who, or on any step.</p>';
+}
+async function personSave(f) {
+  const old = f.dataset.n, fd = new FormData(f), name = String(fd.get('name') || '').trim(); if (!name) return;
+  const c = contactOf(old), saved = await saveContact({ id: c?.id, name, phone: fd.get('phone'), email: fd.get('email') }); if (!saved) return;
+  if (lc(old) !== lc(name) || old !== name) for (const t of [...tasks.values()]) if (t.from === me && t.steps.some(st => lc(st.who) === lc(old))) act(t, '', x => { x.steps.forEach(st => { if (lc(st.who) === lc(old)) st.who = name; }); });
+  openId = '_p:' + name; renderSheet(); render(); showToast('Saved ' + name);
+}
+function personWa(name) {
+  const o = outsiders().find(x => lc(x.name) === lc(name)); if (!o?.c?.phone) return;
+  const txt = 'Hi ' + o.name.split(' ')[0] + ', a quick reminder about:\n' + o.items.map(({ t, s: st }) => '• ' + st.text + (st.text !== t.title ? ' (' + t.title + ')' : '')).join('\n');
+  window.open('https://wa.me/' + o.c.phone + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+  for (const { t, s: st } of o.items) act(t, '', x => { const y = x.steps.find(z => z.id === st.id); if (y) { y.nudges = (y.nudges || 0) + 1; if (y.kind === 'wait') y.followUp = addDays(today(), 3); } log(x, 'Reminded ' + o.name + ' on WhatsApp'); });
 }
 // Daily goal ring: a small, reachable target (default 5 steps) instead of an endless list
 function goalRing(n, g) {
@@ -691,7 +749,7 @@ function renderParse() {
   const PPL = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.7 2.6-4 5-4s4.4 1.3 5 4"/></svg>';
   const TAG = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 8.6V3.2c0-.4.3-.7.7-.7h5.4l5 5-6.1 6.1z"/><circle cx="5.6" cy="5.6" r="1"/></svg>';
   const row = (k, ico, label, body) => '<div class="prow pr-' + k + '"><span class="plab">' + ico + label + '</span><div class="pch">' + body + '</div></div>';
-  const known = [...new Set([...others().map(nameOf), ...[...tasks.values()].flatMap(t => t.steps.map(s => s.who)).filter(w => w && !people.has(w))])];
+  const known = [...new Set([...others().map(nameOf), ...contacts.map(c => c.name), ...[...tasks.values()].flatMap(t => t.steps.map(s => s.who)).filter(w => w && !people.has(w))])];
   const fuPreset = [1, 3, 7].some(n => q.fu === addDays(today(), n));
   el.innerHTML =
     row('when', CLK, 'When', WHEN.map(([k, e, l]) => '<button type="button" class="wchip' + (q.w === k ? ' on' : '') + '" data-act="qw" data-w="' + k + '">' + (k === 'date' && q.date ? esc(fmt(q.date).replace(/^./, c => c.toUpperCase())) : l) + '</button>').join('') +
@@ -1177,10 +1235,12 @@ function renderSettings() {
 let metaOpen = null;
 function taskHead(t, whoSel) {
   const w = whenOf(t), wl = t.done ? 'Finished' + (t.doneAt ? ' ' + fmt(ds(new Date(t.doneAt))) : '') : w === 'today' ? 'Today' : w === 'date' ? (fmt(t.deadline) || 'On a date') : 'Anytime';
-  const wh = t.from !== t.to ? (t.from === me ? esc(nameOf(t.to)) + ' is doing it' : esc(nameOf(t.from)) + ' asked you') : 'You';
+  const wl1 = wl.charAt(0).toUpperCase() + wl.slice(1);
+  const cs = cur(t), ow = cs && cs.who && !people.has(cs.who) ? cs.who : null;
+  const wh = ow ? 'Waiting on ' + esc(ow) : t.from !== t.to ? (t.from === me ? esc(nameOf(t.to)) + ' is doing it' : esc(nameOf(t.from)) + ' asked you') : 'You';
   const open = metaOpen === t.id && !t.done;
   const meta = open ? '<div class="tmeta"><label><span>When</span><select data-f="when">' + WHEN.map(([k, , l]) => '<option value="' + k + '"' + (w === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' + (w === 'date' ? '<label><span>Date</span><input type="date" data-f="deadline" value="' + esc(t.deadline || '') + '" min="' + today() + '"></label>' : '') + (whoSel || (t.from === me ? '<p class="tmh">To hand this to someone, invite them to a <a href="#family" data-act="close">group</a> first. For one step, tap ⋯ on it and type any name.</p>' : '')) + '</div>' : '';
-  return '<div class="thead">' + waffle(t, 40) + '<div class="thx"><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name"><button class="tsub' + (open ? ' on' : '') + '" data-act="tmeta"' + (t.done ? ' disabled' : '') + '>' + esc(wl) + ' · ' + wh + (t.done ? '' : ' <i>' + (open ? '▴' : '▾') + '</i>') + '</button></div>' +
+  return '<div class="thead">' + waffle(t, 40) + '<div class="thx"><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name"><button class="tsub' + (open ? ' on' : '') + '" data-act="tmeta"' + (t.done ? ' disabled' : '') + '>' + esc(wl1) + ' · ' + wh + (t.done ? '' : ' <i>' + (open ? '▴' : '▾') + '</i>') + '</button></div>' +
     '<button class="tfin' + (t.done ? ' on' : '') + '" data-act="' + (t.done ? 'reopen' : 'finish') + '" aria-label="' + (t.done ? 'Reopen task' : 'Mark the whole task done') + '" title="' + (t.done ? 'Reopen' : 'Whole task done') + '"></button></div>' + meta;
 }
 // One step: tick, text, small chips (date, "after ...", who, follow-up); ⋯ opens its options
@@ -1310,9 +1370,10 @@ let remindForm = null;
 function remindBox(t) {
   const r = t.remind, PPL = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2.2a3.6 3.6 0 0 0-3.6 3.6c0 3-1.4 4.2-1.4 4.2h10s-1.4-1.2-1.4-4.2A3.6 3.6 0 0 0 8 2.2zM6.6 12.6a1.5 1.5 0 0 0 2.8 0"/></svg>';
   if (remindForm?.id === t.id) {
-    const f = remindForm, mem = f.name && [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === f.name.trim().toLowerCase());
+    const f = remindForm, pc = f.name && contactOf(f.name); if (pc) { f.email = f.email || pc.email || ''; f.phone = f.phone || (pc.phone ? '+' + pc.phone : ''); }
+    const mem = f.name && [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === f.name.trim().toLowerCase());
     return '<div class="rmd open"><h2>' + PPL + ' Remind someone</h2><form class="rmdf" data-form="remind">' +
-      '<label><span>Who</span><input name="name" list="rmdList" value="' + esc(f.name || '') + '" placeholder="e.g. Shreyas" autocomplete="off" required><datalist id="rmdList">' + others().map(i => '<option value="' + esc(nameOf(i)) + '">').join('') + '</datalist></label>' +
+      '<label><span>Who</span><input name="name" list="rmdList" value="' + esc(f.name || '') + '" placeholder="e.g. Shreyas" autocomplete="off" required><datalist id="rmdList">' + [...others().map(nameOf), ...contacts.map(c => c.name)].map(n => '<option value="' + esc(n) + '">').join('') + '</datalist></label>' +
       (mem ? '<p class="meta rmdm">' + esc(nameOf(mem)) + ' is in your groups, so it goes to the email they sign in to Waffle with.</p>' : '<label><span>Their email</span><input name="email" type="email" value="' + esc(f.email || '') + '" placeholder="name@gmail.com" data-nomic="1" autocomplete="off"></label>') +
       (t.deadline ? '' : '<label><span>Date</span><input name="date" type="date" min="' + today() + '" required></label>') +
       '<label><span>Their WhatsApp number <small>optional</small></span><input name="phone" type="tel" value="' + esc(f.phone || '') + '" placeholder="+91 98xxx xxxxx" data-nomic="1" autocomplete="off"></label>' +
@@ -1333,6 +1394,7 @@ async function remindSave(t, fd) {
   const rm = { name: mem ? nameOf(mem) : name, email: mem ? null : String(fd.get('email') || '').trim(), phone: wa || null, member: mem || null, time: fd.get('time') || null, before: !!fd.get('before'), morning: !!fd.get('morning'), note: String(fd.get('note') || '').trim() };
   if (!rm.member && !rm.phone && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rm.email)) return showToast('Add their email or WhatsApp number');
   remindForm = { ...remindForm, ...rm, invite: !!fd.get('invite'), busy: true }; renderSheet();
+  if (!rm.member && rm.name) { const pc = contactOf(rm.name); if (!pc || (rm.phone && !pc.phone) || (rm.email && !pc.email)) saveContact({ id: pc?.id, name: pc?.name || rm.name, phone: rm.phone || pc?.phone, email: rm.email || pc?.email }); }
   try {
     const r = await api('/api/remind', { id: t.id, remind: rm, invite: !!fd.get('invite') });
     t.remind = { ...rm, invited: r.emailed ? new Date().toISOString() : t.remind?.invited || null }; remindForm = null; renderSheet();
@@ -1343,6 +1405,7 @@ async function remindSave(t, fd) {
 function renderSheet() {
   if (openId === '_import') return renderImport();
   if (openId === '_settings') return renderSettings();
+  if (openId.startsWith('_p:')) return renderPersonSheet();
   if (openId === '_more') return renderMoreSheet();
   if (openId === '_areas') return renderAreasSheet();
   if (openId.startsWith('_cast')) return castSheet(openId.slice(5));
@@ -1350,9 +1413,10 @@ function renderSheet() {
   if (openId.startsWith('_n')) return renderNextSheet();
   const t = tasks.get(openId); if (!t) { closeSheet(); return; }
   const op = others(), c = cur(t), canEdit = t.from === me;
-  const whoSel = (op.length && !t.done && canEdit) ? '<label><span>Who</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + '</select></label>' : '';
+  const cw = c && c.who && !people.has(c.who) ? c.who : null;
+  const whoSel = ((op.length || contacts.length) && !t.done && canEdit) ? '<label><span>Who</span><select data-f="to">' + [me, ...op].map(i => '<option value="' + esc(i) + '"' + (t.to === i && !cw ? ' selected' : '') + '>' + esc(i === me ? 'Me' : nameOf(i)) + '</option>').join('') + (contacts.length ? '<optgroup label="People">' + contacts.map(p => '<option value="n:' + esc(p.name) + '"' + (cw && lc(cw) === lc(p.name) ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</optgroup>' : '') + '</select></label>' : '';
   $('#sheet').innerHTML = '<div class="hd"><span class="meta">' + (t.done ? 'Finished' : 'Task') + '</span><button class="btn sm ghost" data-act="close" aria-label="Close">Close</button></div>' + taskHead(t, whoSel) +
-    '<h2>Steps <small>' + (subSteps(t).filter(x => !x.done).length > 1 ? subSteps(t).filter(x => !x.done).length + ' to go' : subSteps(t).length ? 'add as many as you like' : 'break it down if it helps') + '</small></h2><datalist id="whoList">' + [...new Set([me, ...others()])].map(i => '<option value="' + esc(i === me ? 'Me' : nameOf(i)) + '">').join('') + '</datalist><div class="steps">' + t.steps.filter(s => s.done || !isAuto(t, s)).map((s, i) => stepRow(t, s, i, c)).join('') + '</div>' + (t.done ? '' : addStepForm(t)) + stepActs(t) +
+    '<h2>Steps <small>' + (subSteps(t).filter(x => !x.done).length > 1 ? subSteps(t).filter(x => !x.done).length + ' to go' : subSteps(t).length ? 'add as many as you like' : 'break it down if it helps') + '</small></h2><datalist id="whoList">' + [...new Set([...[me, ...others()].map(i => i === me ? 'Me' : nameOf(i)), ...contacts.map(c => c.name)])].map(n => '<option value="' + esc(n) + '">').join('') + '</datalist><div class="steps">' + t.steps.filter(s => s.done || !isAuto(t, s)).map((s, i) => stepRow(t, s, i, c)).join('') + '</div>' + (t.done ? '' : addStepForm(t)) + stepActs(t) +
     '<h2 class="moreh">More options</h2>' + areaPicker(t) + (canEdit && !t.done ? remindBox(t) : '') +
     '<label class="fld"><span>Notes, contacts, policy numbers</span><textarea data-f="notes">' + esc(t.notes) + '</textarea></label>' + (canEdit ? '<div class="acts"><button class="btn ghost danger" data-act="delete">' + (delArm ? 'Tap again to delete' : 'Delete task') + '</button></div>' : '') +
     (t.log.length ? '<h2>History</h2><ul class="log">' + t.log.slice(-8).reverse().map(l => '<li>' + esc(new Date(l.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + ' · ' + (l.by && l.by !== me ? esc(nameOf(l.by)) + ': ' : '') + esc(l.text) + '</li>').join('') + '</ul>' : '');
@@ -1422,6 +1486,10 @@ document.addEventListener('click', async e => {
     case 'nxopen': return openSheet('_n' + t.id);
     case 'calmake': return calMake();
     case 'tour': closeSheet(); return tourStart();
+    case 'person': return openSheet('_p:' + b.dataset.n);
+    case 'popen': return openSheet(b.dataset.tid);
+    case 'pwa': return personWa(b.dataset.n);
+    case 'pdel': { if (!delArm) { delArm = true; return renderSheet(); } const c = contactOf(b.dataset.n); if (c) { const { error } = await sb.from('contacts').delete().eq('id', c.id); if (error) return showToast(error.message); contacts = contacts.filter(x => x.id !== c.id); } closeSheet(); render(); return showToast('Removed ' + b.dataset.n + ' from People. Their steps stay.'); }
     case 'mtab': return openSheet('_more');
     case 'schopen': schedOpen = schedOpen === b.dataset.k ? null : b.dataset.k; return renderSheet();
     case 'sset': return schedSet(b.dataset.k, b.dataset.d === 'x' ? null : addDays(today(), +b.dataset.d));
@@ -1452,7 +1520,7 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.imi != null) { imp.items[+el.dataset.imi].on = el.checked; return renderImport(); }
   if (el.id === 'imfile' && el.files.length) { const f = el.files[0]; return importText(await f.text(), f.name); }
-  if (el.name === 'name' && el.closest('.rmdf') && remindForm) { const isM = n => !!(n && [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === n.trim().toLowerCase())); const was = isM(remindForm.name); remindForm.name = el.value; if (was !== isM(el.value)) { const fd = new FormData(el.form); Object.assign(remindForm, { email: fd.get('email') ?? remindForm.email, phone: fd.get('phone') ?? remindForm.phone, time: fd.get('time'), note: fd.get('note') }); renderSheet(); } return; }
+  if (el.name === 'name' && el.closest('.rmdf') && remindForm) { const isM = n => !!(n && [...people.keys()].find(i => i !== me && (people.get(i) || '').toLowerCase() === n.trim().toLowerCase())); const was = isM(remindForm.name) || !!contactOf(remindForm.name); remindForm.name = el.value; if (was !== (isM(el.value) || !!contactOf(el.value))) { const fd = new FormData(el.form); Object.assign(remindForm, { email: fd.get('email') ?? remindForm.email, phone: fd.get('phone') ?? remindForm.phone, time: fd.get('time'), note: fd.get('note') }); renderSheet(); } return; }
   if (el.dataset.act === 'gauto') { profile.gcal_auto = el.checked; gcalPick = null; api('/api/gcal', { action: 'auto', on: el.checked }).catch(e => showToast(e.message)); return renderSheet(); }
   if (el.dataset.gpi != null) { gcalPick[+el.dataset.gpi].on = el.checked; return renderSheet(); }
   if (el.dataset.act === 'brief') { await sb.from('profiles').update({ brief: el.checked }).eq('id', me); profile.brief = el.checked; return; }
@@ -1463,7 +1531,8 @@ document.addEventListener('change', async e => {
   if (el.dataset.sk) { if (okDate(el.value)) schedSet(el.dataset.sk, el.value); return; }
   if (el.id === 'addAt') { addAt = okDate(el.value) ? el.value : ''; renderSheet(); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); return; }
   if (el.dataset.f === 'when') { const t = tasks.get(openId); if (t) setWhen(t, el.value); return; }
-  if (el.dataset.f === 'to') { sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
+  if (el.dataset.f === 'to' && el.value.startsWith('n:')) { const n = el.value.slice(2); sheetEdit(x => { const st = cur(x); if (!st) return; st.who = n; st.kind = 'wait'; st.followUp = st.followUp || addDays(today(), 3); enter(st); log(x, n + ' is doing this'); }, true); render(); return; }
+  if (el.dataset.f === 'to') { { const x0 = tasks.get(openId), st0 = x0 && cur(x0); if (st0 && st0.who && !people.has(st0.who)) { st0.who = null; st0.kind = 'do'; } } sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
   if (el.dataset.f) { const f = el.dataset.f; sheetEdit(x => { if (f === 'deadline') { x.deadline = okDate(el.value) ? el.value : null; setTimeout(renderSheet, 0); } else if (f === 'title') { const nt = el.value.trim() || x.title; x.steps.forEach(st => { if (isAuto(x, st)) st.text = nt; }); x.title = nt; } else x[f] = el.value; }); }
   else if (el.dataset.sf) { const sid = el.closest('[data-sid]').dataset.sid, f = el.dataset.sf; sheetEdit(x => { const s = x.steps.find(s => s.id === sid); if (f === 'followUp') s.followUp = okDate(el.value) ? el.value : null; else if (f === 'at') { s.at = okDate(el.value) ? el.value : null; log(x, s.at ? s.text + ': set for ' + fmt(s.at) : s.text + ': date cleared'); } else if (f === 'after') { s.after = el.value || null; log(x, s.after ? s.text + ': waits for another step' : s.text + ': can start any time'); } else if (f === 'who') { const v = el.value.trim(), m = [...people.keys()].find(i => i === me ? /^(me|you)$/i.test(v) || v.toLowerCase() === (people.get(me) || '').toLowerCase() : (people.get(i) || '').toLowerCase() === v.toLowerCase()); const nw = !v ? null : m || v; if (nw !== s.who) { s.who = nw; log(x, nw ? whoLabel(nw) + ' is responsible for: ' + s.text : 'Cleared who is responsible for: ' + s.text); } } else s.text = el.value.trim() || s.text; }); if (f === 'who' || f === 'at' || f === 'after') renderSheet(); }
 });
@@ -1494,6 +1563,8 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'fam') { if (!v.trim()) return f.s.focus(); const { error } = await sb.rpc('create_family', { fname: v }); if (error) return showToast('Could not create group: ' + error.message); await loadFamilies(); render(); showToast('Group “' + v.trim() + '” made. Tap Invite to send its link.'); return; }
   if (f.dataset.form === 'grpren') { const n = v.trim().slice(0, 40); if (n) { const { error } = await sb.from('families').update({ name: n }).eq('id', f.dataset.fid); if (error) return showToast('Could not rename: ' + error.message); } grpEdit = null; await loadFamilies(); render(); return; }
   if (f.dataset.form === 'pw') { pwSave(v); return; }
+  if (f.dataset.form === 'person') { personSave(f); return; }
+  if (f.dataset.form === 'pnew') { const n = v.trim(); if (!n) return f.s.focus(); if (!contactOf(n)) { const c = await saveContact({ name: n }); if (!c) return; } render(); return openSheet('_p:' + n); }
   if (f.dataset.form === 'remind') { const t = tasks.get(openId); if (t) remindSave(t, new FormData(f)); return; }
   if (f.dataset.form === 'gcal') { const url = v.trim(); if (!url) return; gcalBusy = true; renderSheet(); try { const r = await api('/api/gcal', { action: 'link', url }); profile.gcal = true; profile.gcal_auto = true; profile.gcal_synced = new Date().toISOString(); showToast(r.added ? 'Linked. ' + r.added + ' meeting' + (r.added > 1 ? 's' : '') + ' added for the next 7 days.' : 'Linked. No meetings in the next 7 days.'); await loadAll(); } catch (e) { showToast(e.message); } gcalBusy = false; return renderSheet(); }
   if (f.dataset.form === 'name') { const n = v.trim().slice(0, 40); const { error } = await sb.from('profiles').update({ name: n }).eq('id', me); if (error) return showToast('Could not save: ' + error.message); profile.name = n; people.set(me, n); showToast('Saved'); return; }
@@ -1630,7 +1701,7 @@ if (SR) {
 }
 
 /* ---------- boot ---------- */
-async function loadProfile() { loadAreas().then(() => { if (mode !== 'loading') render(); }); const { data } = await sb.rpc('me'); profile = data || profile || { name: '' }; if (me) people.set(me, profile.name || 'You'); }
+async function loadProfile() { loadContacts(); loadAreas().then(() => { if (mode !== 'loading') render(); }); const { data } = await sb.rpc('me'); profile = data || profile || { name: '' }; if (me) people.set(me, profile.name || 'You'); }
 function showAuth() {
   $('#app').hidden = true; $('#auth').hidden = false;
   const join = new URLSearchParams(location.search).get('join'); if (join) { localStorage.setItem('chains.join', join); $('#joinNote').hidden = false; }

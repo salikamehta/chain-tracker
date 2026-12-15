@@ -48,6 +48,7 @@ function seed() {
     habits: seedHabits(),
     families: [{ id: 'f1', name: 'Mehta family', invite_code: 'sample1' }],
     family_members: [{ family_id: 'f1', user_id: ME }, { family_id: 'f1', user_id: PAPA }],
+    contacts: [{ id: 'c1', name: 'Priya (agent)', phone: '919800000000', email: null }],
     profiles: [{ id: ME, name: 'You', areas: [{ n: 'Health', h: 336 }, { n: 'Money', h: 26 }, { n: 'Home', h: 152 }, { n: 'Family', h: 272 }] }, { id: PAPA, name: 'Papa' }],
   };
 }
@@ -59,13 +60,13 @@ window.resetPreview = () => { try { localStorage.removeItem(KEY); } catch {} loc
 function q(table) {
   const f = []; let op = 'select', payload;
   const b = {
-    select() { return b; }, eq(k, v) { f.push(r => r[k] === v); return b; }, in(k, vs) { f.push(r => vs.includes(r[k])); return b; },
+    select() { return b; }, order() { return b; }, eq(k, v) { f.push(r => r[k] === v); return b; }, in(k, vs) { f.push(r => vs.includes(r[k])); return b; },
     insert(row) { op = 'insert'; payload = row; return b; }, update(row) { op = 'update'; payload = row; return b; }, delete() { op = 'delete'; return b; },
     then(res, rej) {
-      const rows = db[table] || []; const out = { data: null, error: null };
+      const rows = db[table] = db[table] || []; const out = { data: null, error: null };
       if (op === 'select') out.data = rows.filter(r => f.every(x => x(r))).map(r => JSON.parse(JSON.stringify(r)));
-      if (op === 'insert') rows.push({ ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
-      if (op === 'update') rows.filter(r => f.every(x => x(r))).forEach(r => Object.assign(r, payload, { updated_at: new Date().toISOString() }));
+      if (op === 'insert') { const r = { id: 'x' + Math.random().toString(36).slice(2, 10), ...payload, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }; rows.push(r); out.data = [JSON.parse(JSON.stringify(r))]; }
+      if (op === 'update') { const hit = rows.filter(r => f.every(x => x(r))); hit.forEach(r => Object.assign(r, payload, { updated_at: new Date().toISOString() })); out.data = JSON.parse(JSON.stringify(hit)); }
       if (op === 'delete') db[table] = rows.filter(r => !f.every(x => x(r)));
       if (op !== 'select') save();
       return Promise.resolve(out).then(res, rej);
