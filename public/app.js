@@ -1104,7 +1104,7 @@ function buddyBites() {
 function chomp() { const bd = $('#buddy'); if (!bd) return; bd.classList.remove('chomp'); void bd.offsetWidth; bd.classList.add('chomp'); setTimeout(() => { bd.classList.remove('chomp'); buddyBites(); }, 900); }
 
 /* ---------- sheets ---------- */
-function openSheet(id) { if (id !== openId) { addAt = ''; addAfter = false; stepOpen = null; metaOpen = null; } openId = id; delArm = false; renderSheet(); $('#scrim').hidden = false; }
+function openSheet(id) { if (id !== openId) { schedOpen = null; addAt = ''; addAfter = false; stepOpen = null; metaOpen = null; } openId = id; delArm = false; renderSheet(); $('#scrim').hidden = false; }
 function closeSheet() { openId = null; $('#scrim').hidden = true; render(); }
 // Calendar: a private feed that Google Calendar subscribes to. Dated tasks and follow-up days appear as all-day events.
 const calUrl = tok => location.origin + '/api/calendar?t=' + tok;
@@ -1179,7 +1179,7 @@ function taskHead(t, whoSel) {
   const w = whenOf(t), wl = t.done ? 'Finished' + (t.doneAt ? ' ' + fmt(ds(new Date(t.doneAt))) : '') : w === 'today' ? 'Today' : w === 'date' ? (fmt(t.deadline) || 'On a date') : 'Anytime';
   const wh = t.from !== t.to ? (t.from === me ? esc(nameOf(t.to)) + ' is doing it' : esc(nameOf(t.from)) + ' asked you') : 'You';
   const open = metaOpen === t.id && !t.done;
-  const meta = open ? '<div class="tmeta"><label><span>When</span><select data-f="when">' + WHEN.map(([k, , l]) => '<option value="' + k + '"' + (w === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' + (w === 'date' ? '<label><span>Date</span><input type="date" data-f="deadline" value="' + esc(t.deadline || '') + '" min="' + today() + '"></label>' : '') + whoSel + '</div>' : '';
+  const meta = open ? '<div class="tmeta"><label><span>When</span><select data-f="when">' + WHEN.map(([k, , l]) => '<option value="' + k + '"' + (w === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' + (w === 'date' ? '<label><span>Date</span><input type="date" data-f="deadline" value="' + esc(t.deadline || '') + '" min="' + today() + '"></label>' : '') + (whoSel || (t.from === me ? '<p class="tmh">To hand this to someone, invite them to a <a href="#family" data-act="close">group</a> first. For one step, tap ⋯ on it and type any name.</p>' : '')) + '</div>' : '';
   return '<div class="thead">' + waffle(t, 40) + '<div class="thx"><input class="tt" data-f="title" value="' + esc(t.title) + '" aria-label="Task name"><button class="tsub' + (open ? ' on' : '') + '" data-act="tmeta"' + (t.done ? ' disabled' : '') + '>' + esc(wl) + ' · ' + wh + (t.done ? '' : ' <i>' + (open ? '▴' : '▾') + '</i>') + '</button></div>' +
     '<button class="tfin' + (t.done ? ' on' : '') + '" data-act="' + (t.done ? 'reopen' : 'finish') + '" aria-label="' + (t.done ? 'Reopen task' : 'Mark the whole task done') + '" title="' + (t.done ? 'Reopen' : 'Whole task done') + '"></button></div>' + meta;
 }
@@ -1198,19 +1198,33 @@ function stepRow(t, s, i, c) {
   }
   const earlier = t.steps.slice(0, t.steps.indexOf(s)).filter(x => !isAuto(t, x));
   const opts = open ? '<div class="sopt">' +
-    '<label>Date <input type="date" data-sf="at" value="' + esc(s.at || '') + '"></label>' +
+    schedBtn('at:' + s.id, s.at, 'On') +
     (earlier.length ? '<label>Starts <select data-sf="after"><option value="">Any time</option>' + earlier.map(x => '<option value="' + esc(x.id) + '"' + (s.after === x.id ? ' selected' : '') + '>After “' + esc(stepLabel(x)) + '”</option>').join('') + '</select></label>' : '') +
     '<button class="kind' + (s.kind === 'wait' ? ' wt' : '') + '" data-act="kind">' + (s.kind === 'wait' ? 'Waiting on someone' : 'To do') + '</button>' +
-    (s.kind === 'wait' ? '<label>follow up <input type="date" data-sf="followUp" value="' + esc(s.followUp || '') + '"></label>' : '') +
+    (s.kind === 'wait' ? schedBtn('fu:' + s.id, s.followUp, 'Follow up') : '') +
     '<label class="whof">' + avatar(whoOf(t, s), ' sm') + '<input data-sf="who" list="whoList" value="' + esc(s.who ? whoLabel(whoOf(t, s)) : '') + '" placeholder="' + esc(whoLabel(t.to)) + '" aria-label="Who is responsible for this step"></label>' +
     '<button class="sdel" data-act="del">Delete step</button></div>' : '';
   return '<div class="srow' + (s === c ? ' cur' : '') + (s.done ? ' dn' : '') + (lock ? ' lk' : '') + (dep ? ' dep' : '') + '" data-sid="' + esc(s.id) + '"><input type="checkbox" data-act="chk" ' + (s.done ? 'checked' : '') + (lock ? ' disabled title="Waiting for “' + esc(stepLabel(dep)) + '”"' : '') + ' aria-label="Done"><div><input class="stx" data-sf="text" value="' + esc(s.text) + '" aria-label="Step ' + (i + 1) + '">' + (chips.length ? '<div class="schips">' + chips.join('') + '</div>' : '') + opts + '</div><div class="sbtn">' + (s.done ? '<button data-act="del" aria-label="Delete step">✕</button>' : '<button data-act="sopen" aria-label="Step options" class="' + (open ? 'on' : '') + '">⋯</button>') + '</div></div>';
 }
 const LOCKI = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+// One "Schedule" choice everywhere in the steps: Today / Tomorrow / In 3 days / Next week / a date
+let schedOpen = null;
+const SCHED = [['Today', 0], ['Tomorrow', 1], ['In 3 days', 3], ['Next week', 7]];
+function schedBtn(key, val, label) {
+  const open = schedOpen === key;
+  return '<button type="button" class="aot sch' + (val ? ' on' : '') + (open ? ' op' : '') + '" data-act="schopen" data-k="' + esc(key) + '">' + CALI + esc(val ? label + ' ' + fmt(val) : label === 'Follow up' ? 'Follow up' : 'Schedule') + '</button>' +
+    (open ? '<div class="menu smenu">' + SCHED.map(([l, d]) => '<button type="button" class="btn sm" data-act="sset" data-k="' + esc(key) + '" data-d="' + d + '">' + l + '</button>').join('') + '<label class="btn sm pick">Pick a date<input type="date" data-sk="' + esc(key) + '" min="' + today() + '"></label>' + (val ? '<button type="button" class="btn sm ghost" data-act="sset" data-k="' + esc(key) + '" data-d="x">No date</button>' : '') + '</div>' : '');
+}
+function schedSet(key, v) {
+  schedOpen = null;
+  if (key === 'add') { addAt = v || ''; renderSheet(); return setTimeout(() => $('#sheet [name=s]')?.focus(), 0); }
+  const [f, sid] = key.split(':');
+  sheetEdit(x => { const st = x.steps.find(y => y.id === sid); if (!st) return; if (f === 'fu') st.followUp = v; else { st.at = v; log(x, v ? st.text + ': set for ' + fmt(v) : st.text + ': date cleared'); } }, true);
+}
 // Add a step: optional date, and "after the last step" so it waits for it
 function addStepForm(t) {
   const last = [...t.steps].reverse().find(x => !x.done && !isAuto(t, x));
-  return '<form class="addst" data-form="addst"><input name="s" placeholder="＋ Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><div class="addopt"><label class="aot' + (addAt ? ' on' : '') + '">' + (addAt ? 'On ' + esc(fmt(addAt)) : 'Pick a date') + '<input type="date" id="addAt" value="' + esc(addAt) + '" min="' + today() + '" aria-label="Date for the new step"></label>' + (last ? '<button type="button" class="aot' + (addAfter ? ' on' : '') + '" data-act="addafter">' + LOCKI + (addAfter ? 'After “' + esc(stepLabel(last)) + '”' : 'Only after the last step') + '</button>' : '') + '</div>';
+  return '<form class="addst" data-form="addst"><input name="s" placeholder="＋ Add a step" aria-label="Add a step"><button class="btn" type="submit">Add</button></form><div class="addopt">' + schedBtn('add', addAt, 'On') + (last ? '<button type="button" class="aot' + (addAfter ? ' on' : '') + '" data-act="addafter">' + LOCKI + (addAfter ? 'After “' + esc(stepLabel(last)) + '”' : 'Only after the last step') + '</button>' : '') + '</div>';
 }
 // Small buttons under the steps: reschedule, and follow-up choices while waiting on someone
 function stepActs(t) {
@@ -1218,10 +1232,9 @@ function stepActs(t) {
   const c = cur(t), b = [];
   if (asked(t)) b.push('<button class="tsm" data-act="poke">Nudge ' + esc(nameOf(t.to)) + '</button>');
   if (c && c.kind === 'wait' && !asked(t)) b.push('<button class="tsm" data-act="nudge">I followed up</button><button class="tsm" data-act="takeover">I’ll take it over</button>');
-  if (!asked(t)) b.push('<button class="tsm" data-act="later">Reschedule</button>');
   if (snoozed(t)) b.push('<button class="tsm" data-act="unsz">Bring back now</button>');
   const T = today(), menu = menuId === t.id ? '<div class="menu"><button class="btn sm" data-act="sz" data-d="1">Tomorrow</button><button class="btn sm" data-act="sz" data-d="3">In 3 days</button><button class="btn sm" data-act="sz" data-d="7">Next week</button><input type="date" data-act="szd" aria-label="Pick a date" min="' + addDays(T, 1) + '"></div>' : '';
-  return '<div class="tsms">' + b.join('') + '</div>' + menu;
+  return (b.length ? '<div class="tsms">' + b.join('') + '</div>' : '') + menu;
 }
 // Top of a task's details: its icon, a progress ring and how long the chain has been going
 // When: Today (urgent), On a date, or Anytime. One tap to switch.
@@ -1410,6 +1423,8 @@ document.addEventListener('click', async e => {
     case 'calmake': return calMake();
     case 'tour': closeSheet(); return tourStart();
     case 'mtab': return openSheet('_more');
+    case 'schopen': schedOpen = schedOpen === b.dataset.k ? null : b.dataset.k; return renderSheet();
+    case 'sset': return schedSet(b.dataset.k, b.dataset.d === 'x' ? null : addDays(today(), +b.dataset.d));
     case 'sopen': stepOpen = stepOpen === sid ? null : sid; return renderSheet();
     case 'addafter': addAfter = !addAfter; renderSheet(); return setTimeout(() => $('#sheet [name=s]')?.focus(), 0);
     case 'tmeta': metaOpen = metaOpen === t?.id ? null : t?.id; return renderSheet();
@@ -1445,6 +1460,7 @@ document.addEventListener('change', async e => {
   if (el.dataset.act === 'szd' && el.value) { const t = tasks.get(el.closest('[data-id]')?.dataset.id || openId); return snoozeTo(t, el.value); }
   if (el.dataset.af) { const i = +el.closest('[data-ai]').dataset.ai, old = myAreas[i].n, n = el.value.trim().slice(0, 24); if (!n || n === old) return; myAreas[i].n = n; saveAreas(); for (const x of tasks.values()) if (x.area === old) { x.area = n; persist(x, true); } if (menuArea === old) menuArea = n; render(); return; }
   if (!openId || openId[0] === '_') return;
+  if (el.dataset.sk) { if (okDate(el.value)) schedSet(el.dataset.sk, el.value); return; }
   if (el.id === 'addAt') { addAt = okDate(el.value) ? el.value : ''; renderSheet(); setTimeout(() => $('#sheet [name=s]')?.focus(), 0); return; }
   if (el.dataset.f === 'when') { const t = tasks.get(openId); if (t) setWhen(t, el.value); return; }
   if (el.dataset.f === 'to') { sheetEdit(x => { x.to = el.value; log(x, el.value === me ? 'Took this back' : 'Asked ' + nameOf(el.value) + ' to do this'); }); render(); return; }
@@ -1655,4 +1671,4 @@ async function start(s) {
   sb.auth.onAuthStateChange((ev, s2) => { if (s2) { session = s2; if (!me) setTimeout(() => { if (!me) start(s2); }, 0); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();
-document.addEventListener('click', e => { const d = e.target.closest('.aot input[type=date]'); if (d) { try { d.showPicker(); } catch {} } });
+document.addEventListener('click', e => { const d = e.target.closest('.aot input[type=date], .pick input[type=date]'); if (d) { try { d.showPicker(); } catch {} } });
