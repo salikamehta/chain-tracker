@@ -1584,6 +1584,12 @@ label.aot.on{border-color:#fcd34d;color:#b45309;background:color-mix(in srgb,#f5
 .pform label{display:grid;gap:4px;font-size:12.5px;color:var(--mute)}
 .pform input{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font:inherit;font-size:15px;color:var(--ink,inherit)}
 .authl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px}
+.sentbox{margin-top:18px;padding:22px 18px;border:1px solid var(--line);border-radius:18px;background:var(--card,#fff);display:grid;gap:10px;justify-items:center;text-align:center}
+.sentbox .sentic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:var(--accsoft);color:var(--acc)}
+.sentbox h2{margin:0;font-family:Fraunces,Georgia,serif;font-size:22px}
+.sentbox p{margin:0;color:var(--ink,inherit);line-height:1.5}
+.sentbox p small{color:var(--mute)}
+.sentbox .btn{width:100%}
 
 .pv{background:var(--faint);color:var(--mute);font-size:13px;padding:8px max(16px,4vw);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pv button{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:6px 0}
 </style>
@@ -1602,6 +1608,13 @@ label.aot.on{border-color:#fcd34d;color:#b45309;background:color-mix(in srgb,#f5
       <button class="btn go big" type="submit" id="emailBtn">Sign in</button>
       <div class="authl"><button class="lnk" type="button" id="pwToggle">New here? Create an account</button><button class="lnk quiet" type="button" id="forgot">Forgot password?</button></div>
     </form>
+    <div id="sentBox" class="sentbox" hidden role="status">
+      <div class="sentic" aria-hidden="true">✉</div>
+      <h2>Check your email</h2>
+      <p id="sentTxt"></p>
+      <button class="btn big" type="button" id="sentResend">Send the email again</button>
+      <button class="lnk" type="button" id="sentBack">Back to sign in</button>
+    </div>
     <form id="codeForm" class="eform" hidden>
       <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6-digit code from the email" aria-label="Sign-in code" data-nomic="1">
       <button class="btn go big" type="submit">Sign in with code</button>
@@ -3629,27 +3642,36 @@ async function pwSave(v) {
 
 /* ---------- first-time tour, led by Toffee ---------- */
 const TOUR = [
-  [null, 'Welcome to Waffle', 'I’m Toffee. I run the café. Every task you finish is a waffle served. Six quick stops and you’re set.'],
-  ['#addBtn', 'Add anything', 'Tap Add and type the task in one line. Then pick When (amber), Who (violet) and, if you like, a Category (teal). That’s it.'],
-  ['.plate3', 'Today’s plate', 'What needs you today sits here. Tap the circle when you’ve done the step on show. I’ll ask what comes next.'],
-  ['.minis a[href="#waiting"]', 'Waiting', 'Someone else doing it? Pick “Someone else” when you add it. It waits here, and on the check-in day I’ll ask you if it’s done.'],
-  ['.hwfs2, .hempty', 'Habits', 'Each habit is a little waffle for this week. Log today, or tap a day you forgot. Month shows the full calendar.'],
-  ['#btabs a[href="#family"]', 'Groups', 'Make groups for family, flatmates or work. Invite people with a link, ask each other to do things, and both of you see every step.'],
-  ['.srvd', 'The café', 'Finished tasks are waffles served. They unlock toppings and new chapters of the café story. Tap me any time for help.'],
+  [null, 'Hi, I’m Toffee', 'Not long ago I had an empty café on a quiet street, one waffle iron that coughs, and a big idea: every time you finish something, I make you a waffle. It’s been a bit quiet in here. Shall I show you round?'],
+  ['#addBtn', 'Add a task', 'One line is enough. Then pick When, Who and, if you like, a Category. Anything you don’t give a day goes to Anytime, so Today stays short and honest. Tap the mic in any box to speak instead of typing.'],
+  ['.plate3', 'Today’s plate', 'Only what needs you today. Each task shows its next small step, not the whole mountain. Tick the step and I’ll ask what comes next. Big things get done one square at a time.'],
+  ['.pnext, .ovr, .plate3', 'Inside a task', 'Tap any task. The little waffle fills a square per step. Add steps, give one a day with Schedule, or say a step can only start after another. The tick at the top right finishes the whole thing.'],
+  ['.minis a[href="#waiting"], #tabs a[href="#waiting"]', 'Waiting on someone', 'When someone else is doing it, choose Someone else and a check-in day. It sits here, out of your way, and on that day I’ll ask: done, nudged, or will you take it over? Nothing quietly goes stale.'],
+  ['.hwfs2, .hslim, .hempty', 'Habits', 'Each habit is a small waffle for this week. Streaks count weeks you hit your goal, so one missed day never wipes out your progress. Tap a day you forgot to fill it in.'],
+  ['#btabs a[href="#family"], #tabs a[href="#family"]', 'Groups and People', 'Share tasks with a group and you both see every step. People who aren’t on Waffle can still be given things: save their WhatsApp number and remind them in one tap.'],
+  ['#btabs a[href="#menu"], #tabs a[href="#menu"]', 'Menu', 'Your tasks sorted by your own categories. You name them; nothing is guessed for you.'],
+  ['.srvd, #btabs a[href="#cafe"], #tabs a[href="#cafe"]', 'The café', 'Every finished task is a waffle served. Waffles unlock toppings, fix up the café, and bring in regulars, starting with Mrs Hedgehog, who counts her blueberries. Each one is a new chapter.'],
+  ['#buddy', 'That’s me', 'Tap me whenever you’re stuck. I’ll be here, by the iron. Go on, finish one small thing. The first waffle’s on the house.'],
 ];
 let tourI = -1;
 function tourStart() { if (view !== 'home') location.hash = 'home'; closeSheet?.(); tourI = 0; setTimeout(tourShow, 250); }
 function tourEnd() { tourI = -1; $('#tour')?.remove(); try { localStorage.setItem('waffle.tour', '1'); } catch {} }
 function tourShow() {
   let el = $('#tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
-  const [sel, h, txt] = TOUR[tourI], tgt = sel && [...document.querySelectorAll(sel)].find(x => x.getBoundingClientRect().width);
+  const [sel, h, txt] = TOUR[tourI], tgt = sel && sel.split(',').map(q => [...document.querySelectorAll(q)].find(x => x.getBoundingClientRect().width)).find(Boolean);
   if (tgt) tgt.scrollIntoView({ block: 'center', behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
-  const r = tgt?.getBoundingClientRect(), pad = 8, last = tourI === TOUR.length - 1;
+  const r0 = tgt?.getBoundingClientRect(), pad = 8, last = tourI === TOUR.length - 1;
+  // tall targets (a long habit list): spotlight the top part only, so the card still fits
+  const r = r0 && { top: r0.top, left: r0.left, width: r0.width, height: Math.min(r0.height, innerHeight * 0.3), get bottom() { return this.top + this.height; } };
   const hole = r ? '<div class="thole" style="top:' + (r.top - pad) + 'px;left:' + (r.left - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + (r.height + pad * 2) + 'px"></div>' : '<div class="thole none"></div>';
   const below = r && r.top + r.height / 2 < innerHeight / 2;
   const pos = !r ? 'top:50%;transform:translate(-50%,-50%)' : below ? 'top:' + Math.min(r.bottom + 18, innerHeight - 240) + 'px' : 'bottom:' + Math.min(innerHeight - r.top + 18, innerHeight - 240) + 'px';
   el.innerHTML = hole + '<div class="tcard" style="' + pos + '"><div class="tbear" aria-hidden="true">' + PAL_FACE + '</div><div class="tbody"><small>' + (tourI + 1) + ' of ' + TOUR.length + '</small><h3>' + esc(h) + '</h3><p>' + esc(txt) + '</p>' +
     '<div class="tdots">' + TOUR.map((_, i) => '<i class="' + (i === tourI ? 'on' : '') + '"></i>').join('') + '</div><div class="tacts"><button class="lnk quiet" data-tour="skip">Skip tour</button><span></span>' + (tourI ? '<button class="btn sm ghost" data-tour="back">Back</button>' : '') + '<button class="btn sm go" data-tour="next">' + (last ? 'Let’s go' : 'Next') + '</button></div></div></div>';
+  // keep the card on screen and off the spotlight: put it on whichever side has more room
+  const card = el.querySelector('.tcard'), ch = card.getBoundingClientRect().height;
+  if (r) { const up = r.top - pad - 12, down = innerHeight - r.bottom - pad - 12; card.style.transform = ''; card.style.bottom = 'auto';
+    card.style.top = (down >= ch || down >= up ? Math.min(r.bottom + pad + 12, innerHeight - ch - 8) : Math.max(8, r.top - pad - 12 - ch)) + 'px'; }
   el.querySelector('[data-tour=next]').focus();
 }
 const PAL_FACE = '<svg viewBox="0 0 40 40"><circle cx="9" cy="10" r="6" fill="#a8692e"/><circle cx="31" cy="10" r="6" fill="#a8692e"/><circle cx="9" cy="10" r="3" fill="#e9b98a"/><circle cx="31" cy="10" r="3" fill="#e9b98a"/><circle cx="20" cy="22" r="15" fill="#b87736"/><ellipse cx="20" cy="27" rx="7" ry="5.5" fill="#ecc79c"/><circle cx="14.5" cy="19" r="1.8" fill="#2b1a0e"/><circle cx="25.5" cy="19" r="1.8" fill="#2b1a0e"/><ellipse cx="20" cy="24.5" rx="2.4" ry="1.7" fill="#2b1a0e"/><path d="M17.5 28.5q2.5 2 5 0" stroke="#2b1a0e" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>';
@@ -3723,17 +3745,30 @@ function showAuth() {
   pwMode(); $('#pwToggle').onclick = () => { signUp = !signUp; pwMode(); $('#authMsg').textContent = ''; $('#emailForm').email.focus(); };
   $('#forgot').onclick = async () => { const email = $('#emailForm').email.value.trim(); if (!email) { $('#authMsg').textContent = 'Type your email first, then tap Forgot password.'; return $('#emailForm').email.focus(); }
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo, shouldCreateUser: false } }); if (error) { $('#authMsg').textContent = /not found|signups/i.test(error.message) ? 'No account with that email yet. Tap “New here? Create an account”.' : error.message; return; }
-    $('#authMsg').textContent = 'We emailed you a sign-in link. Once you’re in, set a new password in Settings.'; $('#codeForm').hidden = false; $('#codeForm').dataset.email = email; };
-  $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim(), password = e.target.pw.value; $('#authMsg').textContent = '';
-    if (signUp) {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, data: { has_pw: true } } });
-      if (error) { $('#authMsg').textContent = /registered|exists/i.test(error.message) ? 'You already have an account. Sign in, or tap Forgot password.' : error.message; return; }
-      if (data.user && !data.user.identities?.length) { signUp = false; pwMode(); $('#authMsg').textContent = 'You already have an account. Sign in, or tap Forgot password.'; return; }
-      if (!data.session) $('#authMsg').textContent = 'Almost there: we sent you an email. Tap the link in it to confirm, then sign in here with your email and password.';
-      return;
-    }
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) $('#authMsg').textContent = /confirm/i.test(error.message) ? 'Please confirm your email first: tap the link we sent you.' : /invalid/i.test(error.message) ? 'Email or password doesn’t match. Never set a password? Tap Forgot password.' : error.message; };
+    showSent(email, 'reset'); };
+  // After sign-up (or a forgotten password) the form is swapped for a clear "Check your email" panel
+  let sentTo = null, sentKind = null;
+  const showSent = (email, kind) => { sentTo = email; sentKind = kind; $('#emailForm').hidden = true; $('#authMsg').textContent = ''; $('#sentBox').hidden = false;
+    $('#sentTxt').innerHTML = kind === 'signup' ? 'We sent a confirmation link to <b>' + esc(email) + '</b>. Tap it to confirm your account, then sign in here with your email and password.<br><small>Not there? Check Spam or Promotions.</small>' : 'We sent a sign-in link to <b>' + esc(email) + '</b>. Tap it to sign in, then set a new password in Settings.<br><small>Not there? Check Spam or Promotions.</small>'; };
+  $('#sentBack').onclick = () => { $('#sentBox').hidden = true; $('#emailForm').hidden = false; signUp = false; pwMode(); $('#authMsg').textContent = ''; };
+  $('#sentResend').onclick = async () => { const b = $('#sentResend'); b.disabled = true; b.textContent = 'Sending…';
+    const { error } = sentKind === 'signup' ? await sb.auth.resend({ type: 'signup', email: sentTo, options: { emailRedirectTo: redirectTo } }) : await sb.auth.signInWithOtp({ email: sentTo, options: { emailRedirectTo: redirectTo, shouldCreateUser: false } });
+    b.textContent = error ? (/rate|seconds/i.test(error.message) ? 'Please wait a minute, then try again' : error.message) : 'Sent again'; setTimeout(() => { b.disabled = false; b.textContent = 'Send the email again'; }, 30000); };
+  $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim(), password = e.target.pw.value, btn = $('#emailBtn'), label = btn.textContent; $('#authMsg').textContent = '';
+    btn.disabled = true; btn.textContent = signUp ? 'Creating your account…' : 'Signing in…';
+    try {
+      if (signUp) {
+        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, data: { has_pw: true } } });
+        if (error) { $('#authMsg').textContent = /registered|exists/i.test(error.message) ? 'You already have an account. Sign in, or tap Forgot password.' : /rate/i.test(error.message) ? 'Too many emails just now. Please try again in a few minutes.' : error.message; return; }
+        if (data.user && !data.user.identities?.length) { signUp = false; pwMode(); $('#authMsg').textContent = 'You already have an account. Sign in, or tap Forgot password.'; return; }
+        if (!data.session) showSent(email, 'signup');
+        return;
+      }
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) { if (/confirm/i.test(error.message)) return showSent(email, 'signup'); $('#authMsg').textContent = /invalid/i.test(error.message) ? 'Email or password doesn’t match. Never set a password? Tap Forgot password.' : error.message; }
+    } catch (err) { $('#authMsg').textContent = 'Couldn’t reach Waffle. Check your connection and try again.'; }
+    finally { btn.disabled = false; btn.textContent = label; }
+  };
   $('#codeForm').onsubmit = async e => { e.preventDefault(); const f = e.target, token = f.code.value.replace(/\D/g, ''); if (token.length < 6) { $('#authMsg').textContent = 'The code has 6 digits.'; return; } const { error } = await sb.auth.verifyOtp({ email: f.dataset.email, token, type: 'email' }); if (error) $('#authMsg').textContent = /expired|invalid/i.test(error.message) ? 'That code didn’t work or has expired. Send a new email and use the newest code.' : error.message; };
   $('#phoneForm').onsubmit = async e => {
     e.preventDefault(); const f = e.target;

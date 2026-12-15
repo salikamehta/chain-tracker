@@ -1616,27 +1616,36 @@ async function pwSave(v) {
 
 /* ---------- first-time tour, led by Toffee ---------- */
 const TOUR = [
-  [null, 'Welcome to Waffle', 'I’m Toffee. I run the café. Every task you finish is a waffle served. Six quick stops and you’re set.'],
-  ['#addBtn', 'Add anything', 'Tap Add and type the task in one line. Then pick When (amber), Who (violet) and, if you like, a Category (teal). That’s it.'],
-  ['.plate3', 'Today’s plate', 'What needs you today sits here. Tap the circle when you’ve done the step on show. I’ll ask what comes next.'],
-  ['.minis a[href="#waiting"]', 'Waiting', 'Someone else doing it? Pick “Someone else” when you add it. It waits here, and on the check-in day I’ll ask you if it’s done.'],
-  ['.hwfs2, .hempty', 'Habits', 'Each habit is a little waffle for this week. Log today, or tap a day you forgot. Month shows the full calendar.'],
-  ['#btabs a[href="#family"]', 'Groups', 'Make groups for family, flatmates or work. Invite people with a link, ask each other to do things, and both of you see every step.'],
-  ['.srvd', 'The café', 'Finished tasks are waffles served. They unlock toppings and new chapters of the café story. Tap me any time for help.'],
+  [null, 'Hi, I’m Toffee', 'Not long ago I had an empty café on a quiet street, one waffle iron that coughs, and a big idea: every time you finish something, I make you a waffle. It’s been a bit quiet in here. Shall I show you round?'],
+  ['#addBtn', 'Add a task', 'One line is enough. Then pick When, Who and, if you like, a Category. Anything you don’t give a day goes to Anytime, so Today stays short and honest. Tap the mic in any box to speak instead of typing.'],
+  ['.plate3', 'Today’s plate', 'Only what needs you today. Each task shows its next small step, not the whole mountain. Tick the step and I’ll ask what comes next. Big things get done one square at a time.'],
+  ['.pnext, .ovr, .plate3', 'Inside a task', 'Tap any task. The little waffle fills a square per step. Add steps, give one a day with Schedule, or say a step can only start after another. The tick at the top right finishes the whole thing.'],
+  ['.minis a[href="#waiting"], #tabs a[href="#waiting"]', 'Waiting on someone', 'When someone else is doing it, choose Someone else and a check-in day. It sits here, out of your way, and on that day I’ll ask: done, nudged, or will you take it over? Nothing quietly goes stale.'],
+  ['.hwfs2, .hslim, .hempty', 'Habits', 'Each habit is a small waffle for this week. Streaks count weeks you hit your goal, so one missed day never wipes out your progress. Tap a day you forgot to fill it in.'],
+  ['#btabs a[href="#family"], #tabs a[href="#family"]', 'Groups and People', 'Share tasks with a group and you both see every step. People who aren’t on Waffle can still be given things: save their WhatsApp number and remind them in one tap.'],
+  ['#btabs a[href="#menu"], #tabs a[href="#menu"]', 'Menu', 'Your tasks sorted by your own categories. You name them; nothing is guessed for you.'],
+  ['.srvd, #btabs a[href="#cafe"], #tabs a[href="#cafe"]', 'The café', 'Every finished task is a waffle served. Waffles unlock toppings, fix up the café, and bring in regulars, starting with Mrs Hedgehog, who counts her blueberries. Each one is a new chapter.'],
+  ['#buddy', 'That’s me', 'Tap me whenever you’re stuck. I’ll be here, by the iron. Go on, finish one small thing. The first waffle’s on the house.'],
 ];
 let tourI = -1;
 function tourStart() { if (view !== 'home') location.hash = 'home'; closeSheet?.(); tourI = 0; setTimeout(tourShow, 250); }
 function tourEnd() { tourI = -1; $('#tour')?.remove(); try { localStorage.setItem('waffle.tour', '1'); } catch {} }
 function tourShow() {
   let el = $('#tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
-  const [sel, h, txt] = TOUR[tourI], tgt = sel && [...document.querySelectorAll(sel)].find(x => x.getBoundingClientRect().width);
+  const [sel, h, txt] = TOUR[tourI], tgt = sel && sel.split(',').map(q => [...document.querySelectorAll(q)].find(x => x.getBoundingClientRect().width)).find(Boolean);
   if (tgt) tgt.scrollIntoView({ block: 'center', behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
-  const r = tgt?.getBoundingClientRect(), pad = 8, last = tourI === TOUR.length - 1;
+  const r0 = tgt?.getBoundingClientRect(), pad = 8, last = tourI === TOUR.length - 1;
+  // tall targets (a long habit list): spotlight the top part only, so the card still fits
+  const r = r0 && { top: r0.top, left: r0.left, width: r0.width, height: Math.min(r0.height, innerHeight * 0.3), get bottom() { return this.top + this.height; } };
   const hole = r ? '<div class="thole" style="top:' + (r.top - pad) + 'px;left:' + (r.left - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + (r.height + pad * 2) + 'px"></div>' : '<div class="thole none"></div>';
   const below = r && r.top + r.height / 2 < innerHeight / 2;
   const pos = !r ? 'top:50%;transform:translate(-50%,-50%)' : below ? 'top:' + Math.min(r.bottom + 18, innerHeight - 240) + 'px' : 'bottom:' + Math.min(innerHeight - r.top + 18, innerHeight - 240) + 'px';
   el.innerHTML = hole + '<div class="tcard" style="' + pos + '"><div class="tbear" aria-hidden="true">' + PAL_FACE + '</div><div class="tbody"><small>' + (tourI + 1) + ' of ' + TOUR.length + '</small><h3>' + esc(h) + '</h3><p>' + esc(txt) + '</p>' +
     '<div class="tdots">' + TOUR.map((_, i) => '<i class="' + (i === tourI ? 'on' : '') + '"></i>').join('') + '</div><div class="tacts"><button class="lnk quiet" data-tour="skip">Skip tour</button><span></span>' + (tourI ? '<button class="btn sm ghost" data-tour="back">Back</button>' : '') + '<button class="btn sm go" data-tour="next">' + (last ? 'Let’s go' : 'Next') + '</button></div></div></div>';
+  // keep the card on screen and off the spotlight: put it on whichever side has more room
+  const card = el.querySelector('.tcard'), ch = card.getBoundingClientRect().height;
+  if (r) { const up = r.top - pad - 12, down = innerHeight - r.bottom - pad - 12; card.style.transform = ''; card.style.bottom = 'auto';
+    card.style.top = (down >= ch || down >= up ? Math.min(r.bottom + pad + 12, innerHeight - ch - 8) : Math.max(8, r.top - pad - 12 - ch)) + 'px'; }
   el.querySelector('[data-tour=next]').focus();
 }
 const PAL_FACE = '<svg viewBox="0 0 40 40"><circle cx="9" cy="10" r="6" fill="#a8692e"/><circle cx="31" cy="10" r="6" fill="#a8692e"/><circle cx="9" cy="10" r="3" fill="#e9b98a"/><circle cx="31" cy="10" r="3" fill="#e9b98a"/><circle cx="20" cy="22" r="15" fill="#b87736"/><ellipse cx="20" cy="27" rx="7" ry="5.5" fill="#ecc79c"/><circle cx="14.5" cy="19" r="1.8" fill="#2b1a0e"/><circle cx="25.5" cy="19" r="1.8" fill="#2b1a0e"/><ellipse cx="20" cy="24.5" rx="2.4" ry="1.7" fill="#2b1a0e"/><path d="M17.5 28.5q2.5 2 5 0" stroke="#2b1a0e" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>';
