@@ -1569,3 +1569,4 @@ label.aot.on{border-color:#fcd34d;color:#b45309;background:color-mix(in srgb,#f5
 .pform{display:grid;gap:10px;margin-top:4px}
 .pform label{display:grid;gap:4px;font-size:12.5px;color:var(--mute)}
 .pform input{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font:inherit;font-size:15px;color:var(--ink,inherit)}
+.authl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px}

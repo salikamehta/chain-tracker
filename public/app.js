@@ -502,10 +502,10 @@ function renderHome() {
   // 3. habits as waffle stacks, 4. what's in the oven
   const chains = act.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
   const cards = chains.length ? '<h3 class="sh rise"' + rise() + '>In the oven <a href="#all">All ' + act.length + '</a></h3><div class="chains rise"' + rise() + '>' + chains.map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length; return '<button class="ccard" data-id="' + esc(t.id) + '" data-act="open" style="--h:' + catOf(t)[1] + '"><span class="ctop">' + waffle(t, 46) + '<em class="cnt">' + nd + '/' + n + '</em></span><span class="ctitle">' + esc(t.title) + '</span></button>'; }).join('') + '</div>' : '';
-  if (!isWide()) return pwNudge() + minis + plate(rise(), true) + brunchCard(false) + renderHabits() + cards;
+  if (!isWide()) return minis + plate(rise(), true) + brunchCard(false) + renderHabits() + cards;
   // Wide screens: calm two columns. Counts already sit in the sidebar. In the oven is a slim list, habits are one line each.
   const oven = chains.length ? '<h3 class="sh">In the oven <a href="#all">All ' + act.length + '</a></h3><div class="oven">' + chains.slice(0, 5).map(t => { const n = t.steps.length, nd = t.steps.filter(x => x.done).length, c = cur(t); return '<div class="ovr" data-id="' + esc(t.id) + '" data-act="open" role="button" tabindex="0"><div class="ovt"><b>' + esc(t.title) + '</b>' + (c && !isAuto(t, c) ? '<span>' + esc(c.text) + '</span>' : '') + '</div><div class="ovp"><i style="width:' + Math.round(nd / Math.max(1, n) * 100) + '%"></i></div><em>' + nd + '/' + n + '</em></div>'; }).join('') + '</div>' : '';
-  return pwNudge() + '<div class="hgrid"><div class="hcol">' + plate('', true) + brunchCard(false) + habitsSlim() + '</div><div class="hcol">' + oven + '</div></div>';
+  return '<div class="hgrid"><div class="hcol">' + plate('', true) + brunchCard(false) + habitsSlim() + '</div><div class="hcol">' + oven + '</div></div>';
 }
 const isWide = () => matchMedia('(min-width:1100px)').matches;
 matchMedia('(min-width:1100px)').addEventListener?.('change', () => { if (view === 'home') render(); });
@@ -1225,7 +1225,7 @@ function renderSettings() {
     '<h2>Meetings from Google Calendar</h2>' + gcalBox() +
     '<h2>Show Waffle in Google Calendar</h2>' + calBox() +
     '<h2>Bring in your old tracker</h2><p class="meta">Pick the file Claude made from your earlier tracker (old-tracker.json). Each task comes in once.</p><label class="btn sm file">Choose file<input type="file" accept=".json,application/json" id="oldImp" hidden></label>' +
-    '<h2>Password</h2><p class="meta">' + (hasPw() ? 'You have a password. Use it with your email to sign in on any device.' : 'Set one to sign in on other devices with your email and password, no link needed.') + '</p>' + pwForm(hasPw() ? 'Change password' : 'Set password') +
+    '<h2>Password</h2><p class="meta">' + (hasPw() ? 'Sign in anywhere with your email and this password. You can change it here.' : 'Set one so you can sign in anywhere with your email and password.') + '</p>' + pwForm(hasPw() ? 'Change password' : 'Set password') +
     '<h2>Tour</h2><p class="meta">A one-minute walk round Waffle with Toffee.</p><div class="acts"><button class="btn sm" data-act="tour">Show me around again</button></div>' +
     '<h2>Install on your phone</h2><p class="meta">iPhone: open this page in Safari, tap Share, then “Add to Home Screen”. Android: open the Chrome menu and tap “Install app”.</p>' +
     '<div class="acts"><button class="btn" data-act="signout">Sign out</button></div>';
@@ -1606,11 +1606,6 @@ function renderMoreSheet() {
 /* ---------- password, so a second device doesn't need the email link ---------- */
 const hasPw = () => !!session?.user?.user_metadata?.has_pw;
 const pwForm = label => '<form class="pwf" data-form="pw"><input type="password" name="s" minlength="8" required placeholder="At least 8 characters" autocomplete="new-password" aria-label="New password" data-nomic="1"><button class="btn sm go" type="submit">' + label + '</button></form>';
-function pwNudge() {
-  let off = false; try { off = !!localStorage.getItem('waffle.pwnudge'); } catch {}
-  if (hasPw() || off) return '';
-  return '<div class="pwn"><div><b>Sign in on your laptop too</b><span>Set a password now. Next time, on any device, sign in with your email and this password.</span></div>' + pwForm('Save') + '<button class="lnk quiet" data-act="pwlater">Not now</button></div>';
-}
 async function pwSave(v) {
   if (v.length < 8) return showToast('Use at least 8 characters');
   const { data, error } = await sb.auth.updateUser({ password: v, data: { has_pw: true } });
@@ -1709,14 +1704,23 @@ function showAuth() {
   $('#google').hidden = !cfg.googleAuth; $('.or').hidden = !cfg.googleAuth;
   const redirectTo = location.origin + '/';
   $('#google').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
-  // The email has a link and a code. The link signs in whichever device opens it, so on a laptop you can type the code instead.
-  // Password sign-in, for anyone who set one after their first email-link sign-in
-  let usePw = localStorage.getItem('waffle.pw') === '1';
-  const pwMode = () => { const f = $('#emailForm'); f.pw.hidden = !usePw; f.pw.required = usePw; $('#emailBtn').textContent = usePw ? 'Sign in' : 'Email me a sign-in link'; $('#pwToggle').textContent = usePw ? 'Email me a link instead' : 'I have a password'; $('#emailBtn').classList.toggle('go', usePw); };
-  pwMode(); $('#pwToggle').onclick = () => { usePw = !usePw; pwMode(); $('#authMsg').textContent = ''; (usePw ? $('#emailForm').pw : $('#emailForm').email).focus(); };
-  $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim();
-    if (usePw) { const { error } = await sb.auth.signInWithPassword({ email, password: e.target.pw.value }); if (error) $('#authMsg').textContent = /invalid/i.test(error.message) ? 'Email or password doesn’t match. No password yet? Tap “Email me a link instead”.' : error.message; else localStorage.setItem('waffle.pw', '1'); return; }
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } }); if (error) { $('#authMsg').textContent = error.message; return; } $('#authMsg').textContent = 'Sent. Open the email on this device and tap the link. If the email shows a 6-digit code, you can type it here instead.'; $('#codeForm').hidden = false; $('#codeForm').dataset.email = email; $('#codeForm').code.focus(); };
+  // Email + password. New people create an account here; "Forgot password?" emails a one-time sign-in link (set a new password in Settings).
+  let signUp = false;
+  const pwMode = () => { const f = $('#emailForm'); f.pw.autocomplete = signUp ? 'new-password' : 'current-password'; f.pw.minLength = signUp ? 8 : 6; f.pw.placeholder = signUp ? 'Choose a password (8+ characters)' : 'Password'; $('#emailBtn').textContent = signUp ? 'Create account' : 'Sign in'; $('#pwToggle').textContent = signUp ? 'Have an account? Sign in' : 'New here? Create an account'; $('#forgot').hidden = signUp; };
+  pwMode(); $('#pwToggle').onclick = () => { signUp = !signUp; pwMode(); $('#authMsg').textContent = ''; $('#emailForm').email.focus(); };
+  $('#forgot').onclick = async () => { const email = $('#emailForm').email.value.trim(); if (!email) { $('#authMsg').textContent = 'Type your email first, then tap Forgot password.'; return $('#emailForm').email.focus(); }
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo, shouldCreateUser: false } }); if (error) { $('#authMsg').textContent = /not found|signups/i.test(error.message) ? 'No account with that email yet. Tap “New here? Create an account”.' : error.message; return; }
+    $('#authMsg').textContent = 'We emailed you a sign-in link. Once you’re in, set a new password in Settings.'; $('#codeForm').hidden = false; $('#codeForm').dataset.email = email; };
+  $('#emailForm').onsubmit = async e => { e.preventDefault(); const email = e.target.email.value.trim(), password = e.target.pw.value; $('#authMsg').textContent = '';
+    if (signUp) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, data: { has_pw: true } } });
+      if (error) { $('#authMsg').textContent = /registered|exists/i.test(error.message) ? 'You already have an account. Sign in, or tap Forgot password.' : error.message; return; }
+      if (data.user && !data.user.identities?.length) { signUp = false; pwMode(); $('#authMsg').textContent = 'You already have an account. Sign in, or tap Forgot password.'; return; }
+      if (!data.session) $('#authMsg').textContent = 'Almost there: we sent you an email. Tap the link in it to confirm, then sign in here with your email and password.';
+      return;
+    }
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) $('#authMsg').textContent = /confirm/i.test(error.message) ? 'Please confirm your email first: tap the link we sent you.' : /invalid/i.test(error.message) ? 'Email or password doesn’t match. Never set a password? Tap Forgot password.' : error.message; };
   $('#codeForm').onsubmit = async e => { e.preventDefault(); const f = e.target, token = f.code.value.replace(/\D/g, ''); if (token.length < 6) { $('#authMsg').textContent = 'The code has 6 digits.'; return; } const { error } = await sb.auth.verifyOtp({ email: f.dataset.email, token, type: 'email' }); if (error) $('#authMsg').textContent = /expired|invalid/i.test(error.message) ? 'That code didn’t work or has expired. Send a new email and use the newest code.' : error.message; };
   $('#phoneForm').onsubmit = async e => {
     e.preventDefault(); const f = e.target;
