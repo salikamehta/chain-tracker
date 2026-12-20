@@ -1292,6 +1292,8 @@ input.hasmic,textarea.hasmic{padding-right:40px!important}
 /* Meetings from Google Calendar */
 .gsteps{margin:6px 0 10px;padding-left:20px;font-size:13.5px;line-height:1.55;color:var(--mute)}
 .gsteps a{color:inherit;text-decoration:underline}
+.gpill{font:600 11px/1 Inter,sans-serif;padding:4px 8px;border-radius:99px;background:hsl(30 30% 92%);color:var(--mute)}
+.gpill.on{background:hsl(150 45% 90%);color:hsl(150 45% 28%)}
 .gpick{display:grid;gap:6px;margin:10px 0}
 .gpick .setrow{align-items:flex-start;gap:8px}
 

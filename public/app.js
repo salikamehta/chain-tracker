@@ -1166,6 +1166,7 @@ function openSheet(id) { if (id !== openId) { schedOpen = null; addAt = ''; addA
 function closeSheet() { openId = null; $('#scrim').hidden = true; render(); }
 // Calendar: a private feed that Google Calendar subscribes to. Dated tasks and follow-up days appear as all-day events.
 const calUrl = tok => location.origin + '/api/calendar?t=' + tok;
+const gpill = (on, yes, no) => ' <span class="gpill' + (on ? ' on' : '') + '">' + (on ? yes : no) + '</span>';
 function calBox() {
   const tok = profile?.calendar;
   if (!tok) return '<p class="meta">Show your dated tasks and follow-up days in Google Calendar. They update on their own.</p><div class="acts"><button class="btn go sm" data-act="calmake">Connect Google Calendar</button></div>';
@@ -1179,7 +1180,7 @@ async function calMake() {
 // Meetings in: the person pastes their calendar's private iCal address once; the server reads it and adds the coming week as dated tasks
 let gcalBusy = false, gcalPick = null;
 function gcalBox() {
-  if (!profile?.gcal) return '<p class="meta">Bring the next 7 days of meetings into your task list, each on its day. New ones keep coming in.</p>' +
+  if (!profile?.gcal) return '<p class="meta">Bring the next 7 days of meetings into your task list, each on its day. New ones keep coming in. This is separate from showing Waffle in Google Calendar below.</p>' +
     '<ol class="gsteps"><li>On a computer, open <a href="https://calendar.google.com/calendar/r/settings" target="_blank" rel="noopener">Google Calendar settings</a>.</li><li>On the left, click your calendar’s name under “Settings for my calendars”.</li><li>Scroll to the bottom. Copy “Secret address in iCal format”.</li><li>Paste it here.</li></ol>' +
     '<form class="fld" data-form="gcal"><div class="setrow"><input name="s" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off" data-nomic="1" style="flex:1" aria-label="Secret address in iCal format"><button class="btn go sm" type="submit"' + (gcalBusy ? ' disabled' : '') + '>' + (gcalBusy ? 'Checking…' : 'Link') + '</button></div></form>' +
     '<p class="meta">This link lets anyone who has it read your calendar, so Waffle keeps it on the server and never shows it again. You can reset it in Google settings any time.</p>';
@@ -1222,8 +1223,8 @@ function renderSettings() {
     '<form class="fld" data-form="name"><span>Your name, as your groups see it</span><div class="setrow"><input name="s" value="' + esc(profile?.name || '') + '" style="flex:1"><button class="btn sm" type="submit">Save</button></div></form>' +
     (!cfg.botNumber ? '' : '<h2>WhatsApp</h2>') + (!cfg.botNumber ? '' : wa ? '<p>Linked to <b>' + esc(wa) + '</b>. Message <a href="https://wa.me/' + esc(cfg.botNumber) + '" target="_blank" rel="noopener">+' + esc(cfg.botNumber) + '</a> things like “renew car insurance by 20th” or “called the agent, waiting for a quote”.</p><label class="setrow"><input type="checkbox" data-act="brief" ' + (profile.brief ? 'checked' : '') + '> Send me a morning brief at 8 AM</label><button class="btn sm ghost danger" data-act="unlink">Unlink WhatsApp</button>' :
       '<p>Send tasks and updates from WhatsApp. Tap below to get a code, then send it to the bot.</p><div id="linkbox"><button class="btn go sm" data-act="linkcode">Link my WhatsApp</button></div>') +
-    '<h2>Meetings from Google Calendar</h2>' + gcalBox() +
-    '<h2>Show Waffle in Google Calendar</h2>' + calBox() +
+    '<h2>Meetings from Google Calendar' + gpill(profile?.gcal, 'Linked', 'Not linked yet') + '</h2>' + gcalBox() +
+    '<h2>Show Waffle in Google Calendar' + gpill(profile?.calendar, 'On', 'Off') + '</h2>' + calBox() +
     '<h2>Bring in your old tracker</h2><p class="meta">Pick the file Claude made from your earlier tracker (old-tracker.json). Each task comes in once.</p><label class="btn sm file">Choose file<input type="file" accept=".json,application/json" id="oldImp" hidden></label>' +
     '<h2>Password</h2><p class="meta">' + (hasPw() ? 'Sign in anywhere with your email and this password. You can change it here.' : 'Set one so you can sign in anywhere with your email and password.') + '</p>' + pwForm(hasPw() ? 'Change password' : 'Set password') +
     '<h2>Tour</h2><p class="meta">A one-minute walk round Waffle with Toffee.</p><div class="acts"><button class="btn sm" data-act="tour">Show me around again</button></div>' +
